@@ -7,7 +7,7 @@ The skill-specific branch of [`writing-for-agents`](SKILL.md): what changes when
 Two primary patterns for agent discovery and activation:
 
 - A **model-invoked** skill provides a description explicitly indicating when the agent should proactively consult and follow it during autonomous tasks (e.g., during code implementation, debugging, or code review). The description is the skill's top-level context pointer loaded into the agent's available skills catalog, enabling progressive disclosure.
-- A **user-invoked** skill specifies in its description that it triggers when explicitly requested by the user or through a specific slash command (e.g. `Use when the user invokes /grill-me...`). This keeps the skill targeted and prevents unexpected unsolicited execution while remaining discoverable.
+- A **user-invoked** skill specifies in its description that it triggers when explicitly requested by the user or through a specific slash command (e.g. `Use when the user invokes /grill-with-docs...`). This keeps the skill targeted and prevents unexpected unsolicited execution while remaining discoverable.
 
 In Antigravity (`agy`), every skill uses clean YAML frontmatter with `name` and `description` under `.agents/skills/<skill-name>/SKILL.md`. Progressive disclosure ensures only skill names and descriptions are in the top-level prompt context until the skill is actually read.
 

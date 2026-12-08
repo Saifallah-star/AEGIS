@@ -11,7 +11,7 @@ Two-axis review of the diff between `HEAD` and a fixed point the user supplies:
 
 Both axes run as **parallel, zero-context sub-agents (Goldfish Protocol)** so they evaluate the diff cold without confirmation bias or conversational sycophancy. Findings are aggregated and persisted as an artifact under `docs/reviews/`.
 
-The issue tracker should have been provided to you. If not, tell the user to run `/setup-matt-pocock-skills`.
+The issue tracker should have been provided to you. If not, tell the user to run `/aegis-setup`.
 
 ## Strict Review Invariants (EGM Protocol)
 
@@ -52,9 +52,9 @@ Additionally, locate architectural constraints:
 - Architectural Decision Records: `docs/adr/*.md` (if present).
 - High-level design documents: `docs/designs/*.md` (if present).
 
-### 3. Identify the standards sources
+### 3. Identify the standards and security sources
 
-Search the repo for every file that documents how code should be written. When `CODING_STANDARDS.md` or `CONTRIBUTING.md` exists, it must be on the list.
+Search the repo for every file that documents how code should be written. When `CODING_STANDARDS.md` or `CONTRIBUTING.md` exists, it must be on the list. Also include the pre-merge security checklist from `.agents/skills/security-audit/SKILL.md` (secrets, injection sinks, auth/permission boundaries, insecure defaults, and dependency hygiene).
 
 On top of whatever the repo documents, the Standards axis always carries the **smell baseline** below: a fixed set of Fowler code smells (_Refactoring_, ch.3) that applies even when a repo documents nothing. Two rules bind it:
 
@@ -80,12 +80,12 @@ Each smell reads *what it is* → *how to fix*; match it against the diff:
 
 Issue both sub-agent calls together, in the foreground, and aggregate the reports they return. Spawn each sub-agent in a fresh, isolated context (`invoke_subagent`).
 
-**Standards sub-agent prompt** should include:
+**Standards & Security sub-agent prompt** should include:
 
 - The full diff command and commit list.
-- The list of standards-source files you found in step 3, **plus the smell baseline from step 3** pasted in full (the sub-agent has no other access to it).
+- The list of standards-source files you found in step 3, **plus the smell baseline from step 3** and the security checklist from `.agents/skills/security-audit/SKILL.md` pasted in full (the sub-agent has no other access to them).
 - Anti-sycophancy rules: no praise, no apologies, plain English.
-- The brief: "Report, per file/hunk where relevant, (a) every place the diff violates a documented standard: cite the standard (file + the rule); and (b) any baseline smell you spot: name it and quote the hunk. Classify findings as [MAJOR] or [NIT]. Distinguish hard violations from judgement calls: documented-standard breaches can be hard, but baseline smells are always judgement calls, and a documented repo standard overrides the baseline. Skip anything tooling enforces. Under 400 words."
+- The brief: "Report, per file/hunk where relevant: (a) every security vulnerability or missing control from the security checklist (secrets, injection, auth/IDOR, insecure defaults, unsafe deps) classified as [BLOCKER], [MAJOR], or [NIT]; (b) every place the diff violates a documented standard (cite file + rule); and (c) any baseline Fowler smell you spot (name it and quote the hunk, always a judgement call, overridden by documented repo standards). Skip anything tooling enforces. Under 500 words."
 
 **Spec sub-agent prompt (Goldfish & AST Drift Audit)** should include:
 

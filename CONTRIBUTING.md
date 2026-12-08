@@ -1,19 +1,19 @@
 # Contributing to AEGIS
-Thank you for contributing to the **AEGIS** repository! This project serves as a central hub, testing ground, and backlog for **AI Agent Skills, Autonomous Subagents, and Disciplined Engineering Workflows** designed for **Google Antigravity (`agy`) and the Gemini CLI**.
+
+Thank you for contributing to **AEGIS**! This repository curates, tests, and documents **AI Agent Skills, Autonomous Subagents, and Disciplined Engineering Workflows** for **Google Antigravity (`agy`) and the Gemini CLI**.
 
 ---
 
-##  Guiding Principles
+## Guiding Principles
 
 1. **Progressive Disclosure**: Skills must be lightweight at index time (`name` and `description` in YAML frontmatter), revealing deeper checklists, schemas, and templates only upon activation.
-2. **Deep Modules with Narrow Seams**: Whether developing code, skills, or agent definitions, encapsulate internal complexity behind simple, robust interfaces (`codebase-design`).
-3. **Disciplined Lifecycle Boundaries**: Development flows systematically through distinct phases:
-   `Triage / Alignment` -> `Specification & Ticket DAG` -> `TDD Construction` -> `Two-Axis Code Review` -> `PR & Retro`.
+2. **Deep Modules with Narrow Seams**: Encapsulate internal complexity behind clean interfaces (`codebase-design`).
+3. **Adaptive Lifecycle Boundaries**: Match workflow rigor to blast radius (Fast, Standard, or Full AEGIS Lane; see [docs/WORKFLOW.md](docs/WORKFLOW.md)).
 4. **Honest, Reproducible Verification**: Never claim unverified test results or speculative bug fixes. Every fix must be proven with automated tests or reproduction runs.
 
 ---
 
-##  Contribution Areas
+## Contribution Areas
 
 ### 1. Adding or Refining a Skill (`.agents/skills/<skill-name>/`)
 - Every skill directory must contain a valid `SKILL.md` with:
@@ -24,79 +24,50 @@ Thank you for contributing to the **AEGIS** repository! This project serves as a
     Action-oriented 3rd-person description of what the skill does and when to activate it.
   ---
   ```
-- Store detailed guides, templates, or scripts in co-located files within the skill directory (e.g. `mocking.md`, `tests.md`, `scripts/`).
-- Document newly added skills in both [`README.md`](README.md) and [`illustration.md`](illustration.md).
+- Store detailed guides, templates, or scripts in co-located files within the skill directory (e.g., `mocking.md`, `tests.md`, `scripts/`).
+- Document newly added or renamed skills in [README.md](README.md), [docs/WORKFLOW.md](docs/WORKFLOW.md), and [illustration.md](illustration.md).
 
 ### 2. Enhancing Subagent Definitions (`.agents/agents/<agent-name>/`)
-- Subagents live in `.agents/agents/<name>/agent.md` with proper YAML frontmatter (`name`, `description`, `tools`, `subagent: true`, `model`, `skills`).
+- Subagents live in `.agents/agents/<name>/agent.md` with valid YAML frontmatter (`name`, `description`, `tools`, `subagent: true`, `model`, `skills`).
+- Always use native Antigravity CLI tool names (`read_file`, `write_file`, `edit_file`, `run_command`, `search_web`, `invoke_subagent`) — never legacy IDE tool names (`view_file`, `write_to_file`, `replace_file_content`, `grep_search`, `read_url_content`).
 - Each agent must specify:
   - **Role & When to Use**: Concrete boundaries preventing duplicate investigations or tool misuse.
   - **Lifecycle / ASCII Flow**: Step-by-step procedure the subagent follows.
-  - **Explicit Boundaries**: What the subagent is strictly prohibited from doing.
+  - **Explicit Boundaries**: Exact write-path restrictions and prohibited actions.
   - **Required Output Schema**: Standardized handoff format.
 
-### 3. Specifications & Task Backlog (`specs/` & `tasks/`)
-- Complex features or skills should start with a specification in `specs/features/` using [`FEATURE_TEMPLATE.md`](specs/features/FEATURE_TEMPLATE.md).
-- Track upcoming proposals and skill audits in [`tasks/backlog.md`](tasks/backlog.md).
+### 3. Specifications & Issue Tracking
+- Complex features or skills start with `/grill-with-docs` and `/to-spec`, saving specs to `docs/designs/<feature-slug>.md` (or `.scratch/<feature-slug>/spec.md`).
+- Run `/aegis-setup` to configure GitHub, GitLab, or local `.scratch/` issue tracking.
 
 ---
 
-##  Agentic Development Workflow
-
-When contributing changes, follow the repository's native multi-agent workflow:
-
-```
-┌────────────────────────────────────────────────────────────────────────┐
-│                        Contribution Lifecycle                          │
-└────┬────────────┬─────────────┬─────────────┬────────────┬─────────────┘
-     │            │             │             │            │             │
-     ▼            ▼             ▼             ▼            ▼             ▼
-[triage-agent] [architect]  [researcher] [implementer]  [debugger]   [reviewer]
-Intake & Repro  Grill & DAG   Grounding    TDD Build    Hypothesis   2-Axis Gate
-```
-
-1. **Intake & Triage**: Use `triage-agent` or run `/triage` to reproduce reported bugs and write structured agent briefs (`AGENT-BRIEF.md`).
-2. **Alignment & Specs**: For non-trivial ideas, use `architect` with `/grill-with-docs` to eliminate unspoken assumptions, document ADRs, and produce tracer-bullet ticket DAGs (`to-tickets`).
-3. **Research**: Delegate substantial discovery and external API verification to `researcher` (`skills/research`) before modifying code.
-4. **Implementation**: Use `implementer` following strict Test-Driven Development (`tdd`): write the failing test first (Red), implement minimal logic (Green), and refactor across deep seams.
-5. **Debugging**: For tricky regressions or intermittent failures, use `debugger` (`diagnosing-bugs`) to isolate the root cause and verify stability with 50+ stress runs.
-6. **Review**: Submit diffs to `reviewer` for an independent two-axis review (**Standards** + **Spec**) to obtain an explicit `[APPROVE]` gate verdict before merging.
-
----
-
-##  Automated Quality Validation & Git Hooks
-
-To make contributing effortless, quality verification is automated:
+## Automated Quality Validation & Git Hooks
 
 ### 1. Automatic Verification on `git commit`
-Whenever you run `git commit`, the pre-commit hook automatically pauses execution for 1–2 seconds to run `python3 scripts/validate_skills.py`.
-- **If checks pass**: Your commit is saved.
-- **If an error or broken link occurs**: The commit is halted, and a short remediation guide tells you exactly which file needs attention and how to fix it.
-- **Note**: The hook does **not** run in the background on a timer; it only triggers at commit time.
+The pre-commit hook runs `python3 scripts/validate_skills.py` at commit time:
+- Verifies YAML frontmatter, progressive disclosure token weight, and relative file links.
+- Flags legacy IDE tool names, deprecated/removed skill references, broken internal markdown anchors, and orphan skills.
 
 ### 2. Manual Commands & Tests
-You can run validation and unit tests anytime during development:
-
 ```bash
-# Validate all skills and subagents with colored report
-python3 scripts/validate_skills.py
+# Validate all skills, subagents, and core docs (fail on warnings too with --strict)
+python3 scripts/validate_skills.py --strict
 
 # Run unit tests verifying the validator tool
 python3 -m unittest discover -s tests -v
 
-# Ensure git hook is active
+# Re-install git hook on a fresh clone
 ./scripts/install_hooks.sh
 ```
 
 ---
 
-##  Definition of Done (DoD)
+## Definition of Done (DoD)
 
-A contribution is ready to be merged when:
 - [ ] Acceptance criteria in the ticket or specification are fully met.
-- [ ] Frontmatter in skills or agents adheres to the Antigravity specification (`python3 scripts/validate_skills.py` passes).
-- [ ] Unit tests pass cleanly (`python3 -m unittest discover -s tests -v`).
-- [ ] `AGENTS.md`, `README.md`, and `illustration.md` are updated if new skills or agents were introduced.
-- [ ] The git diff has been reviewed with 0 unaddressed `Critical` or `High` findings.
-- [ ] PR description follows the structured format generated by `/pr` (Mermaid visuals, proof, and blast radius).
-
+- [ ] `python3 scripts/validate_skills.py --strict` passes with 0 errors and 0 warnings.
+- [ ] `python3 -m unittest discover -s tests -v` passes cleanly.
+- [ ] [AGENTS.md](AGENTS.md), [README.md](README.md), [docs/WORKFLOW.md](docs/WORKFLOW.md), and [illustration.md](illustration.md) are updated if skills or agents changed.
+- [ ] Diff reviewed with 0 unaddressed `[BLOCKER]` or `[MAJOR]` findings (including `security-audit`).
+- [ ] PR description follows `/pr` format (visuals, verification proof, and blast radius).

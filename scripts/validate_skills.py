@@ -55,6 +55,106 @@ VENDOR_PATTERNS = [
     (r"@openai", "Found '@openai' mention.", "Antigravity agents run on Gemini/agy. Update vendor mentions."),
 ]
 
+# Legacy IDE tool names replaced by Antigravity CLI native tools
+LEGACY_TOOLS = {
+    "view_file": "read_file",
+    "write_to_file": "write_file",
+    "replace_file_content": "edit_file",
+    "grep_search": "run_command (with rg/grep)",
+    "read_url_content": "search_web",
+}
+
+# Removed or renamed legacy skill references
+DEPRECATED_SKILL_REFS = [
+    (r"/setup-matt-pocock-skills\b", "Found legacy '/setup-matt-pocock-skills' reference.", "Replace with '/aegis-setup'."),
+    (r"/ask-matt\b", "Found legacy '/ask-matt' reference.", "Replace with '/aegis-router'."),
+    (r"/grill-me\b", "Found removed '/grill-me' skill reference.", "Replace with '/grilling' or '/grill-with-docs'."),
+    (r"/wait-what\b", "Found removed '/wait-what' skill reference.", "Plain-English re-pitch is now a core rule in AGENTS.md."),
+    (r"/to-questionnaire\b", "Found removed '/to-questionnaire' skill reference.", "Remove stale reference."),
+    (r"/teach\b", "Found removed '/teach' skill reference.", "Remove stale reference."),
+]
+
+
+def slugify_heading(heading: str) -> str:
+    """Converts a Markdown heading into a GitHub-compatible anchor slug."""
+    # Strip inline markdown formatting like backticks and links
+    clean = re.sub(r"`([^`]*)`", r"\1", heading)
+    clean = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", clean)
+    clean = clean.strip().lower()
+    clean = re.sub(r"[^\w\s-]", "", clean)
+    clean = clean.replace(" ", "-")
+    return clean
+
+
+def extract_heading_anchors(content: str) -> set:
+    """Extracts all GitHub-style heading anchor slugs from markdown content (skipping fenced code blocks)."""
+    anchors = set()
+    counts: Dict[str, int] = {}
+    in_fence = False
+    for line in content.splitlines():
+        stripped = line.strip()
+        if stripped.startswith("```"):
+            in_fence = not in_fence
+            continue
+        if in_fence:
+            continue
+        m = re.match(r"^#{1,6}\s+(.+)$", stripped)
+        if m:
+            slug = slugify_heading(m.group(1))
+            if slug in counts:
+                counts[slug] += 1
+                anchors.add(f"{slug}-{counts[slug]}")
+            else:
+                counts[slug] = 0
+                anchors.add(slug)
+    return anchors
+
+
+def check_internal_anchors(file_path: Path, content: str) -> List[Issue]:
+    """Checks that internal '#anchor' markdown links resolve to an actual heading in the same file."""
+    issues = []
+    anchors = extract_heading_anchors(content)
+    # Strip fenced code blocks before scanning links
+    non_code_lines = []
+    in_fence = False
+    for line in content.splitlines():
+        if line.strip().startswith("```"):
+            in_fence = not in_fence
+            continue
+        if not in_fence:
+            non_code_lines.append(line)
+    body = "\n".join(non_code_lines)
+
+    for match in re.finditer(r"\[([^\]]+)\]\(#([^)]+)\)", body):
+        _, anchor = match.groups()
+        if anchor not in anchors:
+            issues.append(
+                Issue(
+                    severity=Severity.ERROR,
+                    file_path=file_path,
+                    message=f"Broken internal markdown anchor '#{anchor}' (no matching heading found).",
+                    guidance=f"Update the link anchor '#{anchor}' to match an existing heading in {file_path.name}.",
+                )
+            )
+    return issues
+
+
+def check_deprecated_skill_refs(file_path: Path, content: str) -> List[Issue]:
+    """Checks for references to removed or renamed skills."""
+    issues = []
+    for pattern, msg, guide in DEPRECATED_SKILL_REFS:
+        if re.search(pattern, content):
+            issues.append(
+                Issue(
+                    severity=Severity.ERROR,
+                    file_path=file_path,
+                    message=msg,
+                    guidance=guide,
+                )
+            )
+    return issues
+
+
 def estimate_token_count(text: str) -> int:
     """
     Estimates token count using the standard approximation: ~4 characters per token
@@ -243,12 +343,14 @@ def validate_skill_file(skill_file: Path, root_dir: Path) -> Tuple[List[Issue], 
                 )
             )
 
-    # Check vendor syntax
+    # Check vendor syntax & deprecated skill refs
     issues.extend(check_vendor_syntax(skill_file, content))
+    issues.extend(check_deprecated_skill_refs(skill_file, content))
 
-    # Check relative links
+    # Check relative links & internal anchors
     if body:
         issues.extend(check_relative_links(skill_file, body, root_dir))
+        issues.extend(check_internal_anchors(skill_file, body))
 
     return issues, stats
 
@@ -322,7 +424,7 @@ def validate_agent_file(agent_file: Path, root_dir: Path) -> Tuple[List[Issue], 
                 severity=Severity.ERROR,
                 file_path=agent_file,
                 message="Missing 'tools' list in agent frontmatter.",
-                guidance="Specify allowed tools (e.g., view_file, grep_search, replace_file_content, run_command).",
+                guidance="Specify allowed tools (e.g., read_file, write_file, edit_file, run_command).",
             )
         )
     elif not isinstance(tools, list):
@@ -331,11 +433,21 @@ def validate_agent_file(agent_file: Path, root_dir: Path) -> Tuple[List[Issue], 
                 severity=Severity.ERROR,
                 file_path=agent_file,
                 message="'tools' must be a YAML list of tool names.",
-                guidance="Format tools as a YAML list: 'tools: [view_file, grep_search]'.",
+                guidance="Format tools as a YAML list: 'tools: [read_file, run_command]'.",
             )
         )
     else:
         stats["tools_count"] = len(tools)
+        for tool_name in tools:
+            if isinstance(tool_name, str) and tool_name in LEGACY_TOOLS:
+                issues.append(
+                    Issue(
+                        severity=Severity.ERROR,
+                        file_path=agent_file,
+                        message=f"Legacy IDE tool name '{tool_name}' found in agent tools list.",
+                        guidance=f"Replace '{tool_name}' with native Antigravity CLI tool '{LEGACY_TOOLS[tool_name]}'.",
+                    )
+                )
 
     # Validate subagent flag
     if not fm.get("subagent"):
@@ -377,8 +489,10 @@ def validate_agent_file(agent_file: Path, root_dir: Path) -> Tuple[List[Issue], 
             )
 
     issues.extend(check_vendor_syntax(agent_file, content))
+    issues.extend(check_deprecated_skill_refs(agent_file, content))
     if body:
         issues.extend(check_relative_links(agent_file, body, root_dir))
+        issues.extend(check_internal_anchors(agent_file, body))
 
     return issues, stats
 
@@ -405,12 +519,42 @@ def validate_repository(root_dir: Path) -> Tuple[List[Issue], Dict[str, Any]]:
             repo_stats["skills_data"].append((skill_path, stats, issues))
 
     agents_dir = root_dir / ".agents" / "agents"
+    bound_skills = set()
     if agents_dir.exists():
         for agent_path in sorted(agents_dir.glob("*/agent.md")):
             issues, stats = validate_agent_file(agent_path, root_dir)
             all_issues.extend(issues)
             repo_stats["agents_checked"] += 1
             repo_stats["agents_data"].append((agent_path, stats, issues))
+            fm, _, _ = extract_frontmatter(agent_path.read_text(encoding="utf-8"))
+            if fm and isinstance(fm.get("skills"), list):
+                for s in fm["skills"]:
+                    bound_skills.add(s.replace(".agents/", "").replace("skills/", ""))
+
+    # Validate core documentation files (anchors, relative links, deprecated skill refs)
+    doc_corpus = ""
+    for rel_doc in ("README.md", "AGENTS.md", "CONTRIBUTING.md", "docs/WORKFLOW.md", "illustration.md"):
+        doc_path = root_dir / rel_doc
+        if doc_path.exists():
+            doc_text = doc_path.read_text(encoding="utf-8")
+            doc_corpus += "\n" + doc_text
+            all_issues.extend(check_relative_links(doc_path, doc_text, root_dir))
+            all_issues.extend(check_internal_anchors(doc_path, doc_text))
+            all_issues.extend(check_deprecated_skill_refs(doc_path, doc_text))
+
+    # Orphan skill check (only when core docs exist in the repo)
+    if doc_corpus:
+        for skill_path, s_stats, _ in repo_stats["skills_data"]:
+            sname = s_stats.get("name") or skill_path.parent.name
+            if sname not in bound_skills and sname not in doc_corpus:
+                all_issues.append(
+                    Issue(
+                        severity=Severity.WARNING,
+                        file_path=skill_path,
+                        message=f"Orphan skill '{sname}' is not bound to any agent or referenced in core docs.",
+                        guidance=f"Wire '{sname}' into an agent or workflow doc, or remove it if unused.",
+                    )
+                )
 
     return all_issues, repo_stats
 

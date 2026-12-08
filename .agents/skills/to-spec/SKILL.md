@@ -6,7 +6,7 @@ description: >-
 
 This skill takes the current conversation context and codebase understanding and produces a spec. Do NOT interview the user; just synthesize what you already know.
 
-The issue tracker and triage label vocabulary should have been provided to you. If not, tell the user to run `/setup-matt-pocock-skills`.
+The issue tracker and triage label vocabulary should have been provided to you. If not, tell the user to run `/aegis-setup`.
 
 ## Process
 
@@ -16,14 +16,14 @@ The issue tracker and triage label vocabulary should have been provided to you. 
 
 3. **Draft the specification**: Write the complete draft spec using the template below. Save it to `docs/designs/<feature-slug>.md` (or `.scratch/<feature-slug>/spec.md`).
 
-4. **The Goldfish Review Gate (`/egm-review`)**:
+4. **The Goldfish Review Gate (`/egm-review` or Native Fallback)**:
    Do **not** rely on casual conversational sign-off. Models that draft a spec develop confirmation bias. Stress-test the draft cold:
-   - Spawn a zero-context subagent (or invoke `/egm-review`) with zero conversation history to audit the saved spec file.
-   - The Goldfish performs:
-     - **Comprehension Test**: Paraphrases the system architecture back to verify the spec is 100% self-contained and clear without external context.
-     - **Adversarial Critique & Implementation Readiness**: Probes for unstated assumptions, logical contradictions, incomplete data models, missing error handling, and vague completion criteria.
-   - **Triage Feedback Taxonomy (`/egm-resolve`)**:
-     Categorize every finding strictly using EGM's structured taxonomy:
+   - **Preferred (if Google EGM plugin is installed)**: Invoke `/egm-review` on the saved spec file and resolve critiques via `/egm-resolve`.
+   - **Built-in Native Fallback (if EGM plugin is not installed)**: Spawn a fresh zero-context subagent via `invoke_subagent` (`TypeName: 'reviewer'` or `'researcher'`, `Workspace: 'inherit'`) passing **only** the saved spec file path, `GLOSSARY.md`, and relevant `docs/adr/*.md` (zero conversation history). Instruct it to perform:
+     - **Comprehension Test**: Paraphrase the system architecture back to verify the spec is 100% self-contained without external context.
+     - **Adversarial Critique & Implementation Readiness**: Probe for unstated assumptions, logical contradictions, incomplete data models, missing error handling, and vague completion criteria.
+   - **Triage Feedback Taxonomy (`/egm-resolve` or Coordinator Triage)**:
+     Categorize every finding strictly using the structured taxonomy:
      - `PROPOSE FIX`: Propose concrete spec modifications and apply approved edits directly to the spec.
      - `CONTEST`: Reject a finding only when citing verified code evidence or existing ADR invariants.
      - `ESCALATE`: Flag genuine architectural forks or business trade-offs to the human.

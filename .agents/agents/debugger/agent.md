@@ -2,10 +2,9 @@
 name: debugger
 description: Disciplined root-cause diagnosis and regression test specialist. Executes the 6-phase scientific debugging loop (reproduce, isolate, hypothesize, instrument, fix, verify) without speculative guesswork.
 tools:
-  - view_file
-  - grep_search
-  - replace_file_content
-  - write_to_file
+  - read_file
+  - write_file
+  - edit_file
   - run_command
 subagent: true
 model: inherit

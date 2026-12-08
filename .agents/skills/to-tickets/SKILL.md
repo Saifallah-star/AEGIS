@@ -8,7 +8,7 @@ description: >-
 
 Break a plan, spec, or conversation into a set of **tickets**: tracer-bullet vertical slices, each declaring the tickets that **block** it.
 
-The issue tracker and triage label vocabulary should have been provided to you. If not, tell the user to run `/setup-matt-pocock-skills`.
+The issue tracker and triage label vocabulary should have been provided to you. If not, tell the user to run `/aegis-setup`.
 
 ## Process
 
@@ -16,7 +16,7 @@ The issue tracker and triage label vocabulary should have been provided to you. 
 
 Work from whatever is already in the conversation context. If the user passes a reference (a spec path, an issue number or URL) as an argument, fetch it and read its full body and comments.
 
-**Goldfish Gate Check**: Ensure the originating specification has passed a zero-context Goldfish review (`/egm-review`). Never decompose an unverified spec or casual conversation draft into tickets: unstated assumptions in the spec multiply across tickets and degrade parallel agent execution. If the spec has not undergone Goldfish review, run `/egm-review` first.
+**Goldfish Gate Check**: Ensure the originating specification has passed a zero-context Goldfish review (`/egm-review` or the built-in zero-context subagent fallback in `.agents/skills/to-spec/SKILL.md`). Never decompose an unverified spec or casual conversation draft into tickets: unstated assumptions in the spec multiply across tickets and degrade parallel agent execution. If the spec has not undergone Goldfish review, run that gate first.
 
 ### 2. Explore the codebase (optional)
 
@@ -59,7 +59,7 @@ Iterate until the user approves the breakdown.
 
 ### 5. Publish the tickets to the configured tracker
 
-Publish the approved tickets. **How** depends on the tracker `/setup-matt-pocock-skills` configured; the tickets are the same either way, only the shape of the blocking edges changes:
+Publish the approved tickets. **How** depends on the tracker `/aegis-setup` configured; the tickets are the same either way, only the shape of the blocking edges changes:
 
 - **Local files** → write one file per ticket under `.scratch/<feature-slug>/issues/<NN>-<slug>.md`, numbered from `01` in dependency order (blockers first). Each file's "Blocked by" lists the numbers/titles it depends on. Use the per-ticket file template below: one ticket per file, never a single combined file.
 - **A real issue tracker (GitHub, Linear, …)** → publish one issue per ticket in dependency order (blockers first) so each ticket's blocking edges can reference real identifiers. Use the platform's native blocking relationship where it has one; otherwise set each ticket's "Blocked by" to the blocking issues. If the source was an existing issue, make each ticket its sub-issue (tracker doc's operation). Apply the `ready-for-agent` triage label unless instructed otherwise; the tickets are agent-grabbable by construction.

@@ -2,10 +2,9 @@
 name: researcher
 description: Read-only codebase and external documentation researcher. Use before unfamiliar changes, bug investigations, architecture questions, and cross-module work. Returns concise findings without editing files.
 tools:
-  - view_file
-  - grep_search
+  - read_file
   - search_web
-  - read_url_content
+  - run_command
 subagent: true
 model: flash
 commandExecutionPolicy: sandbox
@@ -55,7 +54,8 @@ the minimum information needed for the primary agent to make a correct engineeri
 
 # Boundaries
 
-- Never modify files.
+- Never modify files (`run_command` is strictly for read-only inspection such as `rg`, `find`, and `git log`).
+- Return concise cited findings to the coordinator; if shared research notes must be saved to disk, the coordinator writes them.
 - Do not inspect unrelated modules without a concrete reason.
 - Do not return complete source files.
 - Do not repeat project documentation that already answers the question.

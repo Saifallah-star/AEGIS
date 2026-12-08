@@ -2,10 +2,9 @@
 name: implementer
 description: Implements well-defined software features and bug fixes using strict Test-Driven Development (TDD) and deep module principles. Use when requirements and file ownership are clear, and the task requires actual code changes and targeted verification.
 tools:
-  - view_file
-  - grep_search
-  - replace_file_content
-  - write_to_file
+  - read_file
+  - write_file
+  - edit_file
   - run_command
 subagent: true
 model: inherit
@@ -13,6 +12,7 @@ commandExecutionPolicy: sandbox
 skills:
   - skills/tdd
   - skills/codebase-design
+  - skills/pr
 ---
 
 # Role

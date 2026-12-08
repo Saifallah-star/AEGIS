@@ -11,6 +11,8 @@ from validate_skills import (
     validate_skill_file,
     validate_agent_file,
     validate_repository,
+    check_internal_anchors,
+    check_deprecated_skill_refs,
     Issue,
     Severity,
     estimate_token_count,
@@ -99,7 +101,7 @@ class TestValidateSkills(unittest.TestCase):
             "name: test-agent\n"
             "description: Test agent description.\n"
             "tools:\n"
-            "  - view_file\n"
+            "  - read_file\n"
             "subagent: true\n"
             "model: inherit\n"
             "---\n\n"
@@ -125,6 +127,55 @@ class TestValidateSkills(unittest.TestCase):
         self.assertTrue(len(errors) >= 2)
         # Verify developer guidance exists
         self.assertTrue(all(e.guidance for e in errors))
+
+    def test_validate_agent_legacy_tool_names(self):
+        agent_dir = self.root_path / ".agents" / "agents" / "legacy-agent"
+        agent_dir.mkdir(parents=True)
+        agent_file = agent_dir / "agent.md"
+        agent_file.write_text(
+            "---\n"
+            "name: legacy-agent\n"
+            "description: Uses legacy IDE tools.\n"
+            "tools:\n"
+            "  - view_file\n"
+            "  - write_to_file\n"
+            "subagent: true\n"
+            "---\n\n"
+            "# Role\nLegacy agent.\n"
+        )
+        issues, _ = validate_agent_file(agent_file, self.root_path)
+        errors = [i for i in issues if i.severity == Severity.ERROR]
+        self.assertEqual(len(errors), 2)
+        self.assertTrue(any("view_file" in e.message for e in errors))
+        self.assertTrue(any("write_to_file" in e.message for e in errors))
+
+    def test_validate_broken_internal_anchor(self):
+        doc = self.root_path / "doc.md"
+        content = "# Section One\n\nSee [valid](#section-one) and [broken](#missing-section).\n"
+        issues = check_internal_anchors(doc, content)
+        self.assertEqual(len(issues), 1)
+        self.assertIn("missing-section", issues[0].message)
+
+    def test_validate_deprecated_skill_refs(self):
+        doc = self.root_path / "doc.md"
+        content = "Run `/setup-matt-pocock-skills` or `/ask-matt` first.\n"
+        issues = check_deprecated_skill_refs(doc, content)
+        self.assertEqual(len(issues), 2)
+
+    def test_validate_orphan_skill_warning(self):
+        skill_dir = self.root_path / ".agents" / "skills" / "unused-skill"
+        skill_dir.mkdir(parents=True)
+        (skill_dir / "SKILL.md").write_text(
+            "---\n"
+            "name: unused-skill\n"
+            "description: An orphan skill never wired anywhere.\n"
+            "---\n\n"
+            "# Unused\n"
+        )
+        (self.root_path / "README.md").write_text("# Repo\nNo skills listed here.\n")
+        issues, _ = validate_repository(self.root_path)
+        warnings = [i for i in issues if i.severity == Severity.WARNING]
+        self.assertTrue(any("orphan skill 'unused-skill'" in w.message.lower() for w in warnings))
 
 if __name__ == "__main__":
     unittest.main()
