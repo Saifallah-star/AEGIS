@@ -1,10 +1,10 @@
 ---
-name: setup-matt-pocock-skills
+name: aegis-setup
 description: >-
-  Configure the repository for engineering skills by setting up issue tracking, triage label vocabulary, and domain doc conventions. Use when the user invokes /setup-matt-pocock-skills or initializes engineering workflows.
+  Configure the repository for AEGIS engineering skills by setting up issue tracking, triage label vocabulary, and domain doc conventions. Use when the user invokes /aegis-setup or initializes AEGIS workflows.
 ---
 
-# Setup Matt Pocock's Skills
+# AEGIS Repository Setup
 
 Scaffold the per-repo configuration that the engineering skills assume:
 

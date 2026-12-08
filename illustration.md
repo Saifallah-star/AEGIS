@@ -1,333 +1,203 @@
-# Antigravity (`agy`) Skills Architecture & Illustration Guide
+# AEGIS Deep Technical Architecture & Operational Reference
 
-This guide illustrates the complete engineering framework combining the **Matt Pocock End-to-End Execution Lifecycle** with the **Google Elephant-Goldfish Model (EGM)**. All skills and subagents are curated and optimized specifically for the **Google Antigravity (`agy`) / Gemini CLI** agent environment.
-
----
+This document contains the low-level runtime mechanics, subagent permission matrices, artifact dependency maps, security/quality gate specifications, and concrete operational walkthroughs that are **not** summarized in [README.md](README.md).
 
 ## Table of Contents
 
-1. [Architectural Overview](#1-architectural-overview)
-2. [The 10-Step End-to-End Development Lifecycle](#2-the-10-step-end-to-end-development-lifecycle)
-3. [Antigravity Subagent Orchestration](#3-antigravity-subagent-orchestration)
-4. [Master Skill Directory](#4-master-skill-directory)
-   - [Phase 1: Exploration, Alignment & Triage](#phase-1-exploration-alignment--triage)
-   - [Phase 2: Specification & System Design](#phase-2-specification--system-design)
-   - [Phase 3: The Goldfish Review Gate](#phase-3-the-goldfish-review-gate)
-   - [Phase 4: Task Decomposition](#phase-4-task-decomposition)
-   - [Phase 5: Implementation & Test-Driven Development](#phase-5-implementation--test-driven-development)
-   - [Phase 6: Two-Axis Review & Quality Gate](#phase-6-two-axis-review--quality-gate)
-   - [Phase 7: Drift Auditing, Retrospective & Delivery](#phase-7-drift-auditing-retrospective--delivery)
-   - [Phase 8: Productivity, Communication & Learning](#phase-8-productivity-communication--learning)
-5. [In-Depth Skill Breakdown](#5-in-depth-skill-breakdown)
-6. [Real-World Walkthrough Scenarios](#6-real-world-walkthrough-scenarios)
-   - [Scenario A: Building a Feature from Scratch (Full 10-Step Flow)](#scenario-a-building-a-feature-from-scratch-full-10-step-flow)
-   - [Scenario B: Diagnosing and Fixing a Hard Bug](#scenario-b-diagnosing-and-fixing-a-hard-bug)
-   - [Scenario C: Architectural Audit and Module Deepening](#scenario-c-architectural-audit-and-module-deepening)
-   - [Scenario D: Context Handoff Across Sessions](#scenario-d-context-handoff-across-sessions)
+1. [Runtime Mechanics & Context Economics](#1-runtime-mechanics--context-economics)
+2. [Adaptive Workflow Lane Sequence Diagrams](#2-adaptive-workflow-lane-sequence-diagrams)
+3. [Subagent Tool-Permission & Boundary Matrix](#3-subagent-tool-permission--boundary-matrix)
+4. [File Artifact & Context-Pointer Flow Map](#4-file-artifact--context-pointer-flow-map)
+5. [Quality, Security & Validation Gate Specifications](#5-quality-security--validation-gate-specifications)
+6. [Concrete Operational Walkthroughs](#6-concrete-operational-walkthroughs)
 
 ---
 
-## 1. Architectural Overview
+## 1. Runtime Mechanics & Context Economics
 
-In **Antigravity (`agy`)**, skills are modular packages of procedures, patterns, and runbooks located in the workspace under `.agents/skills/<skill-name>/SKILL.md`.
+### Progressive Disclosure Token Budget
+Antigravity does **not** load full skill bodies at session startup. Instead, it injects only the YAML `name` and `description` fields from `.agents/skills/*/SKILL.md`:
 
-### The Core Architectural Mental Model
-- **The Elephant (Persistent Context)**: High-context session holding the repository mental model, domain glossary, and operational constraints. Operates under a **strict No-Code rule** during ideation, grilling, and specification authoring.
-- **The Goldfish (Zero-Context Critics)**: Stateless, ephemeral subagents spawned with zero conversation history to stress-test designs cold and prevent confirmation bias.
-- **Deep Modules & Seams**: Based on John Ousterhout's *Philosophy of Software Design* ([`codebase-design`](.agents/skills/codebase-design/SKILL.md)): simple interfaces hiding complex implementations, with tests pinned to public boundaries.
-- **Strict Test-Driven Development**: Work is executed test-first (Red -> Green -> Refactor) across vertical slices ([`tdd`](.agents/skills/tdd/SKILL.md)).
-- **Two-Axis Quality Gate**: Diff evaluation separating coding standards from spec adherence with AST drift detection ([`code-review`](.agents/skills/code-review/SKILL.md)), with all reports saved to `docs/reviews/`.
+- **Index Footprint**: 24 skills × ~45 tokens average ≈ **~1,080–1,150 tokens** total at session start.
+- **On-Demand Loading**: Full `SKILL.md` bodies and co-located references (e.g., `tdd/mocking.md`, `codebase-design/DEEPENING.md`, `aegis-router/PHASE-BOUNDARIES.md`) are loaded only when invoked.
+- **Smart Zone Hygiene (~150k tokens)**:
+  - Keep **Grilling → Spec → Goldfish Resolution → Ticket DAG** in one unbroken context window so architectural rationale is not lost before tickets are written.
+  - Once `/to-tickets` publishes self-contained vertical slices, clear context or dispatch isolated subagents: each ticket is designed to fit in a **single fresh context window**.
 
-### Progressive Disclosure Model
-Antigravity utilizes **progressive disclosure** to conserve context tokens:
-- **Index Stage**: Only `name` and `description` are loaded into the agent's top-level context catalog (~40–55 tokens per skill).
-- **Activation Stage**: When a skill is invoked (via user slash command or agent heuristic), the full content of `SKILL.md` and referenced files are selectively read.
+### Phase-Boundary Decision Tree
+At any boundary between phases (per [PHASE-BOUNDARIES.md](.agents/skills/aegis-router/PHASE-BOUNDARIES.md)), choose in strict priority order:
+1. **Continue** — Context is well below the smart zone and prior primary sources are still needed.
+2. **`/clear`** — Next phase starts from a self-contained artifact (e.g., a published ticket) and prior chat carries zero needed state.
+3. **`/handoff`** — Crossing a directory, harness, or colleague boundary, or forking a mid-phase `/prototype` detour.
+4. **Subagent (`invoke_subagent`)** — Tightly scoped investigation, zero-context Goldfish audit, or parallel ticket implementation.
+5. **`/compact`** — Approaching the smart zone mid-pipeline before tickets are published.
 
----
+### Concurrency & Workspace Isolation Modes
+AEGIS replaces fragile manual git worktree scripting with Antigravity's native workspace primitives:
 
-## 2. The 10-Step End-to-End Development Lifecycle
-
-```mermaid
-flowchart TD
-    A["1. Intake & Triage (/triage, /diagnosing-bugs)"] --> B["2. Dialectic Grilling & Domain Modeling (/grill-with-docs, /prototype)"]
-    B --> C["3. Living Spec Synthesis (/to-spec)"]
-    C --> D["4. GOLDFISH GATE: Zero-Context Spec Audit (/egm-review)"]
-    D --> E["5. Spec Defect Resolution (/egm-resolve: FIX, CONTEST, ESCALATE)"]
-    E --> F["6. Tracer-Bullet DAG Decomposition (/to-tickets)"]
-    F --> G["7. Concurrent Worktree TDD Implementation (/implement-spec, /tdd)"]
-    G --> H["8. Two-Axis Code Review with AST Drift (/code-review -> docs/reviews/)"]
-    H --> I["9. Visual Blast-Radius PR (/pr)"]
-    I --> J["10. AST Drift Audit & Environment Tuning (/egm-drift-report, /retro)"]
-```
-
-### The 10 Lifecycle Stages Explained Simply:
-
-1. **Intake & Triage ([`/triage`](.agents/skills/triage/SKILL.md), [`/diagnosing-bugs`](.agents/skills/diagnosing-bugs/SKILL.md))**:
-   - Ingests incoming tickets, user bug reports, or external PRs.
-   - Verifies defects with minimal reproduction scripts before committing engineering resources.
-2. **Dialectic Grilling & Domain Modeling ([`/grill-with-docs`](.agents/skills/grill-with-docs/SKILL.md), [`/domain-modeling`](.agents/skills/domain-modeling/SKILL.md))**:
-   - Conducts multi-round interview exploring the design frontier.
-   - Builds `GLOSSARY.md` and records immutable ADRs in `docs/adr/`.
-   - Enforces **Rule 13 Architectural Neutrality**: presents up to 3 defensible options with concrete trade-offs and failure modes without pre-selecting a default.
-3. **Living Spec Synthesis ([`/to-spec`](.agents/skills/to-spec/SKILL.md))**:
-   - Synthesizes the problem statement, user stories, interface contracts, and testing seams into `docs/designs/<feature>.md`.
-4. **The Goldfish Review Gate (`/egm-review`)**:
-   - Spawns completely stateless subagents with zero conversation memory to review the spec cold.
-   - Runs comprehension paraphrasing and hostile edge-case probing to eliminate confirmation bias.
-5. **Spec Defect Resolution (`/egm-resolve`)**:
-   - Categorizes feedback into `PROPOSE FIX`, `CONTEST` (requires verified code evidence), `ESCALATE` (human choice), or `DECLINE`.
-   - Modifies the spec until all blockers and majors are resolved.
-6. **Tracer-Bullet DAG Decomposition ([`/to-tickets`](.agents/skills/to-tickets/SKILL.md))**:
-   - Decomposes the approved spec into vertical-slice tickets with explicit blocking edges (`Blocked by #...`).
-7. **Concurrent Worktree TDD Implementation ([`/implement-spec`](.agents/skills/implement-spec/SKILL.md), [`/tdd`](.agents/skills/tdd/SKILL.md))**:
-   - Creates a git integration branch.
-   - Launches parallel `implementer` subagents in isolated Git worktrees.
-   - Drives strict Red -> Green -> Refactor loops on public seams.
-8. **Two-Axis Code Review with AST Drift Detection ([`/code-review`](.agents/skills/code-review/SKILL.md))**:
-   - Runs parallel read-only subagents on the diff:
-     - **Standards Axis**: 12 Fowler smells and repository patterns.
-     - **Spec Axis**: Acceptance criteria, ADR adherence, and AST drift detection (Missing Features, Incomplete Models, Logic Shortcuts, Architectural Divergence).
-   - Automatically writes the review report to `docs/reviews/{YYYY-MM-DD}_{target}_review.md`.
-9. **Visual Blast-Radius PR ([`/pr`](.agents/skills/pr/SKILL.md))**:
-   - Generates PR description with diagrams, verification proof, and one-way vs. two-way door risk classification.
-10. **AST Drift Audit & Environment Tuning (`/egm-drift-report`, [`/retro`](.agents/skills/retro/SKILL.md))**:
-    - Runs `/egm-drift-report` to verify that recent code changes match design docs and ADRs.
-    - Runs `/retro` to convert lessons into deterministic linter checks, pre-commit hooks, and steering rules in `AGENTS.md`.
-
----
-
-## 3. Antigravity Subagent Orchestration
-
-Antigravity executes complex workflows using specialized autonomous subagents to keep the primary context lean:
-
-```
-+------------------------------------------------------------------------+
-|                        Primary Antigravity Agent                       |
-+----+------------+-------------+-------------+------------+-------------+
-     |            |             |             |            |             |
-     v            v             v             v            v             v
-+----------+ +----------+ +----------+ +-----------+ +----------+ +----------+
-|  triage  | |architect | |researcher| |implementer| | debugger | | reviewer |
-|  -agent  | |          | |          | |           | |          | |          |
-+----------+ +----------+ +----------+ +-----------+ +----------+ +----------+
-```
-
-| Subagent | Role | Bound Skills | When to Use |
+| Mode | Antigravity Primitive | When AEGIS Uses It | Cleanup Semantics |
 | :--- | :--- | :--- | :--- |
-| **`triage-agent`** | Pre-Flight & Triage | `triage` | Ingests issues/PRs, runs reproduction scripts, and writes actionable briefs. |
-| **`architect`** | Design & Planning | `grill-with-docs`, `codebase-design`, `to-spec`, `to-tickets` | Grills requirements, registers ADRs/glossaries, runs Goldfish spec gates, and outputs ticket DAGs. |
-| **`researcher`** | Read-Only Discovery | `research` | Traces codebase execution paths and reads official documentation with source citations. |
-| **`implementer`** | TDD & Construction | `tdd`, `codebase-design` | Writes tests first (Red), implements minimal code (Green), and refactors across deep seams in worktrees. |
-| **`debugger`** | Root-Cause Analysis | `diagnosing-bugs` | 6-phase scientific debugging loop for flaky tests, race conditions, and tricky defects. |
-| **`reviewer`** | Two-Axis Gatekeeper | `code-review` | Orthogonal review on Standards (patterns/smells) and Spec (AST drift/ADRs); persists reports to `docs/reviews/`. |
+| **Shared Read-Only** | `invoke_subagent(..., Workspace="inherit")` | `researcher`, zero-context Goldfish spec review, Standards/Spec review subagents | No extra copy; zero merge cost |
+| **Isolated Working Copy** | `invoke_subagent(..., Workspace="share")` | Concurrent `implementer` workers on the unblocked ticket frontier in `/implement-spec` | Coordinator merges branch onto integration branch, then terminates worker via `manage_subagents` |
+| **Programmatic DAG Fan-Out** | `run_workflow` (`parallel()` + `phase()`) | Large specs (3+ concurrent tickets per wave) or multi-module security/architecture audits | Deterministic wave synchronization in Python |
+| **Manual Git Worktree (Fallback)** | `git worktree add` via `run_command` | Environments where `Workspace="share"` is unavailable | Coordinator removes worktrees in Step 9 of `/implement-spec` |
 
 ---
 
-### End-to-End Sequence Diagram
+## 2. Adaptive Workflow Lane Sequence Diagrams
+
+### A. Fast Lane (Small Bug or 1–2 File Change, <1 Session)
+Skips grilling, specs, and ticket DAGs while preserving TDD, security auditing, and two-axis review.
 
 ```mermaid
 sequenceDiagram
-    autonumber
-    actor Human as Developer
-    participant Main as Antigravity Primary Agent
-    participant Triage as Subagent: triage-agent
-    participant Architect as Subagent: architect
-    participant Goldfish as Subagent: egm-review (Zero Context)
-    participant Implementer as Subagent: implementer (Worktree)
-    participant Reviewer as Subagent: reviewer (Two-Axis)
+    participant U as Developer
+    participant P as Primary Agent
+    participant D as debugger / implementer
+    participant R as reviewer
 
-    Human->>Main: Incoming Feature Request or Bug
-    
-    rect rgb(240, 240, 255)
-    note over Main,Triage: Phase 1: Intake & Triage
-    Main->>Triage: Verify reproduction & scope
-    Triage-->>Main: ready-for-agent + AGENT-BRIEF.md
+    U->>P: Report scoped bug or small change
+    P->>D: Dispatch (diagnosing-bugs or tdd)
+    D->>D: RED failing test -> GREEN minimal fix -> Refactor
+    D-->>P: Diff + test/stress-run proof
+    P->>R: /code-review (Standards + Security + Diff check)
+    R->>R: Persist docs/reviews/{date}_{ref}_review.md
+    R-->>P: Executive summary + [APPROVE]
+    P-->>U: /pr body with proof & blast-radius
+```
+
+### B. Full AEGIS Lane with Native Goldfish Fallback
+Shows how the zero-context Goldfish Gate works identically whether the external Google EGM plugin is installed or not.
+
+```mermaid
+sequenceDiagram
+    participant U as Developer
+    participant A as architect (Elephant)
+    participant G as Goldfish (Zero-Context Subagent)
+    participant P as Primary Coordinator
+    participant I as implementer (Workspace: share)
+    participant R as reviewer
+
+    U->>A: /grill-with-docs (or /wayfinder for epics)
+    A->>A: Update GLOSSARY.md & docs/adr/*.md inline
+    A-->>U: Exit Contract: Stop & await next command
+    U->>A: /to-spec
+    A->>A: Write docs/designs/<slug>.md
+    A->>G: Spawn zero-context audit (/egm-review OR invoke_subagent fallback)
+    Note over G: Receives ONLY spec + GLOSSARY.md + ADRs (0 chat history)
+    G-->>A: Comprehension paraphrase + [BLOCKER]/[MAJOR]/[NIT] findings
+    A->>A: Triage via PROPOSE FIX / CONTEST / ESCALATE / DECLINE
+    U->>A: /to-tickets (after 0 Blockers & 0 Majors)
+    A->>A: Publish vertical-slice DAG with Blocked-by edges
+    U->>P: /implement-spec
+    par Unblocked Frontier Wave
+        P->>I: Ticket 01 (Workspace: share, /tdd)
+        P->>I: Ticket 02 (Workspace: share, /tdd)
     end
-
-    rect rgb(255, 250, 240)
-    note over Main,Architect: Phase 2: Design & Spec Synthesis
-    Main->>Architect: Socratic grilling & domain modeling
-    Architect-->>Main: GLOSSARY.md + ADRs + docs/designs/feature.md
-    end
-
-    rect rgb(255, 235, 245)
-    note over Main,Goldfish: Phase 3: The Goldfish Gate
-    Main->>Goldfish: Zero-context comprehension & hostile critique
-    Goldfish-->>Main: Findings: Missing edge cases & ambiguities
-    Main->>Main: Triage via /egm-resolve (Apply fixes to spec)
-    end
-
-    rect rgb(240, 255, 240)
-    note over Main,Architect: Phase 4: Decomposition
-    Main->>Architect: Decompose verified spec into Ticket DAG
-    Architect-->>Main: Tracer-bullet DAG with blocking edges
-    end
-
-    Main->>Main: Create git integration branch
-
-    rect rgb(245, 255, 245)
-    note over Main,Implementer: Phase 5: Concurrent Worktree Implementation
-    loop Across Ready Ticket DAG Frontier
-        Main->>Implementer: Build ticket in isolated worktree using /tdd
-        Implementer->>Implementer: Red (failing test) -> Green -> Minimal code
-        Implementer-->>Main: Ticket verified & merged to integration branch
-    end
-    end
-
-    rect rgb(255, 245, 245)
-    note over Main,Reviewer: Phase 6: Two-Axis Review & AST Drift Audit
-    Main->>Reviewer: Audit diff: Standards (smells) + Spec (AST drift)
-    Reviewer->>Reviewer: Write report to docs/reviews/
-    Reviewer-->>Main: Gate Verdict: [APPROVE] or [REQUEST_CHANGES]
-    end
-
-    Main->>Human: Summary, PR draft, and verified integration branch
+    I-->>P: Commits + targeted test proof
+    P->>P: Merge wave to integration branch & launch next frontier
+    P->>R: /code-review (parallel Standards+Security & Spec+AST Drift)
+    R->>R: Write docs/reviews/{date}_{branch}_review.md
+    R-->>P: Verdict [APPROVE] + report link
+    P-->>U: /pr + post-merge /egm-drift-report & /retro
 ```
 
 ---
 
-## 4. Master Skill Directory
+## 3. Subagent Tool-Permission & Boundary Matrix
 
-| Skill | Mode | Trigger / Command | Core Function |
+Every subagent under `.agents/agents/*/agent.md` uses **native Antigravity CLI tool names** and enforces strict write-path boundaries:
+
+| Subagent | Model | Native Tools | Allowed Write Paths | Hard Prohibitions | Bound Skills |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **`triage-agent`** | `inherit` | `read_file`, `write_file`, `edit_file`, `run_command` | `.out-of-scope/*.md`, `.scratch/` briefs, wizard scripts only | **NEVER** edit production code, tests, or build configs; stops after state + brief | `triage`, `wizard` |
+| **`architect`** | `inherit` | `read_file`, `write_file`, `edit_file`, `run_command`, `invoke_subagent` | `GLOSSARY.md`, `docs/adr/*`, `docs/designs/*`, `.scratch/*`, `prototype/*` | **NEVER** write production feature logic; stops after grilling exit contract | `grill-with-docs`, `domain-modeling`, `codebase-design`, `prototype`, `wayfinder`, `improve-codebase-architecture`, `to-spec`, `to-tickets` |
+| **`researcher`** | `flash` | `read_file`, `search_web`, `run_command` | **NONE** (strictly read-only; coordinator saves shared notes) | **NEVER** modify files; `run_command` restricted to read-only inspection (`rg`, `find`, `git log`) | `research` |
+| **`implementer`** | `inherit` | `read_file`, `write_file`, `edit_file`, `run_command` | Assigned ticket's owned files + tests only | **NEVER** weaken validation/tests, edit unowned files concurrently, or claim unrun tests passed | `tdd`, `codebase-design`, `pr` |
+| **`debugger`** | `inherit` | `read_file`, `write_file`, `edit_file`, `run_command` | Minimal reproduction test + targeted root-cause fix | **NEVER** apply speculative fixes without a red repro; must clean up temporary probes | `diagnosing-bugs` |
+| **`reviewer`** | `inherit` | `read_file`, `write_file`, `run_command`, `invoke_subagent` | **`docs/reviews/*` ONLY** | **NEVER** edit production source files, tests, or configs; read-only verification commands only | `code-review`, `security-audit` |
+
+---
+
+## 4. File Artifact & Context-Pointer Flow Map
+
+AEGIS minimizes token waste by passing **file paths (context pointers)** instead of copying prose between agents:
+
+| Artifact Path | Written By | Read By | Purpose & Lifecycle Rule |
 | :--- | :--- | :--- | :--- |
-| [`ask-matt`](.agents/skills/ask-matt/SKILL.md) | User | `/ask-matt` | Master router guiding workflow decisions with Goldfish gates and phase boundaries |
-| [`setup-matt-pocock-skills`](.agents/skills/setup-matt-pocock-skills/SKILL.md) | User | `/setup-matt-pocock-skills` | Initializes issue tracker, triage labels, and domain doc structure |
-| [`triage`](.agents/skills/triage/SKILL.md) | User | `/triage` | Categorizes and drives incoming issues/PRs through a 5-role state machine |
-| [`wayfinder`](.agents/skills/wayfinder/SKILL.md) | User | `/wayfinder` | Maps large multi-session initiatives into decision DAGs behind a fog of war |
-| [`grill-me`](.agents/skills/grill-me/SKILL.md) | User | `/grill-me` | Relentless questioning to eliminate assumptions from plans (stateless) |
-| [`grill-with-docs`](.agents/skills/grill-with-docs/SKILL.md) | User | `/grill-with-docs` | Code-focused grilling creating `GLOSSARY.md` and ADRs with Rule 13 neutrality |
-| [`grilling`](.agents/skills/grilling/SKILL.md) | Model | Auto / internal | Underlying primitive for frontier-based multi-round decision questioning |
-| [`domain-modeling`](.agents/skills/domain-modeling/SKILL.md) | Model | Auto / internal | Maintains ubiquitous language, glossary terms, and neutral ADR options |
-| [`to-spec`](.agents/skills/to-spec/SKILL.md) | User | `/to-spec` | Synthesizes current discussion into an actionable specification document |
-| `egm-review` | User / Model | `/egm-review` | EGM Goldfish Protocol 5-stage zero-context audit of design specifications |
-| `egm-resolve` | Model | `/egm-resolve` | Evidence-backed triage of spec feedback (`CONTEST`, `ESCALATE`, `PROPOSE FIX`, `DECLINE`) |
-| [`to-tickets`](.agents/skills/to-tickets/SKILL.md) | User | `/to-tickets` | Decomposes verified specs into tracer-bullet tickets with blocking dependencies |
-| [`implement`](.agents/skills/implement/SKILL.md) | User | `/implement` | Implements an individual ticket using TDD and automatically runs code review |
-| [`implement-spec`](.agents/skills/implement-spec/SKILL.md) | User | `/implement-spec` | Coordinates subagents to build an entire spec DAG on an integration branch |
-| [`tdd`](.agents/skills/tdd/SKILL.md) | Model | Auto / `/tdd` | Strict red-green-refactor loop across vertical slices |
-| [`codebase-design`](.agents/skills/codebase-design/SKILL.md) | Model | Auto / internal | Principles for deep modules, narrow interfaces, and design-it-twice exploration |
-| [`code-review`](.agents/skills/code-review/SKILL.md) | User / Model | `/code-review` | Two-axis audit: Standards (Fowler smells) and Spec (AST drift); outputs to `docs/reviews/` |
-| `egm-drift-report` | User / Model | `/egm-drift-report` | AST-based code-to-spec consistency scanner recording differences under `docs/reviews/` |
-| [`diagnosing-bugs`](.agents/skills/diagnosing-bugs/SKILL.md) | User / Model | Auto / `/diagnosing-bugs` | 6-phase disciplined debugging: reproduce -> isolate -> hypothesise -> fix |
-| [`improve-codebase-architecture`](.agents/skills/improve-codebase-architecture/SKILL.md) | User | `/improve-codebase-architecture` | Generates visual HTML report of shallow modules and refactoring candidates |
-| [`prototype`](.agents/skills/prototype/SKILL.md) | Model | Auto / internal | Fast throwaway single-file HTML or logic sketches to test assumptions |
-| [`research`](.agents/skills/research/SKILL.md) | Model | Auto / internal | Deep-dive primary source and documentation research saved to repo |
-| [`pr`](.agents/skills/pr/SKILL.md) | User / Model | Auto / `/pr` | Formats high-clarity PR descriptions with proof, diffs, and blast radius |
-| [`retro`](.agents/skills/retro/SKILL.md) | User | `/retro` | Evaluates coding session to improve `AGENTS.md`, tooling, and linting |
-| [`wizard`](.agents/skills/wizard/SKILL.md) | Model | Auto / internal | Generates interactive bash scripts for manual human-only tasks (cloud, secrets) |
-| [`handoff`](.agents/skills/handoff/SKILL.md) | User | `/handoff` | Serializes state into a structured handoff document for the next session |
-| [`teach`](.agents/skills/teach/SKILL.md) | User | `/teach` | Stateful tutoring environment with interactive missions and learning records |
-| [`to-questionnaire`](.agents/skills/to-questionnaire/SKILL.md) | User | `/to-questionnaire` | Generates an async Markdown questionnaire for third-party decision makers |
-| [`wait-what`](.agents/skills/wait-what/SKILL.md) | User | `/wait-what` | Resets and re-explains confusing messages in plain English using glossary terms |
-| [`writing-for-agents`](.agents/skills/writing-for-agents/SKILL.md) | Model | Auto / internal | Style guide with strict anti-sycophancy and architectural neutrality rules |
+| `docs/agents/issue-tracker.md`<br>`docs/agents/triage-labels.md`<br>`docs/agents/domain.md` | `/aegis-setup` | `triage`, `to-spec`, `to-tickets`, `implement-spec`, `code-review`, `wayfinder` | Per-repo tracker CLI commands, label mappings, and single vs. multi-context glossary layout. |
+| `GLOSSARY.md` | `architect` (`domain-modeling`) | All agents | Ubiquitous domain vocabulary; updated **inline** the moment a fuzzy term is resolved. |
+| `docs/adr/000X-<slug>.md` | `architect` (`domain-modeling`) | `to-spec`, `to-tickets`, `reviewer`, `retro` | Immutable architectural invariants for hard-to-reverse decisions. |
+| `.out-of-scope/<slug>.md` | `triage-agent` (`triage`) | `triage-agent` | Prior rejected enhancement knowledge base (never used for already-built features). |
+| `docs/designs/<slug>.md` (or `.scratch/<slug>/spec.md`) | `architect` (`to-spec`) | Goldfish reviewer, `to-tickets`, `implement-spec`, `reviewer` | Formal living specification pinned to high-level test seams. |
+| `.scratch/<slug>/issues/<NN>-<slug>.md` | `architect` (`to-tickets`) | `implement-spec`, `implementer` | Local-tracker vertical-slice tickets with explicit `Blocked by` edges. |
+| `.scratch/<slug>/research.md` | Primary Coordinator (from `researcher` output) | `implementer` workers | Shared cited codebase/API findings written once so parallel workers don't repeat discovery. |
+| `docs/reviews/{YYYY-MM-DD}_{target}_review.md` | `reviewer` (`code-review`) | Developer, `implementer` (remediation), `retro` | Full two-axis + security audit report; chat pane receives only executive summary + link. |
 
 ---
 
-## 5. In-Depth Skill Breakdown
+## 5. Quality, Security & Validation Gate Specifications
 
-### Phase 1: Exploration, Alignment & Triage
-- **`ask-matt`**: Workflow router that evaluates context windows and directs you to the optimal skill.
-- **`triage`**: 5-state machine for incoming bug reports and issues. Produces `AGENT-BRIEF.md`.
-- **`grill-with-docs`**: Socratic interview that maps requirements into a decision tree, creating `GLOSSARY.md` and immutable ADRs (`docs/adr/`). Enforces Rule 13 neutrality on architectural forks.
+### A. Goldfish Triage Taxonomy (Spec Gate)
+Every finding raised during Step 4 (`/egm-review` or built-in zero-context subagent fallback) must receive one of four dispositions before `/to-tickets` is allowed to run:
+- **`PROPOSE FIX`**: Patch `docs/designs/<slug>.md` directly and re-verify.
+- **`CONTEST`**: Reject only with verified codebase evidence or an existing ADR citation.
+- **`ESCALATE`**: Surface genuine architectural/business forks to the human under Rule 13 (up to 3 neutral options).
+- **`DECLINE`**: Reject out-of-scope nits with explicit justification.
 
-### Phase 2: Specification & The Goldfish Gate
-- **`to-spec`**: Synthesizes consensus into `docs/designs/<feature>.md` with problem statement, user stories, contracts, and seams.
-- **`egm-review`**: Zero-context Goldfish subagents audit the spec cold across 5 phases (Initial Zoom Out, Comprehension, Critic, Intermediate Zoom Out, Implementation Readiness).
-- **`egm-resolve`**: Resolves feedback using evidence-backed taxonomy (`PROPOSE FIX`, `CONTEST`, `ESCALATE`, `DECLINE`).
+### B. Two-Axis + Security Review Gate (`/code-review` + `/security-audit`)
+1. **Standards & Security Axis** (zero-context subagent 1):
+   - **Security Checklist** (`security-audit`): (1) Secrets/credentials in code/logs, (2) SQL/command/path/XSS/deserialization injection sinks, (3) Auth/IDOR/trust-boundary checks, (4) Weak crypto, permissive CORS, unbounded inputs, (5) Dependency hygiene.
+   - **Documented Standards**: `CODING_STANDARDS.md` / `CONTRIBUTING.md` (overrides Fowler baseline).
+   - **12 Fowler Smells** (always judgement calls): Mysterious Name, Duplicated Code, Feature Envy, Data Clumps, Primitive Obsession, Repeated Switches, Shotgun Surgery, Divergent Change, Speculative Generality, Message Chains, Middle Man, Refused Bequest.
+2. **Spec & AST Drift Axis** (zero-context subagent 2):
+   - Checks Missing Features, Incomplete Models, Logic Shortcuts, Architectural Divergence (ADR violations), and Scope Creep.
+3. **Verdict Contract**: Any `[BLOCKER]` or `[MAJOR]` finding yields `REQUEST_CHANGES`; `APPROVE` requires 0 Blockers and 0 Majors across both axes.
 
-### Phase 3: Task Decomposition & Worktree TDD
-- **`to-tickets`**: Converts verified specs into tracer-bullet tickets with blocking edges.
-- **`implement-spec`**: Spawns parallel `implementer` subagents across ready DAG tickets in isolated Git worktrees.
-- **`tdd`**: Strict Red -> Green -> Refactor loop on pre-agreed seams.
-
-### Phase 4: Quality Gate, Delivery & Continuous Audit
-- **`code-review`**: Two-axis independent review:
-  - **Standards**: Repo conventions and 12 Fowler smells.
-  - **Spec**: Acceptance criteria, ADR invariants, and AST drift detection (Missing Features, Incomplete Models, Logic Shortcuts, Architectural Divergence).
-  - Automatically creates and writes reports to `docs/reviews/{YYYY-MM-DD}_{target}_review.md`.
-- **`pr`**: Produces high-signal pull requests with proof, blast radius, and one-way/two-way door analysis.
-- **`egm-drift-report`**: AST-based continuous consistency scanner comparing live code against design docs and ADRs.
-- **`retro`**: Retrospective closing the loop by updating `AGENTS.md`, pre-commit hooks, and linter checks.
-
----
-
-## 6. Real-World Walkthrough Scenarios
-
-### Scenario A: Building a Feature from Scratch (Full 10-Step Flow)
-
-```
-Developer: /grill-with-docs "We need an idempotent Webhook Ingestion service for Stripe events"
-```
-
-1. **Dialectic Grilling & ADRs**: Antigravity questions you in rounds:
-   - *Option 1*: Redis with TTL for idempotency keys.
-   - *Option 2*: Postgres unique constraint table with transactional commit.
-   - *Option 3*: In-memory cache with fallback to database.
-   - *Decision*: You select Option 1. The agent writes `docs/adr/0003-redis-webhook-dedup.md` and registers terms in `GLOSSARY.md`.
-2. **Specification**: You run `/to-spec`. Antigravity drafts `docs/designs/webhook-ingestion.md`.
-3. **The Goldfish Gate (`/egm-review`)**: Antigravity automatically launches a zero-context Goldfish subagent:
-   - Paraphrases the architecture to verify comprehension.
-   - Detects an edge case: *"What happens if Stripe retries before the first handler finishes processing?"*
-   - Invokes `/egm-resolve` (`PROPOSE FIX`): adds an explicit in-flight lock state to the spec.
-4. **Ticket Graph**: You run `/to-tickets`. Antigravity generates tickets:
-   - `01-payload-signature-validator.md` (no blockers)
-   - `02-redis-dedup-store.md` (no blockers)
-   - `03-event-dispatcher.md` (blocked by 01 & 02)
-5. **Concurrent TDD Implementation**: You run `/implement-spec`.
-   - Creates integration branch `feat/webhook-ingestion`.
-   - Spawns parallel `implementer` subagents in separate Git worktrees.
-   - Each subagent writes failing tests first (`/tdd`) and implements minimal code.
-   - Merges completed tickets into the integration branch.
-6. **Two-Axis Code Review**: Automatically runs `/code-review`:
-   - Inspects the full diff against coding standards and `docs/adr/0003-redis-webhook-dedup.md`.
-   - Checks AST: verifies all specified fields and lock states exist.
-   - Writes report to `docs/reviews/2026-10-28_feat-webhook-ingestion_review.md`.
-   - Verdict: `[APPROVE]`.
-7. **Delivery & Audit**:
-   - Runs `/pr` to generate a high-signal PR body.
-   - Runs `/egm-drift-report` to ensure zero drift between code and ADRs.
-   - Runs `/retro` to add a pre-commit check for webhook signature validation.
+### C. Automated Repository Validator (`scripts/validate_skills.py`)
+Enforced via Git `pre-commit` hook (`./scripts/install_hooks.sh`) and runnable manually with `--strict`:
+- **Frontmatter & Naming**: Verifies YAML `name`, `description`, `tools`, `subagent: true`, and folder-name alignment.
+- **Token Weight**: Estimates progressive-disclosure index tokens per skill and flags descriptions >600 chars.
+- **Native Tool Enforcement**: Flags legacy IDE tool names (`view_file`, `write_to_file`, `replace_file_content`, `grep_search`, `read_url_content`) in `agent.md` files.
+- **Link & Anchor Integrity**: Verifies both relative file links and internal `#heading` anchors across skills, agents, `README.md`, `docs/WORKFLOW.md`, and `illustration.md`.
+- **Drift & Orphan Detection**: Flags references to removed or renamed legacy skills and warns on orphan skills unreferenced by any agent or workflow doc.
 
 ---
 
-### Scenario B: Diagnosing and Fixing a Hard Bug
+## 6. Concrete Operational Walkthroughs
 
-```
-Developer: /diagnosing-bugs "The background sync intermittently crashes with a ConnectionResetError in CI"
-```
+### Scenario A: Multi-Ticket Feature (Full AEGIS Lane)
+1. **Setup (once)**: Run `/aegis-setup` → creates `docs/agents/issue-tracker.md`, `triage-labels.md`, `domain.md`.
+2. **Grill**: Run `/grill-with-docs` with `architect`. Settle ambiguous terms into `GLOSSARY.md` and record irreversible storage/auth choices in `docs/adr/0001-*.md`. `architect` stops at the Exit Contract.
+3. **Spec + Goldfish**: Run `/to-spec` → writes `docs/designs/billing-webhooks.md`. `architect` spawns a zero-context Goldfish audit; resolves 2 `[MAJOR]` edge cases (idempotency key TTL + retry dead-lettering) via `PROPOSE FIX`.
+4. **DAG**: Run `/to-tickets` → outputs 4 vertical-slice tickets (`01` webhook ingestion + signature verify, `02` idempotent ledger write blocked by `01`, `03` retry worker blocked by `01`, `04` admin replay UI blocked by `02` & `03`).
+5. **Concurrent Execution**: Run `/implement-spec`:
+   - Wave 1: `implementer` builds `01` via `/tdd` in `Workspace="share"`; merges to integration branch.
+   - Wave 2: Two parallel `implementer` workers build `02` and `03` simultaneously in separate `Workspace="share"` copies; coordinator merges both and verifies full test suite.
+   - Wave 3: `implementer` builds `04`; merges.
+6. **Review & Ship**: `reviewer` runs `/code-review` (including `/security-audit`), writes `docs/reviews/2026-12-08_billing-webhooks_review.md`, and returns `[APPROVE]`. Primary agent generates `/pr` body and runs `/retro` post-merge.
 
-1. **Phase 1 (Reproduce)**: Antigravity writes a test simulating network socket drops. Runs until it fails (Red).
-2. **Phase 2 (Isolate)**: Strips away middleware to isolate the offending socket client.
-3. **Phase 3 (Hypothesize)**: Proposes three falsifiable hypotheses.
-4. **Phase 4 (Instrument)**: Adds debug counters to the socket pool.
-5. **Phase 5 (Fix)**: Implements exponential backoff with jitter and connection recycling.
-6. **Phase 6 (Verify)**: Runs test suite 50 times in a loop to guarantee 0 flakes. Closes with a verified diff.
+### Scenario B: Intermittent Race Condition (Fast Lane)
+1. **Dispatch**: Primary agent invokes `debugger` (`/diagnosing-bugs`).
+2. **6-Phase Loop**:
+   - *Reproduce*: Writes a deterministic concurrency test failing 4/10 runs.
+   - *Isolate*: Strips HTTP layer down to the in-memory cache lock seam.
+   - *Hypothesize*: H1 (missing mutex around read-modify-write), H2 (timer drift).
+   - *Instrument*: Logs goroutine/thread acquisition timestamps; confirms H1, disproves H2.
+   - *Fix*: Applies atomic lock guard and removes temporary probes.
+   - *Verify*: Runs `50` consecutive iterations (`0/50` failures).
+3. **Gate**: `reviewer` runs `/code-review` → `[APPROVE]` → `/pr`.
 
----
+### Scenario C: Mid-Phase Prototype Detour (`/handoff` + `/prototype`)
+1. During `/grill-with-docs`, an interactive filter-builder UI state model cannot be settled on paper.
+2. Run `/handoff` to write a concise portable brief of the open UI question.
+3. Open a fresh session on a `prototype/filter-builder` branch, run `/prototype` to build a single-file interactive HTML sketch, and validate the interaction with the user.
+4. Run `/handoff` back with the settled state-machine snippet; inline only the decision-rich snippet into `/to-spec` and discard the throwaway UI scaffolding.
 
-### Scenario C: Architectural Audit and Module Deepening
-
-```
-Developer: /improve-codebase-architecture
-```
-
-1. **Codebase Scan**: Analyzes directory boundaries, dependencies, and cyclomatic complexity.
-2. **HTML Report**: Produces `docs/architecture-report.html` highlighting shallow modules.
-3. **Design Discussion**: Grills through candidates using `codebase-design` principles.
-4. **Refactor**: Spawns an `implementer` subagent using the "Design It Twice" pattern to deepen the module behind an adapter seam.
-
----
-
-### Scenario D: Context Handoff Across Sessions
-
-```
-Developer: /handoff "Switching off for the evening; tomorrow we connect Redis dedup to the database"
-```
-
-1. **State Snapshot**: Analyzes conversation context, git commits, and open tasks.
-2. **Output Document**: Writes `.scratch/handoffs/2026-10-28-webhook-progress.md` with accomplishments, ADR links, blockers, and the next 3 concrete actions.
-3. **Next Session**: Resume by pointing the agent: *"Resume from `.scratch/handoffs/2026-10-28-webhook-progress.md`"*.
-
----
-
-*All skills are maintained under `.agents/skills/` and are fully validated.*
+### Scenario D: Security-Gated Pre-Merge Catch
+1. An `implementer` adds a `/api/exports/:id` download route that passes all unit tests.
+2. During `/code-review`, the Standards & Security subagent executes the `security-audit` checklist and flags two `[BLOCKER]` findings:
+   - Path traversal via unvalidated `filename` query parameter.
+   - Missing tenant ownership check (IDOR) on `:id`.
+3. `reviewer` writes the findings with exact line ranges and remediation patches to `docs/reviews/2026-12-08_exports_review.md` and returns `REQUEST_CHANGES`.
+4. A single `implementer` fixes both blockers test-first (adding negative security tests), re-runs `/code-review` → `[APPROVE]`.

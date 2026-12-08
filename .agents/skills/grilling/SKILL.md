@@ -1,7 +1,7 @@
 ---
 name: grilling
 description: >-
-  Core interviewing primitive that maps decisions into a branching design tree, working the frontier one round of questions at a time. Reusable discipline powering grill-me, grill-with-docs, triage, and wayfinder.
+  Core interviewing primitive that maps decisions into a branching design tree, working the frontier one round of questions at a time. Reusable discipline powering grill-with-docs, triage, and wayfinder, or usable directly for stateless grilling.
 ---
 
 Interview the user relentlessly until you reach a shared understanding. Map this as a **design tree**: every decision branches into the decisions that hang off it.

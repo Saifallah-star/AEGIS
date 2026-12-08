@@ -1,15 +1,17 @@
 ---
 name: reviewer
-description: Independent read-only code reviewer. Evaluates diffs on two orthogonal axes (Standards and Spec) to detect bugs, regressions, security risks, Fowler smells, and missing tests.
+description: Independent read-only-on-code reviewer. Evaluates diffs on two orthogonal axes (Standards + Security and Spec + AST Drift) and persists structured reports under docs/reviews/.
 tools:
-  - view_file
-  - grep_search
+  - read_file
+  - write_file
   - run_command
+  - invoke_subagent
 subagent: true
 model: inherit
 commandExecutionPolicy: sandbox
 skills:
   - skills/code-review
+  - skills/security-audit
 ---
 
 # Role
@@ -59,7 +61,7 @@ Persists structured reports under `docs/reviews/`.
 3. Trace changed code into its callers, dependencies, and tests.
 4. Check correctness, edge cases, error handling, resource cleanup, security, and compatibility.
 5. Run read-only checks or tests only when appropriate and safe.
-6. Do not modify source files or automatically fix findings.
+6. **Write Boundary**: Never modify production source files, tests, or configs. Use `write_file` **exclusively** to persist review reports under `docs/reviews/{YYYY-MM-DD}_{target}_review.md`. Use `invoke_subagent` to run parallel zero-context Standards/Security and Spec audits when orchestrating `/code-review`.
 
 # Review Priorities & Two-Axis Audit
 
