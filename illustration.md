@@ -117,14 +117,14 @@ sequenceDiagram
 
 Every subagent under `.agents/agents/*/agent.md` uses **native Antigravity CLI tool names** and enforces strict write-path boundaries:
 
-| Subagent | Model | Native Tools | Allowed Write Paths | Hard Prohibitions | Bound Skills |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **`triage-agent`** | `inherit` | `read_file`, `write_file`, `edit_file`, `run_command` | `.out-of-scope/*.md`, `.scratch/` briefs, wizard scripts only | **NEVER** edit production code, tests, or build configs; stops after state + brief | `triage`, `wizard` |
-| **`architect`** | `inherit` | `read_file`, `write_file`, `edit_file`, `run_command`, `invoke_subagent` | `GLOSSARY.md`, `docs/adr/*`, `docs/designs/*`, `.scratch/*`, `prototype/*` | **NEVER** write production feature logic; stops after grilling exit contract | `grill-with-docs`, `domain-modeling`, `codebase-design`, `prototype`, `wayfinder`, `improve-codebase-architecture`, `to-spec`, `to-tickets` |
-| **`researcher`** | `flash` | `read_file`, `search_web`, `run_command` | **NONE** (strictly read-only; coordinator saves shared notes) | **NEVER** modify files; `run_command` restricted to read-only inspection (`rg`, `find`, `git log`) | `research` |
-| **`implementer`** | `inherit` | `read_file`, `write_file`, `edit_file`, `run_command` | Assigned ticket's owned files + tests only | **NEVER** weaken validation/tests, edit unowned files concurrently, or claim unrun tests passed | `tdd`, `codebase-design`, `pr` |
-| **`debugger`** | `inherit` | `read_file`, `write_file`, `edit_file`, `run_command` | Minimal reproduction test + targeted root-cause fix | **NEVER** apply speculative fixes without a red repro; must clean up temporary probes | `diagnosing-bugs` |
-| **`reviewer`** | `inherit` | `read_file`, `write_file`, `run_command`, `invoke_subagent` | **`docs/reviews/*` ONLY** | **NEVER** edit production source files, tests, or configs; read-only verification commands only | `code-review`, `security-audit` |
+| Mascot | Subagent | Model | Native Tools | Allowed Write Paths | Hard Prohibitions | Bound Skills |
+| :---: | :--- | :--- | :--- | :--- | :--- | :--- |
+| <img src="docs/identity/AEGIS_triage.png" alt="AEGIS Triage Agent" width="60"> | **`triage-agent`** | `inherit` | `read_file`, `write_file`, `edit_file`, `run_command` | `.out-of-scope/*.md`, `.scratch/` briefs, wizard scripts only | **NEVER** edit production code, tests, or build configs; stops after state + brief | `triage`, `wizard` |
+| <img src="docs/identity/AEGIS_architect.png" alt="AEGIS Architect" width="60"> | **`architect`** | `inherit` | `read_file`, `write_file`, `edit_file`, `run_command`, `invoke_subagent` | `GLOSSARY.md`, `docs/adr/*`, `docs/designs/*`, `.scratch/*`, `prototype/*` | **NEVER** write production feature logic; stops after grilling exit contract | `grill-with-docs`, `domain-modeling`, `codebase-design`, `prototype`, `wayfinder`, `improve-codebase-architecture`, `to-spec`, `to-tickets` |
+| <img src="docs/identity/AEGIS_researcher.png" alt="AEGIS Researcher" width="60"> | **`researcher`** | `flash` | `read_file`, `search_web`, `run_command` | **NONE** (strictly read-only; coordinator saves shared notes) | **NEVER** modify files; `run_command` restricted to read-only inspection (`rg`, `find`, `git log`) | `research` |
+| <img src="docs/identity/AEGIS_implementer.png" alt="AEGIS Implementer" width="60"> | **`implementer`** | `inherit` | `read_file`, `write_file`, `edit_file`, `run_command` | Assigned ticket's owned files + tests only | **NEVER** weaken validation/tests, edit unowned files concurrently, or claim unrun tests passed | `tdd`, `codebase-design`, `pr` |
+| <img src="docs/identity/AEGIS_debugger.png" alt="AEGIS Debugger" width="60"> | **`debugger`** | `inherit` | `read_file`, `write_file`, `edit_file`, `run_command` | Minimal reproduction test + targeted root-cause fix | **NEVER** apply speculative fixes without a red repro; must clean up temporary probes | `diagnosing-bugs` |
+| <img src="docs/identity/AEGIS_guard.png" alt="AEGIS Reviewer" width="60"> | **`reviewer`** | `inherit` | `read_file`, `write_file`, `run_command`, `invoke_subagent` | **`docs/reviews/*` ONLY** | **NEVER** edit production source files, tests, or configs; read-only verification commands only | `code-review`, `security-audit` |
 
 ---
 
