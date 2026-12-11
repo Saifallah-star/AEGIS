@@ -1,15 +1,17 @@
 <div align="center">
   <p><strong>AUTONOMOUS ENGINEERING GUIDANCE &amp; INTELLIGENCE SYSTEM</strong></p>
 
+  <p>
+    <strong>A protective layer for autonomous engineering — built for disciplined AI-assisted delivery.</strong><br>
+    Specifications, quality gates, security audits, adversarial reviews, and verification from triage to merge.<br>
+    Google Antigravity (<code>agy</code>) · Gemini CLI 
+  </p>
+
   <img src="docs/identity/AEGIS.png" alt="AEGIS Shield Emblem" width="220">
 
   <h1>AEGIS</h1>
 
-  <p>
-    <strong>A protective layer for autonomous engineering — built for disciplined AI-assisted delivery.</strong><br>
-    Specifications, quality gates, security audits, adversarial reviews, and verification from triage to merge.<br>
-    Google Antigravity (<code>agy</code>) · Gemini CLI · 24 Skills · 6 Subagents
-  </p>
+
 
   <p>
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-D4A037?style=flat-square&labelColor=2B3440" alt="License: MIT"></a>
