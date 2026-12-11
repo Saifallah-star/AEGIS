@@ -1,22 +1,49 @@
-# AEGIS : Autonomous Engineering Guidance & Intelligence System
+<div align="center">
+  <p><strong>AUTONOMOUS ENGINEERING GUIDANCE &amp; INTELLIGENCE SYSTEM</strong></p>
 
-A protective layer for autonomous engineering: specifications, quality gates, security audits, adversarial reviews, and verification — built for **Google Antigravity (`agy`) and Gemini CLI**.
+  <img src="docs/identity/AEGIS.png" alt="AEGIS Shield Emblem" width="220">
+
+  <h1>AEGIS</h1>
+
+  <p>
+    <strong>A protective layer for autonomous engineering — built for disciplined AI-assisted delivery.</strong><br>
+    Specifications, quality gates, security audits, adversarial reviews, and verification from triage to merge.<br>
+    Google Antigravity (<code>agy</code>) · Gemini CLI · 24 Skills · 6 Subagents
+  </p>
+
+  <p>
+    <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-D4A037?style=flat-square&labelColor=2B3440" alt="License: MIT"></a>
+    <img src="https://img.shields.io/badge/built%20for-Google%20Antigravity%20%C2%B7%20Gemini%20CLI-1F9D8B?style=flat-square&labelColor=2B3440" alt="Built for Google Antigravity and Gemini CLI">
+    <a href=".agents/skills/"><img src="https://img.shields.io/badge/skills-24%20modular-D4A037?style=flat-square&labelColor=2B3440" alt="24 Modular Skills"></a>
+    <a href=".agents/agents/"><img src="https://img.shields.io/badge/subagents-6%20autonomous-D4A037?style=flat-square&labelColor=2B3440" alt="6 Autonomous Subagents"></a>
+    <br>
+    <a href="docs/WORKFLOW.md"><img src="https://img.shields.io/badge/lanes-Fast%20%C2%B7%20Standard%20%C2%B7%20Full%20AEGIS-1F9D8B?style=flat-square&labelColor=2B3440" alt="Adaptive Workflow Lanes"></a>
+    <a href="illustration.md"><img src="https://img.shields.io/badge/spec%20gate-Goldfish%20%2B%20Native%20Fallback-1F9D8B?style=flat-square&labelColor=2B3440" alt="Goldfish Spec Gate with Native Fallback"></a>
+    <img src="https://img.shields.io/badge/index%20weight-~1.1k%20tokens%20(%3C1%25%20context)-2B6CB0?style=flat-square&labelColor=2B3440" alt="Progressive Disclosure Index Weight: ~1.1k tokens (<1% context)">
+  </p>
+</div>
+
+
+
+
 
 <p align="center">
-  <img src="docs/identity/AEGIS.png" alt="AEGIS Shield Emblem" width="260">
+  This repository combines two complementary engineering methodologies:
 </p>
 
 <table>
   <tr>
-    <td width="200" align="center" valign="middle">
-      <img src="docs/identity/Full_AEGIS.png" alt="AEGIS Mascot" width="180">
+    <td width="50%" valign="top">
+      <h3><a href="https://github.com/mattpocock/skills">Matt Pocock End-to-End Execution Framework</a></h3>
+      <p><code>mattpocock/skills</code></p>
+      <p>Deep modules, test-driven development (TDD), tracer-bullet ticket DAGs, isolated concurrent execution, and two-axis code reviews.</p>
+      <p><a href="https://github.com/mattpocock/skills"><strong>View repository →</strong></a></p>
     </td>
-    <td valign="middle">
-      <p>This repository combines two complementary engineering methodologies:</p>
-      <ul>
-        <li><a href="https://github.com/mattpocock/skills"><strong>Matt Pocock End-to-End Execution Framework</strong></a>: Deep modules, test-driven development (TDD), tracer-bullet ticket DAGs, isolated concurrent execution, and two-axis code reviews.</li>
-        <li><a href="https://github.com/google/elephant-goldfish-model"><strong>Google Elephant-Goldfish Model (EGM)</strong></a>: Spec-first design with a strict No-Code elephant session, zero-context Goldfish adversarial reviews (<code>/egm-review</code> with built-in native fallback), evidence-backed triage (<code>/egm-resolve</code>), and post-merge AST drift detection (<code>/egm-drift-report</code>).</li>
-      </ul>
+    <td width="50%" valign="top">
+      <h3><a href="https://github.com/google/elephant-goldfish-model">Google Elephant-Goldfish Model (EGM)</a></h3>
+      <p><code>google/elephant-goldfish-model</code></p>
+      <p>Spec-first design with a strict No-Code elephant session, zero-context Goldfish adversarial reviews (<code>/egm-review</code> with built-in native fallback), evidence-backed triage (<code>/egm-resolve</code>), and post-merge AST drift detection (<code>/egm-drift-report</code>).</p>
+      <p><a href="https://github.com/google/elephant-goldfish-model"><strong>View repository →</strong></a></p>
     </td>
   </tr>
 </table>
