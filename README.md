@@ -3,12 +3,23 @@
 A protective layer for autonomous engineering: specifications, quality gates, security audits, adversarial reviews, and verification — built for **Google Antigravity (`agy`) and Gemini CLI**.
 
 <p align="center">
-  <img src="docs/identity/ADD.png" alt="Agentic-Driven Development overview" width="300">
+  <img src="docs/identity/AEGIS.png" alt="AEGIS Shield Emblem" width="260">
 </p>
 
-This repository combines two complementary engineering methodologies:
-- [**Matt Pocock End-to-End Execution Framework**](https://github.com/mattpocock/skills): Deep modules, test-driven development (TDD), tracer-bullet ticket DAGs, isolated concurrent execution, and two-axis code reviews.
-- [**Google Elephant-Goldfish Model (EGM)**](https://github.com/google/elephant-goldfish-model): Spec-first design with a strict No-Code elephant session, zero-context Goldfish adversarial reviews (`/egm-review` with built-in native fallback), evidence-backed triage (`/egm-resolve`), and post-merge AST drift detection (`/egm-drift-report`).
+<table>
+  <tr>
+    <td width="200" align="center" valign="middle">
+      <img src="docs/identity/Full_AEGIS.png" alt="AEGIS Mascot" width="180">
+    </td>
+    <td valign="middle">
+      <p>This repository combines two complementary engineering methodologies:</p>
+      <ul>
+        <li><a href="https://github.com/mattpocock/skills"><strong>Matt Pocock End-to-End Execution Framework</strong></a>: Deep modules, test-driven development (TDD), tracer-bullet ticket DAGs, isolated concurrent execution, and two-axis code reviews.</li>
+        <li><a href="https://github.com/google/elephant-goldfish-model"><strong>Google Elephant-Goldfish Model (EGM)</strong></a>: Spec-first design with a strict No-Code elephant session, zero-context Goldfish adversarial reviews (<code>/egm-review</code> with built-in native fallback), evidence-backed triage (<code>/egm-resolve</code>), and post-merge AST drift detection (<code>/egm-drift-report</code>).</li>
+      </ul>
+    </td>
+  </tr>
+</table>
 
 ---
 
@@ -59,7 +70,7 @@ This repository combines two complementary engineering methodologies:
 │       └── writing-for-agents/             # Style guide with anti-glazing & neutrality rules
 ├── docs/
 │   ├── WORKFLOW.md       # Canonical workflow & architecture guide
-│   └── identity/         # Visual assets
+│   └── identity/         # Visual assets & AEGIS mascot poses
 ├── scripts/              # Skill/agent/doc validator & git hook installer
 ├── tests/                # Unit tests for scripts/validate_skills.py
 ├── AGENTS.md             # Core steering instructions & lane selection
@@ -98,9 +109,20 @@ flowchart TD
 
 ## Core Guidelines & Invariants
 
-1. **Anti-Sycophancy (Anti-Glazing)**: No flattering adjectives (*"brilliant"*, *"great idea"*, *"perfect"*), no conversational apologies, plain-English explanations using `GLOSSARY.md`, critique first.
-2. **Architectural Neutrality (Rule 13)**: On major architectural forks, present up to 3 defensible options with mechanisms, trade-offs, and failure modes without nudging the human.
-3. **Hard Role Boundaries**: `triage-agent` never edits production code; `researcher` never writes files; `reviewer` writes exclusively to `docs/reviews/`.
+<table>
+  <tr>
+    <td valign="middle">
+      <ol>
+        <li><strong>Anti-Sycophancy (Anti-Glazing)</strong>: No flattering adjectives (<em>"brilliant"</em>, <em>"great idea"</em>, <em>"perfect"</em>), no conversational apologies, plain-English explanations using <code>GLOSSARY.md</code>, critique first.</li>
+        <li><strong>Architectural Neutrality (Rule 13)</strong>: On major architectural forks, present up to 3 defensible options with mechanisms, trade-offs, and failure modes without nudging the human.</li>
+        <li><strong>Hard Role Boundaries</strong>: <code>triage-agent</code> never edits production code; <code>researcher</code> never writes files; <code>reviewer</code> writes exclusively to <code>docs/reviews/</code>.</li>
+      </ol>
+    </td>
+    <td width="175" align="center" valign="middle">
+      <img src="docs/identity/AEGIS_guard.png" alt="AEGIS Mascot in Guard Stance" width="155">
+    </td>
+  </tr>
+</table>
 
 ---
 
@@ -161,3 +183,7 @@ For full architectural specs, runtime mechanics, permission matrices, and end-to
 ## License
 
 This project is licensed under the [MIT License](LICENSE).
+
+<p align="center">
+  <img src="docs/identity/AEGIS_welcome.png" alt="AEGIS Mascot Salute" width="110">
+</p>
