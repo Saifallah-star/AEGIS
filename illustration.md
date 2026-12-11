@@ -1,6 +1,15 @@
 # AEGIS Deep Technical Architecture & Operational Reference
 
-This document contains the low-level runtime mechanics, subagent permission matrices, artifact dependency maps, security/quality gate specifications, and concrete operational walkthroughs that are **not** summarized in [README.md](README.md).
+<table>
+  <tr>
+    <td width="190" align="center" valign="middle">
+      <img src="docs/identity/Full_AEGIS.png" alt="AEGIS Mascot" width="170">
+    </td>
+    <td valign="middle">
+      <p>This document contains the low-level runtime mechanics, subagent permission matrices, artifact dependency maps, security/quality gate specifications, and concrete operational walkthroughs that are <strong>not</strong> summarized in <a href="README.md">README.md</a>.</p>
+    </td>
+  </tr>
+</table>
 
 ## Table of Contents
 
@@ -138,6 +147,17 @@ AEGIS minimizes token waste by passing **file paths (context pointers)** instead
 
 ## 5. Quality, Security & Validation Gate Specifications
 
+<table>
+  <tr>
+    <td valign="middle">
+      <p>Every AEGIS specification and diff passes through deterministic automated checks and zero-context adversarial gates before merge — blocking defects, security vulnerabilities, and architectural drift at the boundary.</p>
+    </td>
+    <td width="155" align="center" valign="middle">
+      <img src="docs/identity/AEGIS_guard.png" alt="AEGIS Mascot in Guard Stance" width="135">
+    </td>
+  </tr>
+</table>
+
 ### A. Goldfish Triage Taxonomy (Spec Gate)
 Every finding raised during Step 4 (`/egm-review` or built-in zero-context subagent fallback) must receive one of four dispositions before `/to-tickets` is allowed to run:
 - **`PROPOSE FIX`**: Patch `docs/designs/<slug>.md` directly and re-verify.
@@ -165,6 +185,10 @@ Enforced via Git `pre-commit` hook (`./scripts/install_hooks.sh`) and runnable m
 ---
 
 ## 6. Concrete Operational Walkthroughs
+
+<p align="center">
+  <img src="docs/identity/AEGIS_architect.png" alt="AEGIS Mascot Studying Blueprints" width="140">
+</p>
 
 ### Scenario A: Multi-Ticket Feature (Full AEGIS Lane)
 1. **Setup (once)**: Run `/aegis-setup` → creates `docs/agents/issue-tracker.md`, `triage-labels.md`, `domain.md`.

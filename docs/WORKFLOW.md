@@ -1,8 +1,16 @@
 # AEGIS Engineering Workflow & Architecture
 
-This is the single canonical guide to the **AEGIS** system architecture, adaptive workflow lanes, and 10-step engineering lifecycle for **Google Antigravity (`agy`) / Gemini CLI**.
-
-For a quick repository overview, see [README.md](../README.md). For deep-dive runtime mechanics, subagent permission matrices, artifact flow maps, and concrete walkthroughs, see [illustration.md](../illustration.md).
+<table>
+  <tr>
+    <td width="190" align="center" valign="middle">
+      <img src="identity/AEGIS_architect.png" alt="AEGIS Mascot Reviewing Architectural Blueprint" width="170">
+    </td>
+    <td valign="middle">
+      <p>This is the single canonical guide to the <strong>AEGIS</strong> system architecture, adaptive workflow lanes, and 10-step engineering lifecycle for <strong>Google Antigravity (<code>agy</code>) / Gemini CLI</strong>.</p>
+      <p>For a quick repository overview, see <a href="../README.md">README.md</a>. For deep-dive runtime mechanics, subagent permission matrices, artifact flow maps, and concrete walkthroughs, see <a href="../illustration.md">illustration.md</a>.</p>
+    </td>
+  </tr>
+</table>
 
 ---
 
@@ -52,7 +60,16 @@ Do not run the full 10-step pipeline for trivial changes. Pick the lightest lane
 
 ## 3. The 10-Step Full Lifecycle
 
-All phases are **prompt-driven or explicitly orchestrated** (never rely on assumed background magic; verify every gate explicitly):
+<table>
+  <tr>
+    <td valign="middle">
+      <p>All phases are <strong>prompt-driven or explicitly orchestrated</strong> (never rely on assumed background magic; verify every gate explicitly). Follow the mascot through the 10-step lifecycle below — from initial intake and dialectic grilling to concurrent TDD execution, two-axis review, and post-merge drift audits.</p>
+    </td>
+    <td width="155" align="center" valign="middle">
+      <img src="identity/Full_AEGIS.png" alt="AEGIS Mascot" width="135">
+    </td>
+  </tr>
+</table>
 
 1. **Intake & Triage (`/triage`, `/diagnosing-bugs`, `triage-agent`)**
    - Evaluates incoming issues/external PRs through the 5-state machine (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`).
@@ -106,4 +123,13 @@ All phases are **prompt-driven or explicitly orchestrated** (never rely on assum
 
 ## 4. Repository Setup Precondition
 
-Run `/aegis-setup` once in any target repository to scaffold `docs/agents/issue-tracker.md`, `docs/agents/triage-labels.md`, and `docs/agents/domain.md` and register them in `AGENTS.md`.
+<table>
+  <tr>
+    <td width="130" align="center" valign="middle">
+      <img src="identity/AEGIS_welcome.png" alt="AEGIS Mascot Welcome" width="110">
+    </td>
+    <td valign="middle">
+      Run <code>/aegis-setup</code> once in any target repository to scaffold <code>docs/agents/issue-tracker.md</code>, <code>docs/agents/triage-labels.md</code>, and <code>docs/agents/domain.md</code> and register them in <code>AGENTS.md</code>.
+    </td>
+  </tr>
+</table>

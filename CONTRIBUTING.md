@@ -1,6 +1,15 @@
 # Contributing to AEGIS
 
-Thank you for contributing to **AEGIS**! This repository curates, tests, and documents **AI Agent Skills, Autonomous Subagents, and Disciplined Engineering Workflows** for **Google Antigravity (`agy`) and the Gemini CLI**.
+<table>
+  <tr>
+    <td width="180" align="center" valign="middle">
+      <img src="docs/identity/AEGIS_welcome.png" alt="AEGIS Mascot Welcoming Contributors" width="160">
+    </td>
+    <td valign="middle">
+      <p>Thank you for contributing to <strong>AEGIS</strong>! This repository curates, tests, and documents <strong>AI Agent Skills, Autonomous Subagents, and Disciplined Engineering Workflows</strong> for <strong>Google Antigravity (<code>agy</code>) and the Gemini CLI</strong>.</p>
+    </td>
+  </tr>
+</table>
 
 ---
 
@@ -44,6 +53,17 @@ Thank you for contributing to **AEGIS**! This repository curates, tests, and doc
 
 ## Automated Quality Validation & Git Hooks
 
+<table>
+  <tr>
+    <td valign="middle">
+      <p>Every commit is guarded by automated quality validation to ensure frontmatter schemas, progressive-disclosure budgets, native tool names, and markdown link/anchor integrity stay intact.</p>
+    </td>
+    <td width="150" align="center" valign="middle">
+      <img src="docs/identity/AEGIS_guard.png" alt="AEGIS Mascot Guarding Quality Gates" width="130">
+    </td>
+  </tr>
+</table>
+
 ### 1. Automatic Verification on `git commit`
 The pre-commit hook runs `python3 scripts/validate_skills.py` at commit time:
 - Verifies YAML frontmatter, progressive disclosure token weight, and relative file links.
@@ -71,3 +91,7 @@ python3 -m unittest discover -s tests -v
 - [ ] [AGENTS.md](AGENTS.md), [README.md](README.md), [docs/WORKFLOW.md](docs/WORKFLOW.md), and [illustration.md](illustration.md) are updated if skills or agents changed.
 - [ ] Diff reviewed with 0 unaddressed `[BLOCKER]` or `[MAJOR]` findings (including `security-audit`).
 - [ ] PR description follows `/pr` format (visuals, verification proof, and blast radius).
+
+<p align="center">
+  <img src="docs/identity/Full_AEGIS.png" alt="AEGIS Mascot" width="110">
+</p>
