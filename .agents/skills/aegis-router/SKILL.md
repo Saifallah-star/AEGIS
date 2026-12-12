@@ -15,8 +15,8 @@ Pick the lightest lane that matches the blast radius of the work:
 | Lane | When to Use | Path |
 | :--- | :--- | :--- |
 | **Fast Lane** | Small bug fix, 1–2 files, <1 session, clear scope | `/diagnosing-bugs` or `/tdd` → `/code-review` (with `security-audit`) → `/pr` |
-| **Standard Lane** | Scoped feature, 1–3 tickets, moderate ambiguity | `/grill-with-docs` → `/to-spec` → Goldfish Gate → `/implement` → `/code-review` → `/pr` |
-| **Full AEGIS Lane** | Multi-ticket feature, cross-module refactor, or epic | `/wayfinder` (optional) → `/grill-with-docs` → `/to-spec` → Goldfish Gate (`/egm-review` + `/egm-resolve`) → `/to-tickets` → `/implement-spec` → `/code-review` → `/pr` → `/egm-drift-report` + `/retro` |
+| **Standard Lane** | Scoped feature, 1–3 tickets, moderate ambiguity | `/grill-with-docs` → `/to-spec` → `/spec-review` → `/implement` → `/code-review` → `/pr` |
+| **Full AEGIS Lane** | Multi-ticket feature, cross-module refactor, or epic | `/wayfinder` (optional) → `/grill-with-docs` → `/to-spec` → `/spec-review` → `/to-tickets` → `/implement-spec` → `/code-review` → `/pr` → `/drift-audit` + `/retro` |
 
 ---
 
@@ -29,7 +29,7 @@ Pick the lightest lane that matches the blast radius of the work:
    - **`/handoff`** back what you learned into the main thread.
 3. **Branch: is this a multi-session or multi-ticket build?**
    - **Yes** → **`/to-spec`** (turn the thread into a spec under `docs/designs/<feature>.md`).
-     - **Mandatory Goldfish Gate**: Stress-test the spec cold with `/egm-review` + `/egm-resolve` (or the built-in zero-context subagent fallback in `to-spec/SKILL.md` if the EGM plugin is not installed) before writing tickets.
+     - **Mandatory Goldfish Gate**: Run **`/spec-review`** on the draft spec (prompts to use `/egm-review` + `/egm-resolve` when the EGM plugin is detected, or falls back to a zero-context `reviewer` subagent in Spec Audit mode) before writing tickets.
      - Once approved, run **`/to-tickets`** to split the verified spec into tracer-bullet tickets with explicit **blocking edges**. Then execute one of two ways:
        - **`/implement`** per ticket, clearing context between tickets.
        - **`/implement-spec`** for the whole spec on one **integration branch**, dispatching `implementer` subagents across the ready **frontier** in parallel using Antigravity's native `Workspace: "share"` or `run_workflow`.
@@ -37,8 +37,8 @@ Pick the lightest lane that matches the blast radius of the work:
 
    Either way, code is built via **`/tdd`** (one red-green-refactor slice at a time) and gated by **`/code-review`** (Standards + Security via **`/security-audit`** + Spec/AST drift), persisting reports under `docs/reviews/`. When ready to ship, **`/pr`** formats the pull request body with visuals, verification proof, and blast-radius analysis.
 
-4. **`/retro` & `/egm-drift-report`** close the loop:
-   - **`/egm-drift-report`** (or the fallback drift audit in `retro/SKILL.md`) checks code against specs and ADRs post-merge.
+4. **`/retro` & `/drift-audit`** close the loop:
+   - **`/drift-audit`** checks merged code against specs and ADRs post-merge (prompts for `/egm-drift-report` when EGM is detected, or falls back to a zero-context `reviewer` subagent).
    - **`/retro`** improves the agent's **environment** (deterministic checks, linters, navigation pointers, `CODING_STANDARDS.md`, `AGENTS.md`).
 
 ### Context Hygiene
