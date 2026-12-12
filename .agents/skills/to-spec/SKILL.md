@@ -16,18 +16,8 @@ The issue tracker and triage label vocabulary should have been provided to you. 
 
 3. **Draft the specification**: Write the complete draft spec using the template below. Save it to `docs/designs/<feature-slug>.md` (or `.scratch/<feature-slug>/spec.md`).
 
-4. **The Goldfish Review Gate (`/egm-review` or Native Fallback)**:
-   Do **not** rely on casual conversational sign-off. Models that draft a spec develop confirmation bias. Stress-test the draft cold:
-   - **Preferred (if Google EGM plugin is installed)**: Invoke `/egm-review` on the saved spec file and resolve critiques via `/egm-resolve`.
-   - **Built-in Native Fallback (if EGM plugin is not installed)**: Spawn a fresh zero-context subagent via `invoke_subagent` (`TypeName: 'reviewer'` or `'researcher'`, `Workspace: 'inherit'`) passing **only** the saved spec file path, `GLOSSARY.md`, and relevant `docs/adr/*.md` (zero conversation history). Instruct it to perform:
-     - **Comprehension Test**: Paraphrase the system architecture back to verify the spec is 100% self-contained without external context.
-     - **Adversarial Critique & Implementation Readiness**: Probe for unstated assumptions, logical contradictions, incomplete data models, missing error handling, and vague completion criteria.
-   - **Triage Feedback Taxonomy (`/egm-resolve` or Coordinator Triage)**:
-     Categorize every finding strictly using the structured taxonomy:
-     - `PROPOSE FIX`: Propose concrete spec modifications and apply approved edits directly to the spec.
-     - `CONTEST`: Reject a finding only when citing verified code evidence or existing ADR invariants.
-     - `ESCALATE`: Flag genuine architectural forks or business trade-offs to the human.
-     - `DECLINE`: Reject out-of-scope nits with explicit justification.
+4. **The Goldfish Review Gate (`/spec-review`)**:
+   Do **not** rely on casual conversational sign-off. Models that draft a spec develop confirmation bias. Consult and apply the `spec-review` skill (`.agents/skills/spec-review/SKILL.md`) on the saved spec file—it detects whether the optional EGM plugin (`/egm-review` + `/egm-resolve`) is installed and prompts to use it, or falls back to a zero-context `reviewer` subagent in **Spec Audit (Goldfish) Mode** with structured `PROPOSE FIX` / `CONTEST` / `ESCALATE` / `DECLINE` triage.
 
 5. **Publish to Issue Tracker**:
    Once the spec passes the Goldfish gate (all blockers and majors resolved), publish the verified spec to the project issue tracker. Apply the `ready-for-agent` triage label - no need for additional triage. Proceed to `/to-tickets`.

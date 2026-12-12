@@ -12,8 +12,8 @@
 ## Adaptive Workflow Lanes
 Choose the lightest lane that matches task scope (use `/aegis-router` when unsure):
 - **Fast Lane (small bug / 1–2 files / <1 session)**: `/diagnosing-bugs` or `/tdd` → `/code-review` (with `security-audit`) → `/pr`.
-- **Standard Lane (scoped feature / 1–3 tickets)**: `/grill-with-docs` → `/to-spec` → Goldfish Gate → `/implement` → `/code-review` → `/pr`.
-- **Full AEGIS Lane (multi-ticket / cross-module / epic)**: `/wayfinder` (optional) → `/grill-with-docs` → `/to-spec` → Goldfish Gate (`/egm-review` + `/egm-resolve` or built-in fallback) → `/to-tickets` → `/implement-spec` → `/code-review` → `/pr` → `/egm-drift-report` + `/retro`.
+- **Standard Lane (scoped feature / 1–3 tickets)**: `/grill-with-docs` → `/to-spec` → `/spec-review` → `/implement` → `/code-review` → `/pr`.
+- **Full AEGIS Lane (multi-ticket / cross-module / epic)**: `/wayfinder` (optional) → `/grill-with-docs` → `/to-spec` → `/spec-review` → `/to-tickets` → `/implement-spec` → `/code-review` → `/pr` → `/drift-audit` + `/retro`.
 
 ## Delegation
 - Use `triage-agent` for evaluating issues/PRs, reproduction, and writing agent briefs (`skills/triage`, `skills/wizard`). Triage MUST NOT edit production source files; it stops after applying the state and brief.
@@ -21,7 +21,7 @@ Choose the lightest lane that matches task scope (use `/aegis-router` when unsur
 - Use `researcher` for substantial read-only exploration and primary-source documentation lookup (`skills/research`).
 - Use `implementer` for clearly scoped code changes, TDD construction, and PR formatting (`skills/tdd`, `skills/codebase-design`, `skills/pr`).
 - Use `debugger` for isolating hard/flaky bugs, hypothesis testing, and 50-run regression proofs (`skills/diagnosing-bugs`).
-- Use `reviewer` for independent two-axis review (Standards + Security via `skills/security-audit` and Spec + AST drift via `skills/code-review`), persisting reports exclusively under `docs/reviews/`.
+- Use `reviewer` for independent two-axis diff review (Standards + Security via `skills/security-audit` and Spec + AST drift via `skills/code-review`, persisting reports under `docs/reviews/`), zero-context Goldfish spec audits (`skills/spec-review`), and post-merge drift audits (`skills/drift-audit`).
 - Keep trivial tasks in the primary agent.
 - Parallelize only independent work with clear file ownership (prefer `Workspace: "share"` or `run_workflow`).
 - Avoid duplicate investigations and redundant agent reports.
