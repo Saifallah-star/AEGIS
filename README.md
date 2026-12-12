@@ -161,12 +161,12 @@ flowchart TD
 
 | Mascot | Subagent | Role | Bound Skills |
 | :---: | :--- | :--- | :--- |
-| <img src="docs/identity/AEGIS_triage.png" alt="AEGIS Triage Agent" width="200"> | **`triage-agent`** | Pre-Flight & Triage | `triage`, `wizard` |
-| <img src="docs/identity/AEGIS_architect.png" alt="AEGIS Architect" width="200"> | **`architect`** | System Architecture | `grill-with-docs`, `domain-modeling`, `codebase-design`, `prototype`, `wayfinder`, `improve-codebase-architecture`, `to-spec`, `to-tickets` |
-| <img src="docs/identity/AEGIS_researcher.png" alt="AEGIS Researcher" width="200"> | **`researcher`** | Read-Only Exploration | `research` |
-| <img src="docs/identity/AEGIS_implementer.png" alt="AEGIS Implementer" width="200"> | **`implementer`** | TDD Construction & Delivery | `tdd`, `codebase-design`, `pr` |
-| <img src="docs/identity/AEGIS_debugger.png" alt="AEGIS Debugger" width="200"> | **`debugger`** | Root-Cause Analysis | `diagnosing-bugs` |
-| <img src="docs/identity/AEGIS_guard.png" alt="AEGIS Reviewer" width="200"> | **`reviewer`** | Two-Axis, Security & Spec Gate | `code-review`, `security-audit`, `spec-review`, `drift-audit` |
+| <img src="docs/identity/AEGIS_triage.png" alt="AEGIS Triage Agent" width="250"> | **`triage-agent`** | Pre-Flight & Triage | `triage`, `wizard` |
+| <img src="docs/identity/AEGIS_architect.png" alt="AEGIS Architect" width="250"> | **`architect`** | System Architecture | `grill-with-docs`, `domain-modeling`, `codebase-design`, `prototype`, `wayfinder`, `improve-codebase-architecture`, `to-spec`, `to-tickets` |
+| <img src="docs/identity/AEGIS_researcher.png" alt="AEGIS Researcher" width="250"> | **`researcher`** | Read-Only Exploration | `research` |
+| <img src="docs/identity/AEGIS_implementer.png" alt="AEGIS Implementer" width="250"> | **`implementer`** | TDD Construction & Delivery | `tdd`, `codebase-design`, `pr` |
+| <img src="docs/identity/AEGIS_debugger.png" alt="AEGIS Debugger" width="250"> | **`debugger`** | Root-Cause Analysis | `diagnosing-bugs` |
+| <img src="docs/identity/AEGIS_guard.png" alt="AEGIS Reviewer" width="250"> | **`reviewer`** | Two-Axis, Security & Spec Gate | `code-review`, `security-audit`, `spec-review`, `drift-audit` |
 
 ---
 
