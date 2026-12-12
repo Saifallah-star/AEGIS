@@ -27,7 +27,7 @@
 ### Progressive Disclosure Token Budget
 Antigravity does **not** load full skill bodies at session startup. Instead, it injects only the YAML `name` and `description` fields from `.agents/skills/*/SKILL.md`:
 
-- **Index Footprint**: 24 skills × ~45 tokens average ≈ **~1,080–1,150 tokens** total at session start.
+- **Index Footprint**: 26 skills × ~46 tokens average ≈ **~1,200 tokens** total at session start.
 - **On-Demand Loading**: Full `SKILL.md` bodies and co-located references (e.g., `tdd/mocking.md`, `codebase-design/DEEPENING.md`, `aegis-router/PHASE-BOUNDARIES.md`) are loaded only when invoked.
 - **Smart Zone Hygiene (~150k tokens)**:
   - Keep **Grilling → Spec → Goldfish Resolution → Ticket DAG** in one unbroken context window so architectural rationale is not lost before tickets are written.
@@ -92,7 +92,7 @@ sequenceDiagram
     A-->>U: Exit Contract: Stop & await next command
     U->>A: /to-spec
     A->>A: Write docs/designs/<slug>.md
-    A->>G: Spawn zero-context audit (/egm-review OR invoke_subagent fallback)
+    A->>G: /spec-review (prompts for EGM if installed, else zero-context reviewer in Spec Audit Mode)
     Note over G: Receives ONLY spec + GLOSSARY.md + ADRs (0 chat history)
     G-->>A: Comprehension paraphrase + [BLOCKER]/[MAJOR]/[NIT] findings
     A->>A: Triage via PROPOSE FIX / CONTEST / ESCALATE / DECLINE
@@ -108,7 +108,7 @@ sequenceDiagram
     P->>R: /code-review (parallel Standards+Security & Spec+AST Drift)
     R->>R: Write docs/reviews/{date}_{branch}_review.md
     R-->>P: Verdict [APPROVE] + report link
-    P-->>U: /pr + post-merge /egm-drift-report & /retro
+    P-->>U: /pr + post-merge /drift-audit & /retro
 ```
 
 ---
@@ -124,7 +124,7 @@ Every subagent under `.agents/agents/*/agent.md` uses **native Antigravity CLI t
 | <img src="docs/identity/AEGIS_researcher.png" alt="AEGIS Researcher" width="60"> | **`researcher`** | `flash` | `read_file`, `search_web`, `run_command` | **NONE** (strictly read-only; coordinator saves shared notes) | **NEVER** modify files; `run_command` restricted to read-only inspection (`rg`, `find`, `git log`) | `research` |
 | <img src="docs/identity/AEGIS_implementer.png" alt="AEGIS Implementer" width="60"> | **`implementer`** | `inherit` | `read_file`, `write_file`, `edit_file`, `run_command` | Assigned ticket's owned files + tests only | **NEVER** weaken validation/tests, edit unowned files concurrently, or claim unrun tests passed | `tdd`, `codebase-design`, `pr` |
 | <img src="docs/identity/AEGIS_debugger.png" alt="AEGIS Debugger" width="60"> | **`debugger`** | `inherit` | `read_file`, `write_file`, `edit_file`, `run_command` | Minimal reproduction test + targeted root-cause fix | **NEVER** apply speculative fixes without a red repro; must clean up temporary probes | `diagnosing-bugs` |
-| <img src="docs/identity/AEGIS_guard.png" alt="AEGIS Reviewer" width="60"> | **`reviewer`** | `inherit` | `read_file`, `write_file`, `run_command`, `invoke_subagent` | **`docs/reviews/*` ONLY** | **NEVER** edit production source files, tests, or configs; read-only verification commands only | `code-review`, `security-audit` |
+| <img src="docs/identity/AEGIS_guard.png" alt="AEGIS Reviewer" width="60"> | **`reviewer`** | `inherit` | `read_file`, `write_file`, `run_command`, `invoke_subagent` | **`docs/reviews/*` ONLY** (Diff Review Mode; read-only in Spec Audit Mode) | **NEVER** edit production source files, tests, or configs; read-only verification commands only | `code-review`, `security-audit`, `spec-review`, `drift-audit` |
 
 ---
 
@@ -159,7 +159,7 @@ AEGIS minimizes token waste by passing **file paths (context pointers)** instead
 </table>
 
 ### A. Goldfish Triage Taxonomy (Spec Gate)
-Every finding raised during Step 4 (`/egm-review` or built-in zero-context subagent fallback) must receive one of four dispositions before `/to-tickets` is allowed to run:
+Every finding raised during Step 4 (`/spec-review`, via EGM or zero-context `reviewer` in Spec Audit Mode) must receive one of four dispositions before `/to-tickets` is allowed to run:
 - **`PROPOSE FIX`**: Patch `docs/designs/<slug>.md` directly and re-verify.
 - **`CONTEST`**: Reject only with verified codebase evidence or an existing ADR citation.
 - **`ESCALATE`**: Surface genuine architectural/business forks to the human under Rule 13 (up to 3 neutral options).

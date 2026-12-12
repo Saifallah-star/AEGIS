@@ -24,7 +24,7 @@
                                  ▼
 ┌─────────────────────────────────────────────────────────────────┐
 │               Primary Agent (Antigravity / agy)                 │
-│   • Progressive Disclosure Index (24 Skills, ~1,100 tokens)     │
+│   • Progressive Disclosure Index (26 Skills, ~1,200 tokens)     │
 │   • Steering Rules (AGENTS.md)                                  │
 │   • Native Orchestration (invoke_subagent, run_workflow)        │
 └───────────────┬────────────────────────────────┬────────────────┘
@@ -32,12 +32,12 @@
                 ▼                                ▼
 ┌───────────────────────────────┐ ┌───────────────────────────────┐
 │        .agents/skills/        │ │       .agents/agents/         │
-│  • 24 Modular Skills          │ │  • triage-agent (intake)      │
+│  • 26 Modular Skills          │ │  • triage-agent (intake)      │
 │  • Templates & Scripts        │ │  • architect (design & DAG)   │
 │  • Co-located References      │ │  • researcher (read-only)     │
 │                               │ │  • implementer (TDD & PR)     │
 │                               │ │  • debugger (6-phase loop)    │
-│                               │ │  • reviewer (2-axis + sec)    │
+│                               │ │  • reviewer (diff + spec)     │
 └───────────────────────────────┘ └───────────────────────────────┘
 ```
 
@@ -53,8 +53,8 @@ Do not run the full 10-step pipeline for trivial changes. Pick the lightest lane
 | Lane | Scope | Workflow |
 | :--- | :--- | :--- |
 | **Fast Lane** | Small bug fix or 1–2 file change (<1 session) | `/diagnosing-bugs` or `/tdd` → `/code-review` (includes `/security-audit`) → `/pr` |
-| **Standard Lane** | Scoped feature (1–3 tickets, clear domain) | `/grill-with-docs` → `/to-spec` → Goldfish Gate → `/implement` → `/code-review` → `/pr` |
-| **Full AEGIS Lane** | Multi-ticket feature, cross-module refactor, or epic | `/wayfinder` (optional) → `/grill-with-docs` → `/to-spec` → Goldfish Gate → `/to-tickets` → `/implement-spec` → `/code-review` → `/pr` → `/egm-drift-report` + `/retro` |
+| **Standard Lane** | Scoped feature (1–3 tickets, clear domain) | `/grill-with-docs` → `/to-spec` → `/spec-review` → `/implement` → `/code-review` → `/pr` |
+| **Full AEGIS Lane** | Multi-ticket feature, cross-module refactor, or epic | `/wayfinder` (optional) → `/grill-with-docs` → `/to-spec` → `/spec-review` → `/to-tickets` → `/implement-spec` → `/code-review` → `/pr` → `/drift-audit` + `/retro` |
 
 ---
 
@@ -78,7 +78,7 @@ Do not run the full 10-step pipeline for trivial changes. Pick the lightest lane
    - **Hard boundary**: `triage-agent` never edits production source files.
 
 2. **Dialectic Grilling & Domain Modeling (`/grill-with-docs`, `/domain-modeling`, `/prototype`, `/wayfinder`, `architect`)**
-   - Works the design tree frontier one round of questions at a time (`/grilling`), enforcing **Rule 13 Architectural Neutrality** on major trade-offs and **Anti-Glazing** tone rules.
+   - Works the design tree frontier one round of interactive MCQ questions at a time (`/grilling`, with plain-Markdown fallback), enforcing **Rule 13 Architectural Neutrality** on major trade-offs and **Anti-Glazing** tone rules.
    - Updates `GLOSSARY.md` and `docs/adr/000X-*.md` **inline** as decisions settle (never batched at the end).
    - For high-risk UI or state questions, detours via `/handoff` → `/prototype` → `/handoff`.
    - For epic-scale ambiguity, starts with `/wayfinder` before merging into `/to-spec`.
@@ -87,12 +87,11 @@ Do not run the full 10-step pipeline for trivial changes. Pick the lightest lane
    - Synthesizes settled decisions into `docs/designs/<feature-slug>.md` (or `.scratch/<feature-slug>/spec.md`) without re-interviewing the user.
    - Identifies the highest-level public test seam and avoids fragile file-path/code-snippet coupling.
 
-4. **The Goldfish Review Gate (`/egm-review` or Native Fallback)**
+4. **The Goldfish Review Gate (`/spec-review`, `reviewer`)**
    - Stress-tests the draft spec cold with **zero conversation history** to eliminate author confirmation bias.
-   - If the external Google EGM plugin is installed, run `/egm-review`.
-   - **Built-in Fallback**: If EGM is not installed, `architect` or the coordinator spawns a fresh zero-context `reviewer` subagent via `invoke_subagent` with only the spec file, `GLOSSARY.md`, and relevant ADRs.
+   - Detects whether the optional Google EGM plugin (`/egm-review` + `/egm-resolve`) is installed and prompts you to use it, or falls back directly to a fresh zero-context `reviewer` subagent in **Spec Audit (Goldfish) Mode** with only the spec file, `GLOSSARY.md`, and relevant ADRs.
 
-5. **Spec Defect Resolution (`/egm-resolve` or Coordinator Triage)**
+5. **Spec Defect Resolution (`/spec-review` Triage)**
    - Resolves every Goldfish finding using structured taxonomy: `PROPOSE FIX`, `CONTEST` (requires code/ADR evidence), `ESCALATE` (human decision), or `DECLINE`.
    - Loops until 0 `[BLOCKER]` and 0 `[MAJOR]` findings remain.
 
@@ -114,8 +113,8 @@ Do not run the full 10-step pipeline for trivial changes. Pick the lightest lane
 9. **Visual Blast-Radius PR (`/pr`, `implementer` / Primary)**
    - Formats the PR description with the smallest visual showing the change, before/after verification proof, and a one-way vs. two-way door risk call.
 
-10. **Drift Audit, Codebase Health & Retro (`/egm-drift-report`, `/retro`, `/improve-codebase-architecture`, `/writing-for-agents`)**
-    - Audits post-merge code against `docs/designs/` and `docs/adr/` (via `/egm-drift-report` or a zero-context `reviewer` fallback).
+10. **Drift Audit, Codebase Health & Retro (`/drift-audit`, `/retro`, `/improve-codebase-architecture`, `/writing-for-agents`)**
+    - Runs `/drift-audit` to audit post-merge code against `docs/designs/` and `docs/adr/` (prompts for `/egm-drift-report` when EGM is detected, or falls back to a zero-context `reviewer` subagent).
     - Runs `/retro` to convert recurring mistakes into deterministic linters, hooks, or lean `CODING_STANDARDS.md` / `AGENTS.md` updates.
     - Periodically runs `/improve-codebase-architecture` to surface module-deepening candidates.
 

@@ -16,12 +16,12 @@
   <p>
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-D4A037?style=flat-square&labelColor=2B3440" alt="License: MIT"></a>
     <img src="https://img.shields.io/badge/built%20for-Google%20Antigravity%20%C2%B7%20Gemini%20CLI-1F9D8B?style=flat-square&labelColor=2B3440" alt="Built for Google Antigravity and Gemini CLI">
-    <a href=".agents/skills/"><img src="https://img.shields.io/badge/skills-24%20modular-D4A037?style=flat-square&labelColor=2B3440" alt="24 Modular Skills"></a>
+    <a href=".agents/skills/"><img src="https://img.shields.io/badge/skills-26%20modular-D4A037?style=flat-square&labelColor=2B3440" alt="26 Modular Skills"></a>
     <a href=".agents/agents/"><img src="https://img.shields.io/badge/subagents-6%20autonomous-D4A037?style=flat-square&labelColor=2B3440" alt="6 Autonomous Subagents"></a>
     <br>
     <a href="docs/WORKFLOW.md"><img src="https://img.shields.io/badge/lanes-Fast%20%C2%B7%20Standard%20%C2%B7%20Full%20AEGIS-1F9D8B?style=flat-square&labelColor=2B3440" alt="Adaptive Workflow Lanes"></a>
     <a href="illustration.md"><img src="https://img.shields.io/badge/spec%20gate-Goldfish%20%2B%20Native%20Fallback-1F9D8B?style=flat-square&labelColor=2B3440" alt="Goldfish Spec Gate with Native Fallback"></a>
-    <img src="https://img.shields.io/badge/index%20weight-~1.1k%20tokens%20(%3C1%25%20context)-2B6CB0?style=flat-square&labelColor=2B3440" alt="Progressive Disclosure Index Weight: ~1.1k tokens (<1% context)">
+    <img src="https://img.shields.io/badge/index%20weight-~1.2k%20tokens%20(%3C1%25%20context)-2B6CB0?style=flat-square&labelColor=2B3440" alt="Progressive Disclosure Index Weight: ~1.2k tokens (<1% context)">
   </p>
 </div>
 
@@ -44,7 +44,7 @@
     <td width="50%" valign="top">
       <h3><a href="https://github.com/google/elephant-goldfish-model">Google Elephant-Goldfish Model (EGM)</a></h3>
       <p><code>google/elephant-goldfish-model</code></p>
-      <p>Spec-first design with a strict No-Code elephant session, zero-context Goldfish adversarial reviews (<code>/egm-review</code> with built-in native fallback), evidence-backed triage (<code>/egm-resolve</code>), and post-merge AST drift detection (<code>/egm-drift-report</code>).</p>
+      <p>Spec-first design with a strict No-Code elephant session, zero-context Goldfish adversarial reviews (<code>/spec-review</code>, wrapping <code>/egm-review</code> + <code>/egm-resolve</code> when installed or a zero-context <code>reviewer</code> fallback), and post-merge AST drift detection (<code>/drift-audit</code>, wrapping <code>/egm-drift-report</code>).</p>
       <p><a href="https://github.com/google/elephant-goldfish-model"><strong>View repository →</strong></a></p>
     </td>
   </tr>
@@ -54,7 +54,7 @@
 
 ## Repository Purpose
 
-1. **Curated Skills Catalog**: 24 modular Antigravity skills under [`.agents/skills/`](.agents/skills/), covering intake, grilling, domain modeling, prototyping, specs, ticket DAGs, TDD, security auditing, two-axis reviews, and retrospectives.
+1. **Curated Skills Catalog**: 26 modular Antigravity skills under [`.agents/skills/`](.agents/skills/), covering intake, MCQ grilling, domain modeling, prototyping, specs, Goldfish spec review, ticket DAGs, TDD, security auditing, two-axis reviews, drift audits, and retrospectives.
 2. **Specialized Subagent Roster**: 6 autonomous subagents (`triage-agent`, `architect`, `researcher`, `implementer`, `debugger`, `reviewer`) under [`.agents/agents/`](.agents/agents/) using native Antigravity CLI tools and explicit write boundaries.
 3. **Adaptive Workflow Lanes**: Right-sized Fast, Standard, and Full AEGIS lanes documented in [`docs/WORKFLOW.md`](docs/WORKFLOW.md).
 4. **Deep Technical Runbook**: Runtime mechanics, subagent permission matrices, artifact flow maps, and operational walkthroughs in [`illustration.md`](illustration.md).
@@ -71,16 +71,17 @@
 │   │   ├── researcher/   # Read-only exploration & cited primary-source lookup
 │   │   ├── implementer/  # Strict TDD construction, deep modules & PR formatting
 │   │   ├── debugger/     # 6-phase scientific hypothesis testing & 50-run verify
-│   │   └── reviewer/     # 2-axis review (Standards + Security & Spec/AST drift)
-│   └── skills/           # 24 Antigravity engineering skills
+│   │   └── reviewer/     # 2-axis diff review + Goldfish Spec Audit mode
+│   └── skills/           # 26 Antigravity engineering skills
 │       ├── aegis-router/                   # Adaptive workflow lane & skill router
 │       ├── aegis-setup/                    # Issue tracker, triage & domain doc setup
 │       ├── code-review/                    # 2-axis + security review -> docs/reviews/
 │       ├── codebase-design/                # Deep module design & interface seams
 │       ├── diagnosing-bugs/                # 6-phase hypothesis & instrumentation loop
 │       ├── domain-modeling/                # Ubiquitous language, GLOSSARY.md & ADRs
+│       ├── drift-audit/                    # Post-merge spec/ADR drift audit (EGM or fallback)
 │       ├── grill-with-docs/                # Grilling + inline ADR & glossary capture
-│       ├── grilling/                       # Core stateless design-tree interview primitive
+│       ├── grilling/                       # Core stateless MCQ design-tree interview primitive
 │       ├── handoff/                        # Cross-session portable context serialization
 │       ├── implement/                      # Single-ticket TDD implementation
 │       ├── implement-spec/                 # Concurrent subagent DAG execution
@@ -90,8 +91,9 @@
 │       ├── research/                       # Primary-source cited technical discovery
 │       ├── retro/                          # Session retrospective & drift audit
 │       ├── security-audit/                 # Pre-merge secrets, injection & auth gate
+│       ├── spec-review/                    # Goldfish spec gate (EGM or zero-context fallback)
 │       ├── tdd/                            # Red-Green-Refactor vertical slice loop
-│       ├── to-spec/                        # Spec synthesizer with Goldfish gate + fallback
+│       ├── to-spec/                        # Spec synthesizer routing to /spec-review gate
 │       ├── to-tickets/                     # Spec-to-DAG tracer-bullet decomposition
 │       ├── triage/                         # 5-state issue & PR triage engine
 │       ├── wayfinder/                      # Epic-scale fog-of-war decision navigation
@@ -118,20 +120,20 @@ Match workflow rigor to task scope (run `/aegis-router` if unsure):
 | Lane | Scope | Path |
 | :--- | :--- | :--- |
 | **Fast Lane** | Small bug fix or 1–2 files (<1 session) | `/diagnosing-bugs` or `/tdd` → `/code-review` → `/pr` |
-| **Standard Lane** | Scoped feature (1–3 tickets) | `/grill-with-docs` → `/to-spec` → Goldfish Gate → `/implement` → `/code-review` → `/pr` |
-| **Full AEGIS Lane** | Multi-ticket feature, refactor, or epic | `/wayfinder` (optional) → `/grill-with-docs` → `/to-spec` → Goldfish Gate → `/to-tickets` → `/implement-spec` → `/code-review` → `/pr` → `/egm-drift-report` + `/retro` |
+| **Standard Lane** | Scoped feature (1–3 tickets) | `/grill-with-docs` → `/to-spec` → `/spec-review` → `/implement` → `/code-review` → `/pr` |
+| **Full AEGIS Lane** | Multi-ticket feature, refactor, or epic | `/wayfinder` (optional) → `/grill-with-docs` → `/to-spec` → `/spec-review` → `/to-tickets` → `/implement-spec` → `/code-review` → `/pr` → `/drift-audit` + `/retro` |
 
 ```mermaid
 flowchart TD
     A["1. Intake & Triage (/triage, /diagnosing-bugs)"] --> B["2. Grilling & Domain Modeling (/grill-with-docs, /prototype, /wayfinder)"]
     B --> C["3. Living Spec Synthesis (/to-spec)"]
-    C --> D["4. GOLDFISH GATE: Zero-Context Audit (/egm-review or Fallback)"]
-    D --> E["5. Spec Defect Resolution (/egm-resolve: FIX, CONTEST, ESCALATE)"]
+    C --> D["4. GOLDFISH GATE: Zero-Context Audit (/spec-review -> EGM or Fallback)"]
+    D --> E["5. Spec Defect Resolution (PROPOSE FIX, CONTEST, ESCALATE, DECLINE)"]
     E --> F["6. Tracer-Bullet DAG Decomposition (/to-tickets)"]
     F --> G["7. Concurrent TDD Implementation (/implement-spec, /tdd)"]
     G --> H["8. Two-Axis + Security Review (/code-review, /security-audit)"]
     H --> I["9. Visual Blast-Radius PR (/pr)"]
-    I --> J["10. Drift Audit & Environment Tuning (/egm-drift-report, /retro)"]
+    I --> J["10. Drift Audit & Environment Tuning (/drift-audit, /retro)"]
 ```
 
 ---
@@ -164,7 +166,7 @@ flowchart TD
 | <img src="docs/identity/AEGIS_researcher.png" alt="AEGIS Researcher" width="200"> | **`researcher`** | Read-Only Exploration | `research` |
 | <img src="docs/identity/AEGIS_implementer.png" alt="AEGIS Implementer" width="200"> | **`implementer`** | TDD Construction & Delivery | `tdd`, `codebase-design`, `pr` |
 | <img src="docs/identity/AEGIS_debugger.png" alt="AEGIS Debugger" width="200"> | **`debugger`** | Root-Cause Analysis | `diagnosing-bugs` |
-| <img src="docs/identity/AEGIS_guard.png" alt="AEGIS Reviewer" width="200"> | **`reviewer`** | Two-Axis + Security Gate | `code-review`, `security-audit` |
+| <img src="docs/identity/AEGIS_guard.png" alt="AEGIS Reviewer" width="200"> | **`reviewer`** | Two-Axis, Security & Spec Gate | `code-review`, `security-audit`, `spec-review`, `drift-audit` |
 
 ---
 
