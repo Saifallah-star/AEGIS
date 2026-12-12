@@ -32,3 +32,17 @@ Choose the lightest lane that matches task scope (use `/aegis-router` when unsur
 - Do not paste full files or large logs into the main conversation.
 - Use `/handoff` when switching sessions, directories, or colleagues mid-phase, and `/compact` at phase boundaries before context degrades.
 - Verify delegated changes before integrating them.
+
+## Agent skills
+
+### Issue tracker
+
+Issues and Specs are tracked in GitHub Issues (`Saifallah-star/AEGIS`) via the `gh` CLI. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Default five-role vocabulary (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`). See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context layout (`GLOSSARY.md` and `docs/adr/` at the repo root). See `docs/agents/domain.md`.
