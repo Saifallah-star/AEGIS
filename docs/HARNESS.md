@@ -2,9 +2,10 @@
 
 This document explains how the **AEGIS Automation Harness** works, why specific architectural decisions were made, and walks through a complete low-level example of a single GitHub Issue moving from **Ready Ticket** to pull request.
 
-> **Status**: Design guide derived from settled domain language and ADRs (not yet a formal implementation spec).
+> **Status**: Architecture & walkthrough guide (formal Spec lives in [GitHub Issue #5](https://github.com/Saifallah-star/AEGIS/issues/5), decomposed into Tickets `#6`–`#10`).
 >
 > **Canonical references**:
+> - Formal Spec: [GitHub Issue #5](https://github.com/Saifallah-star/AEGIS/issues/5)
 > - Domain vocabulary: [GLOSSARY.md](../GLOSSARY.md)
 > - Manual AEGIS lifecycle: [docs/WORKFLOW.md](./WORKFLOW.md)
 > - Architectural Decision Records: [ADR 0001](./adr/0001-local-dispatcher-harness.md) · [ADR 0002](./adr/0002-per-repo-backlog-provider.md) · [ADR 0003](./adr/0003-bounded-autofix-and-per-cycle-reflect.md)
