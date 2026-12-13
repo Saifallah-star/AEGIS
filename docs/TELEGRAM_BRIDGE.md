@@ -5,7 +5,7 @@ This document explains how the **AEGIS Telegram Bridge** connects an active Anti
 > **Status**: Goldfish-audited design specification and architecture guide (tracked in GitHub Issue `#11`, ready for `/to-tickets` decomposition and implementation).
 >
 > **Canonical references**:
-> - Formal Spec: [docs/designs/telegram-bridge.md](./designs/telegram-bridge.md) (GitHub Issue `#11`)
+> - Formal Spec: [GitHub Issue #11](https://github.com/Saifallah-star/AEGIS/issues/11)
 > - Domain vocabulary: [GLOSSARY.md](../GLOSSARY.md)
 > - Architectural Decision Records: [ADR 0004](./adr/0004-detached-telegram-bridge-and-uds-ipc.md) · [ADR 0005](./adr/0005-fail-closed-remote-command-approvals.md)
 
