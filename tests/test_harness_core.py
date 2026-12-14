@@ -112,6 +112,66 @@ class TestConfigAndPreflight(unittest.TestCase):
         )
         self.assertEqual(proc.returncode, 1)
 
+    def test_missing_git_and_gh_binaries_fail_preflight_cleanly_with_exit_1(self) -> None:
+        from unittest import mock
+        from aegis_harness.cli import run_cli
+        from aegis_harness.runner import SubprocessCommandRunner
+        from aegis_harness.workspace import HostCommandError, WorkspaceManager
+
+        self.temp_repo.write_config()
+        ws = WorkspaceManager(self.temp_repo.repo_root)
+
+        # 1. Missing `git` binary in check_git_identity -> clean CLI exit 1 (no traceback)
+        with mock.patch(
+            "aegis_harness.config.subprocess.run",
+            side_effect=FileNotFoundError(2, "No such file or directory", "git"),
+        ):
+            err = io.StringIO()
+            code = run_cli(
+                ["run", "--ticket", "feat/01-init"],
+                repo_root=self.temp_repo.repo_root,
+                command_runner=ScriptedCommandRunner(),
+                stderr=err,
+            )
+            self.assertEqual(code, 1)
+            self.assertIn("git", err.getvalue().lower())
+
+        # 2. Missing `git` binary in WorkspaceManager.run_git -> HostCommandError or rc=127
+        with mock.patch(
+            "aegis_harness.workspace.subprocess.run",
+            side_effect=FileNotFoundError(2, "No such file or directory", "git"),
+        ):
+            res_unchecked = ws.run_git(["status"], check=False)
+            self.assertEqual(res_unchecked.returncode, 127)
+            self.assertIn("git", res_unchecked.stderr.lower())
+            with self.assertRaises(HostCommandError) as ctx:
+                ws.run_git(["status"], check=True)
+            self.assertEqual(ctx.exception.returncode, 127)
+
+        # 3. Missing `gh` binary at GitHub preflight via real SubprocessCommandRunner -> exit 1
+        gh_repo = TempHarnessRepo(with_origin=True)
+        try:
+            gh_repo.write_config({"provider": "github", "maintainers": ["alice"]})
+            real_popen = subprocess.Popen
+
+            def _popen_missing_gh(cmd, *args, **kwargs):
+                if isinstance(cmd, (list, tuple)) and cmd and cmd[0] == "gh":
+                    raise FileNotFoundError(2, "No such file or directory", "gh")
+                return real_popen(cmd, *args, **kwargs)
+
+            with mock.patch("aegis_harness.runner.subprocess.Popen", side_effect=_popen_missing_gh):
+                err = io.StringIO()
+                code = run_cli(
+                    ["run"],
+                    repo_root=gh_repo.repo_root,
+                    command_runner=SubprocessCommandRunner(),
+                    stderr=err,
+                )
+                self.assertEqual(code, 1)
+                self.assertIn("gh", err.getvalue().lower())
+        finally:
+            gh_repo.cleanup()
+
 
 class TestSchemaValidatorAndStageRunner(unittest.TestCase):
     def setUp(self) -> None:
@@ -385,6 +445,7 @@ class TestWorkspaceAndLocalMarkdownProvider(unittest.TestCase):
             title="Sixth Ticket",
             blocked_by="07",
         )
+        # 07: already done in markdown
         self.temp_repo.add_local_ticket(
             "alpha",
             "07-already-done.md",
@@ -392,9 +453,26 @@ class TestWorkspaceAndLocalMarkdownProvider(unittest.TestCase):
             labels="ready-for-agent",
             status="done",
         )
+        # 08: .git/config spec -> must be rejected
+        self.temp_repo.add_local_ticket(
+            "alpha",
+            "08-dotgit-spec.md",
+            title="DotGit Spec",
+            spec=".git/config",
+        )
+        # 09: directory (git tree object, non-blob) spec -> must be rejected
+        self.temp_repo.write_file("docs/designs/real.md", "# Real Spec\n", commit=True)
+        self.temp_repo.add_local_ticket(
+            "alpha",
+            "09-dir-tree-spec.md",
+            title="Directory Tree Spec",
+            spec="docs/designs",
+        )
 
         config = load_config(self.temp_repo.repo_root)
         ws = WorkspaceManager(self.temp_repo.repo_root)
+        self.assertTrue(ws.file_exists_at_ref("main", "docs/designs/real.md"))
+        self.assertFalse(ws.file_exists_at_ref("main", "docs/designs"))
         provider = LocalMarkdownProvider(config=config, workspace=ws)
         base_ref = ws.resolve_base_ref(config.base_branch)
         self.assertEqual(base_ref, "main")
@@ -957,6 +1035,72 @@ class TestCoreEndToEndLifecycle(unittest.TestCase):
         self.assertEqual(final_rec["reflect"]["status"], "completed")
         self.assertEqual(final_rec["reflect"]["summary"], "no changes proposed")
 
+    def test_lock_collision_does_not_archive_active_run_record(self) -> None:
+        from aegis_harness.config import load_config
+        from aegis_harness.models import LockInfo, ReadyTicket, RunRecord, utc_now_iso
+        from aegis_harness.orchestrator import TicketLifecycleOrchestrator
+        from aegis_harness.providers.local_markdown import LocalMarkdownProvider
+        from aegis_harness.stage_runner import StageRunner
+        from aegis_harness.workspace import LockAlreadyHeldError, WorkspaceManager
+
+        ws = WorkspaceManager(self.temp_repo.repo_root)
+        cfg = load_config(self.temp_repo.repo_root)
+        provider = LocalMarkdownProvider(config=cfg, workspace=ws)
+        stage_runner = StageRunner(ScriptedCommandRunner())
+        orch = TicketLifecycleOrchestrator(
+            config=cfg,
+            provider=provider,
+            workspace=ws,
+            stage_runner=stage_runner,
+        )
+
+        slug = "race--01-item"
+        now = utc_now_iso()
+        active_record = RunRecord(
+            ticket_id="race/01-item",
+            slug=slug,
+            provider="local_markdown",
+            spec=".scratch/race/spec.md",
+            branch=f"aegis/{slug}",
+            final_status="ready_for_human_merge",
+            started_at=now,
+        )
+        ws.write_run_record(active_record)
+        ws.acquire_ticket_lock(
+            LockInfo(
+                pid=os.getpid(),
+                ticket_id="race/01-item",
+                slug=slug,
+                stage="reflect",
+                attempt=1,
+                started_at=now,
+                heartbeat_at=now,
+                worktree_path=f".aegis/worktrees/{slug}",
+                branch=f"aegis/{slug}",
+            )
+        )
+
+        ticket = ReadyTicket(
+            ticket_id="race/01-item",
+            slug=slug,
+            title="Race Item",
+            body="Do work",
+            spec_path=".scratch/race/spec.md",
+            branch=f"aegis/{slug}",
+            provider="local_markdown",
+        )
+        with self.assertRaises(LockAlreadyHeldError):
+            orch.run_ticket(ticket, "main")
+
+        # Active Run Record must remain untouched in place, with zero archived copies created
+        self.assertTrue(ws.run_record_path(slug).is_file())
+        preserved = ws.read_run_record(slug)
+        self.assertIsNotNone(preserved)
+        assert preserved is not None
+        self.assertEqual(preserved["final_status"], "ready_for_human_merge")
+        archived = list(ws.runs_dir.glob(f"{slug}.*.json"))
+        self.assertEqual(archived, [])
+
 
 class TestImmediateEscalationTriggers(unittest.TestCase):
     def setUp(self) -> None:
@@ -1326,6 +1470,38 @@ class TestImmediateEscalationTriggers(unittest.TestCase):
         self.assertEqual(len(calls2), 0)
         self.assertEqual(rec2["escalation_reason"], REASON_WORKTREE_CONFLICT)
         self.assertEqual(sentinel.read_text(encoding="utf-8"), "do not destroy\n")
+
+    def test_missing_agy_binary_escalates_cleanly_and_releases_lock(self) -> None:
+        from unittest import mock
+        from aegis_harness.cli import run_cli
+        from aegis_harness.models import REASON_INVALID_STAGE_OUTPUT
+        from aegis_harness.runner import SubprocessCommandRunner
+
+        self.temp_repo.add_local_ticket("esc", "21-missing-agy.md", title="Missing agy binary")
+        real_popen = subprocess.Popen
+
+        def _popen_missing_agy(cmd, *args, **kwargs):
+            if isinstance(cmd, (list, tuple)) and cmd and cmd[0] == "agy":
+                raise FileNotFoundError(2, "No such file or directory", "agy")
+            return real_popen(cmd, *args, **kwargs)
+
+        with mock.patch("aegis_harness.runner.subprocess.Popen", side_effect=_popen_missing_agy):
+            code = run_cli(
+                ["run", "--ticket", "esc/21-missing-agy"],
+                repo_root=self.temp_repo.repo_root,
+                command_runner=SubprocessCommandRunner(),
+                stdout=io.StringIO(),
+                stderr=io.StringIO(),
+            )
+        self.assertEqual(code, 2)
+        slug = "esc--21-missing-agy"
+        rec = self.temp_repo.read_run_record(slug)
+        self.assertEqual(rec["final_status"], "escalated")
+        self.assertEqual(rec["escalation_reason"], REASON_INVALID_STAGE_OUTPUT)
+        state = self.temp_repo.read_state()
+        self.assertEqual(state["tickets"]["esc/21-missing-agy"]["status"], "escalated")
+        self.assertFalse((self.temp_repo.repo_root / ".aegis" / "locks" / f"{slug}.lock").exists())
+        self.assertTrue((self.temp_repo.repo_root / ".aegis" / "worktrees" / slug).is_dir())
 
 
 class TestSubprocessCommandRunner(unittest.TestCase):

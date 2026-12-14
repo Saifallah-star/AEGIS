@@ -35,6 +35,8 @@ class SubprocessCommandRunner:
     def __init__(self) -> None:
         self._lock = threading.Lock()
         self._active_procs: dict[int, subprocess.Popen[str]] = {}
+        self._first_sigterm_at: dict[int, float] = {}
+        self._sigkill_not_before: dict[int, float] = {}
 
     def run(
         self,
@@ -48,16 +50,24 @@ class SubprocessCommandRunner:
         if not cmd:
             raise ValueError("argv must be a non-empty sequence of strings.")
 
-        proc = subprocess.Popen(
-            cmd,
-            cwd=str(cwd) if cwd is not None else None,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            text=True,
-            env=env,
-            shell=False,
-            start_new_session=True,
-        )
+        try:
+            proc = subprocess.Popen(
+                cmd,
+                cwd=str(cwd) if cwd is not None else None,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                text=True,
+                env=env,
+                shell=False,
+                start_new_session=True,
+            )
+        except OSError as exc:
+            return CommandResult(
+                returncode=127,
+                stdout="",
+                stderr=str(exc),
+                timed_out=False,
+            )
         pgid = proc.pid
         with self._lock:
             self._active_procs[pgid] = proc
@@ -73,10 +83,26 @@ class SubprocessCommandRunner:
             try:
                 stdout, stderr = proc.communicate(timeout=2.0)
             except subprocess.TimeoutExpired:
+                try:
+                    proc.kill()
+                except OSError:
+                    pass
+                for stream in (proc.stdout, proc.stderr):
+                    if stream is not None:
+                        try:
+                            stream.close()
+                        except OSError:
+                            pass
+                try:
+                    proc.wait(timeout=0.5)
+                except subprocess.TimeoutExpired:
+                    pass
                 stdout, stderr = "", ""
         finally:
             with self._lock:
                 self._active_procs.pop(pgid, None)
+                self._first_sigterm_at.pop(pgid, None)
+                self._sigkill_not_before.pop(pgid, None)
 
         returncode = proc.returncode if proc.returncode is not None else -1
         return CommandResult(
@@ -108,29 +134,65 @@ class SubprocessCommandRunner:
                 pass
 
     def terminate_all_active(self, grace_seconds: float = 5.0) -> None:
-        """Send SIGTERM to all active child process groups, escalating to SIGKILL after grace."""
+        """Send SIGTERM to all active child process groups, escalating to SIGKILL after per-pgid grace.
+
+        Tracks `first_sigterm_at` per `pgid` so concurrent or repeated calls remain idempotent
+        and never send `SIGKILL` before a process group's full grace period has elapsed.
+        """
+        grace = max(0.0, float(grace_seconds))
+        now = time.monotonic()
         with self._lock:
             snapshot = list(self._active_procs.items())
+            to_sigterm: list[int] = []
+            deadlines: dict[int, float] = {}
+            for pgid, proc in snapshot:
+                if proc.poll() is not None:
+                    self._first_sigterm_at.pop(pgid, None)
+                    self._sigkill_not_before.pop(pgid, None)
+                    continue
+                if pgid not in self._first_sigterm_at:
+                    self._first_sigterm_at[pgid] = now
+                    to_sigterm.append(pgid)
+                first_at = self._first_sigterm_at[pgid]
+                candidate_deadline = first_at + grace
+                existing_deadline = self._sigkill_not_before.get(pgid, 0.0)
+                deadline = max(candidate_deadline, existing_deadline)
+                self._sigkill_not_before[pgid] = deadline
+                deadlines[pgid] = deadline
 
-        if not snapshot:
+        if not deadlines:
             return
 
-        for pgid, proc in snapshot:
-            if proc.poll() is None:
-                try:
-                    os.killpg(pgid, signal.SIGTERM)
-                except (ProcessLookupError, PermissionError, OSError):
-                    pass
+        for pgid in to_sigterm:
+            try:
+                os.killpg(pgid, signal.SIGTERM)
+            except (ProcessLookupError, PermissionError, OSError):
+                pass
 
-        deadline = time.monotonic() + max(0.0, grace_seconds)
-        while time.monotonic() < deadline:
-            if all(proc.poll() is not None for _, proc in snapshot):
+        killed: set[int] = set()
+        while True:
+            now = time.monotonic()
+            pending_deadlines: list[float] = []
+            for pgid, proc in snapshot:
+                deadline = deadlines.get(pgid)
+                if deadline is None or pgid in killed:
+                    continue
+                if proc.poll() is not None:
+                    with self._lock:
+                        self._first_sigterm_at.pop(pgid, None)
+                        self._sigkill_not_before.pop(pgid, None)
+                    continue
+                if now >= deadline:
+                    killed.add(pgid)
+                    try:
+                        os.killpg(pgid, signal.SIGKILL)
+                    except (ProcessLookupError, PermissionError, OSError):
+                        pass
+                else:
+                    pending_deadlines.append(deadline)
+
+            if not pending_deadlines:
                 return
-            time.sleep(0.05)
-
-        for pgid, proc in snapshot:
-            if proc.poll() is None:
-                try:
-                    os.killpg(pgid, signal.SIGKILL)
-                except (ProcessLookupError, PermissionError, OSError):
-                    pass
+            sleep_for = min(0.05, max(0.0, min(pending_deadlines) - time.monotonic()))
+            if sleep_for > 0:
+                time.sleep(sleep_for)

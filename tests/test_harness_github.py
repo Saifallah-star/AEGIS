@@ -555,6 +555,9 @@ class TestGitHubReadyGateDiscoveryAndSpec(unittest.TestCase):
             gh.add_issue(4, title="Symlink Escape", body="Spec: docs/designs/escape.md")
             gh.add_issue(5, title="Not On Base Ref", body="Spec: docs/designs/local-only.md")
             gh.add_issue(6, title="Valid Spec", body="Spec: docs/designs/committed.md")
+            gh.add_issue(7, title="Pathspec Magic Top", body="Spec: :(top)docs/designs/committed.md")
+            gh.add_issue(8, title="Pathspec Magic Icase", body="Spec: :(icase)docs/designs/COMMITTED.MD")
+            gh.add_issue(9, title="Directory Tree", body="Spec: docs/designs")
 
             provider, ws, _ = self._make_provider(repo, gh)
             base_ref = ws.resolve_base_ref("main", fetch=True)

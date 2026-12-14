@@ -209,8 +209,8 @@ class GitHubProvider(BacklogProvider):
             return None
 
         pure = PurePosixPath(raw_spec)
-        if not pure.parts or ".." in pure.parts or "." in pure.parts:
-            LOGGER.warning("GitHub issue #%s Spec path attempts traversal: %r", issue_number, raw_spec)
+        if not pure.parts or ".." in pure.parts or "." in pure.parts or ".git" in pure.parts:
+            LOGGER.warning("GitHub issue #%s Spec path attempts traversal or invalid component: %r", issue_number, raw_spec)
             return None
 
         norm_rel = pure.as_posix()
@@ -236,8 +236,10 @@ class GitHubProvider(BacklogProvider):
             return None
 
         # Verify Spec exists as a regular file blob (not symlink 120000 or tree) at <base_ref>
-        tree_res = self.workspace.run_git(["ls-tree", base_ref, "--", norm_rel], check=False)
-        if tree_res.returncode != 0 or not tree_res.stdout.strip():
+        # Use -z + exact path equality to neutralize git pathspec magic (e.g. :(top), :(icase)).
+        tree_res = self.workspace.run_git(["ls-tree", "-z", base_ref, "--", norm_rel], check=False)
+        entries = [entry for entry in tree_res.stdout.split("\0") if entry]
+        if tree_res.returncode != 0 or len(entries) != 1:
             LOGGER.warning(
                 "GitHub issue #%s linked Spec %r does not exist at %s.",
                 issue_number,
@@ -245,15 +247,21 @@ class GitHubProvider(BacklogProvider):
                 base_ref,
             )
             return None
-        first_line = tree_res.stdout.splitlines()[0]
-        parts = first_line.split()
-        if len(parts) < 2 or parts[0] not in ("100644", "100755") or parts[1] != "blob":
+        meta, sep, tree_path = entries[0].partition("\t")
+        parts = meta.split()
+        if (
+            not sep
+            or tree_path != norm_rel
+            or len(parts) < 3
+            or parts[0] not in ("100644", "100755")
+            or parts[1] != "blob"
+        ):
             LOGGER.warning(
                 "GitHub issue #%s linked Spec %r at %s is not a regular file (ls-tree: %s).",
                 issue_number,
                 norm_rel,
                 base_ref,
-                first_line,
+                entries[0],
             )
             return None
         return norm_rel

@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 import os
 from pathlib import Path, PurePosixPath
+import re
 import threading
 from typing import Optional
 
@@ -229,9 +230,14 @@ class ReflectRunner:
                 _try_add(rel.strip())
 
         # Also pick up any review report files for this Ticket's slug under docs/reviews/
+        slug_pattern = re.compile(rf"(?:^|_){re.escape(ticket.slug)}(?:_|\.|$)")
         try:
             for entry in sorted(reviews_root.iterdir()):
-                if entry.is_file() and not os.path.islink(entry) and ticket.slug in entry.name:
+                if (
+                    entry.is_file()
+                    and not os.path.islink(entry)
+                    and slug_pattern.search(entry.name) is not None
+                ):
                     _try_add(f"docs/reviews/{entry.name}")
         except OSError:
             pass
@@ -401,6 +407,24 @@ class ReflectRunner:
             summary = str(out["summary"]).strip()
 
             changed_entries = self.workspace.get_status_porcelain(reflect_wt)
+
+            # Reject any Reflect edits inside .aegis/ (including tracked .aegis/harness.json)
+            for _, rel_path in changed_entries:
+                norm_path = PurePosixPath(rel_path).as_posix().strip("/")
+                if norm_path == ".aegis" or norm_path.startswith(".aegis/"):
+                    return ReflectRecord(
+                        status="warning",
+                        changes_proposed=False,
+                        commit_sha=None,
+                        files_changed=[],
+                        draft_pr_ref=None,
+                        reflect_branch=None,
+                        conversation_id=conv_id,
+                        duration_seconds=duration_seconds,
+                        num_turns=num_turns,
+                        usage=usage,
+                        error=f"Reflect modified forbidden .aegis/ path: {rel_path!r}",
+                    )
 
             # No-op suppression: skip Draft PR and delete temporary worktree & branch
             if not changes_proposed or not changed_entries:

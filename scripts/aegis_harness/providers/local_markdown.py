@@ -306,13 +306,22 @@ class LocalMarkdownProvider(BacklogProvider):
             LOGGER.warning("Ticket %s has invalid absolute/non-POSIX Spec path: %r", ticket.ticket_id, raw_spec)
             return None
 
-        parts = PurePosixPath(raw_spec).parts
-        if not parts or ".." in parts:
-            LOGGER.warning("Ticket %s Spec path attempts traversal: %r", ticket.ticket_id, raw_spec)
+        pure = PurePosixPath(raw_spec)
+        parts = pure.parts
+        if not parts or ".." in parts or "." in parts or ".git" in parts:
+            LOGGER.warning("Ticket %s Spec path attempts traversal or invalid component: %r", ticket.ticket_id, raw_spec)
             return None
 
+        norm_posix = pure.as_posix()
+        check_path = self.workspace.repo_root
+        for part in parts:
+            check_path = check_path / part
+            if os.path.islink(check_path):
+                LOGGER.warning("Ticket %s Spec path traverses symlink: %r", ticket.ticket_id, raw_spec)
+                return None
+
         repo_real = os.path.realpath(self.workspace.repo_root)
-        candidate = self.workspace.repo_root / raw_spec
+        candidate = self.workspace.repo_root / norm_posix
         candidate_real = os.path.realpath(candidate)
 
         try:
@@ -329,9 +338,12 @@ class LocalMarkdownProvider(BacklogProvider):
             return None
 
         norm_rel = Path(candidate_real).relative_to(Path(repo_real)).as_posix()
+        if ".git" in PurePosixPath(norm_rel).parts:
+            LOGGER.warning("Ticket %s Spec path targets .git/: %r", ticket.ticket_id, raw_spec)
+            return None
         # Also verify the declared relative path itself (e.g. symlink inside repo pointing outside was already caught above)
         exists_in_base = self.workspace.file_exists_at_ref(base_ref, norm_rel)
-        exists_on_disk = candidate.is_file()
+        exists_on_disk = candidate.is_file() and not os.path.islink(candidate)
 
         if not exists_on_disk and not exists_in_base:
             LOGGER.warning("Ticket %s linked Spec does not exist: %s", ticket.ticket_id, raw_spec)

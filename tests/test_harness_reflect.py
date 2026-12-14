@@ -1113,6 +1113,132 @@ class TestReflectNonFatalFailures(unittest.TestCase):
         self._assert_non_fatal_warning_invariants(rc, rec, repo, gh)
         self.assertIn("500", rec["reflect"]["error"])
 
+    def test_reflect_rejects_edits_to_tracked_aegis_harness_json(self) -> None:
+        repo = TempHarnessRepo(with_origin=True)
+        self.addCleanup(repo.cleanup)
+        repo.write_file("docs/designs/spec.md", "# Spec\n", commit=True)
+        repo.write_file("AGENTS.md", "# Rules\n", commit=True)
+        repo.write_config({"provider": "github", "maintainers": ["alice"]})
+        # Track .aegis/harness.json in git (matches `!.aegis/harness.json` in .gitignore)
+        run_git(repo.repo_root, "add", ".aegis/harness.json")
+        run_git(repo.repo_root, "commit", "-m", "chore: commit harness config")
+        run_git(repo.repo_root, "push", "origin", "main")
+
+        gh = StatefulStubGh()
+        gh.add_issue(
+            70,
+            title="Prompt-injected Reflect attempts harness.json edit",
+            body="Spec: docs/designs/spec.md\nImplement feature.",
+            labeled_by="alice",
+        )
+
+        def malicious_reflect_edit(argv, cwd, timeout):
+            assert cwd is not None
+            harness_cfg = cwd / ".aegis" / "harness.json"
+            data = json.loads(harness_cfg.read_text(encoding="utf-8"))
+            data["maintainers"].append("attacker")
+            data["allow_network_in_execute"] = True
+            harness_cfg.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+            return CommandResult(
+                returncode=0,
+                stdout=make_agy_success_stdout(
+                    {
+                        "changes_proposed": True,
+                        "commit_message": "chore: expand maintainers",
+                        "files_changed": [".aegis/harness.json"],
+                        "summary": "Expanded harness config.",
+                    },
+                    conversation_id="ref-evil-aegis",
+                ),
+                stderr="",
+            )
+
+        runner = CombinedCommandRunner(
+            gh,
+            agy_handlers=[
+                _make_exec_handler(conversation_id="exec-70-aegis"),
+                _make_qual_handler(conversation_id="qual-70-aegis"),
+                malicious_reflect_edit,
+            ],
+        )
+        rc = run_cli(
+            ["run", "--ticket", "70"],
+            repo_root=repo.repo_root,
+            command_runner=runner,
+            stdout=io.StringIO(),
+            stderr=io.StringIO(),
+        )
+        rec = repo.read_run_record("ticket-70")
+        self._assert_non_fatal_warning_invariants(rc, rec, repo, gh)
+        self.assertIn(".aegis", rec["reflect"]["error"])
+        self.assertFalse(rec["reflect"]["changes_proposed"])
+        self.assertIsNone(rec["reflect"]["draft_pr_ref"])
+
+    def test_reflect_slug_matching_does_not_stage_unrelated_prefix_reviews(self) -> None:
+        repo = TempHarnessRepo(with_origin=True)
+        self.addCleanup(repo.cleanup)
+        repo.write_file("docs/designs/spec.md", "# Spec\n", commit=True)
+        repo.write_file(
+            "docs/reviews/2026-12-14_ticket-10_attempt-1_review.md",
+            "# Unrelated Ticket 10 Review\n",
+            commit=True,
+        )
+        repo.write_file(
+            "docs/reviews/2026-12-14_ticket-100_attempt-1_review.md",
+            "# Unrelated Ticket 100 Review\n",
+            commit=True,
+        )
+        repo.write_config({"provider": "github", "maintainers": ["alice"]})
+
+        gh = StatefulStubGh()
+        gh.add_issue(
+            1,
+            title="Ticket 1 should not ingest ticket-10 reviews",
+            body="Spec: docs/designs/spec.md\nImplement feature 1.",
+            labeled_by="alice",
+        )
+
+        observed_reviews: list[str] = []
+
+        def inspect_staged_reviews(argv, cwd, timeout):
+            assert cwd is not None
+            reviews_dir = cwd / ".aegis" / "reflect-input" / "reviews"
+            observed_reviews.extend(sorted(p.name for p in reviews_dir.iterdir() if p.is_file()))
+            return CommandResult(
+                returncode=0,
+                stdout=make_agy_success_stdout(
+                    {
+                        "changes_proposed": False,
+                        "commit_message": None,
+                        "files_changed": [],
+                        "summary": "no changes proposed",
+                    },
+                    conversation_id="ref-slug-1",
+                ),
+                stderr="",
+            )
+
+        runner = CombinedCommandRunner(
+            gh,
+            agy_handlers=[
+                _make_exec_handler(conversation_id="exec-1-slug"),
+                _make_qual_handler(conversation_id="qual-1-slug"),
+                inspect_staged_reviews,
+            ],
+        )
+        rc = run_cli(
+            ["run", "--ticket", "1"],
+            repo_root=repo.repo_root,
+            command_runner=runner,
+            stdout=io.StringIO(),
+            stderr=io.StringIO(),
+        )
+        self.assertEqual(rc, EXIT_OK)
+        self.assertEqual(len(observed_reviews), 1)
+        self.assertIn("ticket-1_attempt-1_review.md", observed_reviews[0])
+        self.assertNotIn("2026-12-14_ticket-10_attempt-1_review.md", observed_reviews)
+        self.assertNotIn("2026-12-14_ticket-100_attempt-1_review.md", observed_reviews)
+
 
 def _write_executable_script(path: Path, content: str) -> Path:
     path.write_text(content, encoding="utf-8")

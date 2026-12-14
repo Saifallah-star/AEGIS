@@ -8,6 +8,7 @@ from dataclasses import dataclass, field
 import logging
 import os
 from pathlib import Path
+import select
 import signal
 import subprocess
 import sys
@@ -51,22 +52,6 @@ def _resolve_repo_path(repo_root: Path, raw_path: Optional[str]) -> Optional[Pat
         return None
     candidate = Path(raw_path)
     return candidate if candidate.is_absolute() else (repo_root / candidate)
-
-
-def _cleanup_temporary_reflect_artifacts(
-    workspace: WorkspaceManager,
-    slug: str,
-    *,
-    reflect_worktree_path: Optional[str] = None,
-    reflect_branch: Optional[str] = None,
-) -> None:
-    """Remove any temporary Reflect worktree and temporary/unmatched reflect branch safely."""
-    cleanup_temporary_reflect_artifacts(
-        workspace,
-        slug,
-        reflect_worktree_path=reflect_worktree_path,
-        reflect_branch=reflect_branch,
-    )
 
 
 def _extract_latest_review_path(record_dict: Optional[dict[str, Any]]) -> Optional[str]:
@@ -128,7 +113,7 @@ def recover_stale_locks(
                     workspace.run_record_path(lock_info.slug),
                     existing_record,
                 )
-                _cleanup_temporary_reflect_artifacts(
+                cleanup_temporary_reflect_artifacts(
                     workspace,
                     lock_info.slug,
                     reflect_worktree_path=lock_info.reflect_worktree_path,
@@ -166,9 +151,52 @@ def recover_stale_locks(
                 )
                 continue
 
+            if (
+                lock_info.stage == "reflect"
+                and isinstance(existing_record, dict)
+                and existing_record.get("final_status") == "escalated"
+            ):
+                reflect_dict = existing_record.get("reflect")
+                if not isinstance(reflect_dict, dict):
+                    reflect_dict = ReflectRecord().to_dict()
+                reflect_dict["status"] = "warning"
+                reflect_dict["error"] = "watcher_crashed_during_reflect"
+                existing_record["reflect"] = reflect_dict
+                if not existing_record.get("finished_at"):
+                    existing_record["finished_at"] = utc_now_iso()
+                workspace.atomic_write_json(
+                    workspace.run_record_path(lock_info.slug),
+                    existing_record,
+                )
+                cleanup_temporary_reflect_artifacts(
+                    workspace,
+                    lock_info.slug,
+                    reflect_worktree_path=lock_info.reflect_worktree_path,
+                    reflect_branch=lock_info.reflect_branch,
+                )
+                lock_path.unlink(missing_ok=True)
+                orig_reason = existing_record.get("escalation_reason")
+                preserved_wt = existing_record.get("preserved_worktree")
+                msg = (
+                    f"Recovered dead-PID reflect lock for already-escalated {lock_info.ticket_id} "
+                    f"(preserved escalation_reason={orig_reason}; reflect warning recorded)."
+                )
+                LOGGER.warning(msg)
+                if stdout is not None:
+                    print(msg, file=stdout, flush=True)
+                recovered.append(
+                    StaleLockRecoveryResult(
+                        ticket_id=lock_info.ticket_id,
+                        slug=lock_info.slug,
+                        action="reflect_crash_warning",
+                        preserved_worktree=preserved_wt if isinstance(preserved_wt, str) else None,
+                    )
+                )
+                continue
+
             # Standard stale_lock_crash escalation
             if lock_info.stage == "reflect":
-                _cleanup_temporary_reflect_artifacts(
+                cleanup_temporary_reflect_artifacts(
                     workspace,
                     lock_info.slug,
                     reflect_worktree_path=lock_info.reflect_worktree_path,
@@ -611,15 +639,44 @@ def run_watch(
     my_pid = pid_info.pid
     drain_ev = drain_event or threading.Event()
     abort_ev = abort_event or threading.Event()
-    wake_ev = threading.Event()
     force_abort_trigger = threading.Event()
     shutdown_monitor = threading.Event()
+
+    # Non-blocking self-pipe for async-signal-safe main-loop wakeups
+    wake_r_fd, wake_w_fd = os.pipe()
+    os.set_blocking(wake_r_fd, False)
+    os.set_blocking(wake_w_fd, False)
 
     sigusr1_received = False
     term_signal_count = 0
     processed_term_count = 0
     in_draining_mode = False
     in_abort_mode = False
+
+    def _signal_wakeup() -> None:
+        try:
+            os.write(wake_w_fd, b"\x01")
+        except (BlockingIOError, OSError):
+            pass
+
+    def _drain_wakeup_pipe() -> None:
+        while True:
+            try:
+                chunk = os.read(wake_r_fd, 4096)
+                if not chunk:
+                    break
+            except (BlockingIOError, OSError):
+                break
+
+    def _wait_interruptible(timeout: float) -> None:
+        if timeout <= 0:
+            return
+        try:
+            ready_r, _, _ = select.select([wake_r_fd], [], [], timeout)
+            if ready_r:
+                _drain_wakeup_pipe()
+        except (InterruptedError, OSError, ValueError):
+            _drain_wakeup_pipe()
 
     def _log(message: str, *, err_stream: bool = False) -> None:
         target = stderr if err_stream and stderr is not None else stdout
@@ -629,33 +686,41 @@ def run_watch(
     def _handle_sigusr1(_signum: int, _frame: Any) -> None:
         nonlocal sigusr1_received
         sigusr1_received = True
-        drain_ev.set()
-        abort_ev.set()
-        force_abort_trigger.set()
-        wake_ev.set()
+        _signal_wakeup()
 
     def _handle_term(_signum: int, _frame: Any) -> None:
         nonlocal term_signal_count
         term_signal_count += 1
-        if term_signal_count >= 2:
-            drain_ev.set()
-            abort_ev.set()
-            force_abort_trigger.set()
-        wake_ev.set()
+        _signal_wakeup()
 
     def _abort_monitor_loop() -> None:
         while not shutdown_monitor.is_set():
-            if force_abort_trigger.wait(timeout=0.1):
-                if shutdown_monitor.is_set():
-                    return
+            triggered = (
+                sigusr1_received
+                or term_signal_count >= 2
+                or force_abort_trigger.is_set()
+                or abort_ev.is_set()
+            )
+            if not triggered:
+                force_abort_trigger.wait(timeout=0.1)
+                triggered = (
+                    sigusr1_received
+                    or term_signal_count >= 2
+                    or force_abort_trigger.is_set()
+                    or abort_ev.is_set()
+                )
+            if shutdown_monitor.is_set():
+                return
+            if triggered:
                 drain_ev.set()
                 abort_ev.set()
-                wake_ev.set()
+                _signal_wakeup()
                 try:
                     command_runner.terminate_all_active(grace_seconds=5.0)
                 except Exception as exc:  # pragma: no cover - defensive
                     LOGGER.warning("terminate_all_active raised error: %s", exc)
-                return
+                if shutdown_monitor.wait(timeout=0.25):
+                    return
 
     is_main_thread = threading.current_thread() is threading.main_thread()
     prev_sigint: Any = None
@@ -784,7 +849,7 @@ def run_watch(
                 active_futures[fut] = ticket
                 active_ticket_ids.add(ticket.ticket_id)
                 active_slugs.add(ticket.slug)
-                fut.add_done_callback(lambda _f: wake_ev.set())
+                fut.add_done_callback(lambda _f: _signal_wakeup())
                 _log(f"Dispatched ticket {ticket.ticket_id} (branch {ticket.branch}).")
 
         def _reap_completed() -> int:
@@ -824,18 +889,12 @@ def run_watch(
                     pending_queue.clear()
                     if not active_futures:
                         break
-                    if abort_ev.is_set():
-                        # Catch any process that slipped into Popen right as abort fired
-                        try:
-                            command_runner.terminate_all_active(grace_seconds=0.5)
-                        except Exception:
-                            pass
-                    wake_ev.clear()
+                    _drain_wakeup_pipe()
                     if not any(f.done() for f in active_futures) and not (
                         term_signal_count > processed_term_count
                         or (sigusr1_received and not in_abort_mode)
                     ):
-                        wake_ev.wait(timeout=0.2)
+                        _wait_interruptible(0.2)
                     continue
 
                 # Immediately fill any freed slots from queued Ready Tickets
@@ -866,7 +925,7 @@ def run_watch(
                             _dispatch_available(executor)
 
                 # Wait interruptibly until next poll, future completion, or signal
-                wake_ev.clear()
+                _drain_wakeup_pipe()
                 if (
                     drain_ev.is_set()
                     or abort_ev.is_set()
@@ -879,7 +938,7 @@ def run_watch(
                     continue
                 remaining = next_poll_at - time.monotonic()
                 if remaining > 0:
-                    wake_ev.wait(timeout=min(remaining, 0.25))
+                    _wait_interruptible(min(remaining, 0.25))
 
         _log("Watcher exited cleanly.")
         return EXIT_OK
@@ -891,6 +950,11 @@ def run_watch(
             signal.signal(signal.SIGINT, prev_sigint)
             signal.signal(signal.SIGTERM, prev_sigterm)
             signal.signal(signal.SIGUSR1, prev_sigusr1)
+        for fd in (wake_r_fd, wake_w_fd):
+            try:
+                os.close(fd)
+            except OSError:
+                pass
         _release_watcher_pid_if_owned(workspace, my_pid)
 
 

@@ -198,13 +198,18 @@ def check_git_identity(repo_root: Path) -> None:
     """Verify git `user.name` and `user.email` are configured for host-owned commits."""
     missing: list[str] = []
     for key in ("user.name", "user.email"):
-        proc = subprocess.run(
-            ["git", "config", key],
-            cwd=str(repo_root),
-            capture_output=True,
-            text=True,
-            check=False,
-        )
+        try:
+            proc = subprocess.run(
+                ["git", "config", key],
+                cwd=str(repo_root),
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+        except OSError as exc:
+            raise ConfigError(
+                f"Failed to execute 'git' while verifying git identity ({key}): {exc}"
+            ) from exc
         if proc.returncode != 0 or not proc.stdout.strip():
             missing.append(key)
     if missing:

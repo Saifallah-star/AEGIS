@@ -383,13 +383,27 @@ class WorkspaceManager:
         check: bool = True,
     ) -> CommandResult:
         cmd = ["git", *args]
-        proc = subprocess.run(
-            cmd,
-            cwd=str(cwd or self.repo_root),
-            capture_output=True,
-            text=True,
-            check=False,
-        )
+        try:
+            proc = subprocess.run(
+                cmd,
+                cwd=str(cwd or self.repo_root),
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+        except OSError as exc:
+            if check:
+                raise HostCommandError(
+                    f"Failed to execute git command ({' '.join(cmd)}): {exc}",
+                    command=cmd,
+                    returncode=127,
+                    stderr=str(exc),
+                ) from exc
+            return CommandResult(
+                returncode=127,
+                stdout="",
+                stderr=str(exc),
+            )
         result = CommandResult(
             returncode=proc.returncode,
             stdout=proc.stdout,
@@ -538,8 +552,8 @@ class WorkspaceManager:
         return res.returncode == 0
 
     def file_exists_at_ref(self, ref: str, rel_path: str) -> bool:
-        res = self.run_git(["cat-file", "-e", f"{ref}:{rel_path}"], check=False)
-        return res.returncode == 0
+        res = self.run_git(["cat-file", "-t", f"{ref}:{rel_path}"], check=False)
+        return res.returncode == 0 and res.stdout.strip() == "blob"
 
     # ------------------------------------------------------------------
     # Untracked Spec & Reflect input staging helpers

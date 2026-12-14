@@ -302,6 +302,94 @@ class TestStartupCrashRecovery(unittest.TestCase):
         state = self.repo.read_state()
         self.assertEqual(state["tickets"][ticket_id]["status"], "ready_for_human_merge")
 
+    def test_post_escalation_reflect_dead_pid_recovery_preserves_original_reason(self) -> None:
+        from aegis_harness.config import load_config
+        from aegis_harness.lifecycle import recover_stale_locks
+        from aegis_harness.providers.local_markdown import LocalMarkdownProvider
+
+        ws = WorkspaceManager(self.repo.repo_root)
+        cfg = load_config(self.repo.repo_root)
+        base_provider = LocalMarkdownProvider(config=cfg, workspace=ws)
+
+        slug = "gamma--02-escalated-reflect-crash"
+        ticket_id = "gamma/02-escalated-reflect-crash"
+        ticket_branch = f"aegis/{slug}"
+        ticket_wt = ws.create_worktree(slug, ticket_branch, "main")
+        (ticket_wt / "partial.txt").write_text("partial work\n", encoding="utf-8")
+
+        reflect_slug = f"reflect-{slug}"
+        reflect_branch = f"aegis/reflect-{slug}-20261214-091500"
+        reflect_wt = ws.create_worktree(reflect_slug, reflect_branch, "main")
+
+        dead_pid = _find_dead_pid()
+        now = utc_now_iso()
+        ws.acquire_ticket_lock(
+            LockInfo(
+                pid=dead_pid,
+                ticket_id=ticket_id,
+                slug=slug,
+                stage="reflect",
+                attempt=3,
+                started_at=now,
+                heartbeat_at=now,
+                worktree_path=f".aegis/worktrees/{slug}",
+                branch=ticket_branch,
+                reflect_worktree_path=f".aegis/worktrees/{reflect_slug}",
+                reflect_branch=reflect_branch,
+            )
+        )
+        ws.write_run_record(
+            RunRecord(
+                ticket_id=ticket_id,
+                slug=slug,
+                provider="local_markdown",
+                spec="docs/spec.md",
+                branch=ticket_branch,
+                final_status="escalated",
+                escalation_reason="retry_budget_exhausted",
+                preserved_worktree=f".aegis/worktrees/{slug}",
+                started_at=now,
+                reflect=ReflectRecord(status="pending"),
+            )
+        )
+        ws.upsert_ticket_state(
+            ticket_id,
+            slug=slug,
+            status="escalated",
+            branch=ticket_branch,
+            worktree_path=f".aegis/worktrees/{slug}",
+            escalation_reason="retry_budget_exhausted",
+        )
+
+        escalate_calls: list[str] = []
+
+        class _CountingProvider(LocalMarkdownProvider):
+            def escalate_ticket(self, *args: Any, **kwargs: Any) -> None:
+                escalate_calls.append(kwargs.get("reason") or (args[1] if len(args) > 1 else ""))
+                super().escalate_ticket(*args, **kwargs)
+
+        counting_provider = _CountingProvider(config=cfg, workspace=ws)
+        results = recover_stale_locks(workspace=ws, provider=counting_provider)
+
+        self.assertEqual(len(results), 1)
+        self.assertEqual(results[0].action, "reflect_crash_warning")
+        # Must NOT call provider.escalate_ticket a second time
+        self.assertEqual(escalate_calls, [])
+        # Lock and reflect artifacts cleaned up; preserved ticket worktree untouched
+        self.assertFalse(ws.lock_path(slug).exists())
+        self.assertFalse(reflect_wt.exists())
+        self.assertNotIn(reflect_branch, self.repo.list_branches())
+        self.assertTrue(ticket_wt.exists())
+        # Original escalation_reason preserved; reflect warning recorded
+        rec = self.repo.read_run_record(slug)
+        self.assertEqual(rec["final_status"], "escalated")
+        self.assertEqual(rec["escalation_reason"], "retry_budget_exhausted")
+        self.assertEqual(rec["reflect"]["status"], "warning")
+        self.assertEqual(rec["reflect"]["error"], "watcher_crashed_during_reflect")
+        state = self.repo.read_state()
+        self.assertEqual(state["tickets"][ticket_id]["escalation_reason"], "retry_budget_exhausted")
+        _ = base_provider
+
     def test_live_pid_lock_is_not_touched_by_crash_recovery(self) -> None:
         ws = WorkspaceManager(self.repo.repo_root)
         slug = "delta--01-alive"
@@ -1341,6 +1429,176 @@ time.sleep(60)
         self.assertEqual(len(result_box), 1)
         self.assertEqual(result_box[0].returncode, -signal.SIGKILL)
         self.assertLess(elapsed, 2.5)
+
+    def test_terminate_all_active_tracks_per_pgid_grace_idempotently(self) -> None:
+        from aegis_harness.runner import SubprocessCommandRunner
+
+        started_flag = self.fake_bin / "grace_started.flag"
+        sigterm_count_file = self.fake_bin / "sigterm_count.txt"
+        grace_script = _write_executable_script(
+            self.fake_bin / "grace_sigterm",
+            f"""#!/usr/bin/env python3
+from pathlib import Path
+import signal
+import sys
+import time
+
+count = 0
+got_term = False
+
+def _on_term(_signum, _frame):
+    global count, got_term
+    count += 1
+    Path({str(sigterm_count_file)!r}).write_text(str(count), encoding="utf-8")
+    got_term = True
+
+signal.signal(signal.SIGTERM, _on_term)
+Path({str(started_flag)!r}).write_text("ready", encoding="utf-8")
+while not got_term:
+    time.sleep(0.02)
+# Take 0.45s to perform graceful cleanup before exiting 0
+time.sleep(0.45)
+sys.exit(0)
+""",
+        )
+        runner = SubprocessCommandRunner()
+        result_box: list[CommandResult] = []
+
+        t_child = threading.Thread(
+            target=lambda: result_box.append(runner.run([str(grace_script)], timeout=30.0))
+        )
+        t_child.start()
+        self.assertTrue(_wait_until(started_flag.exists, timeout=5.0))
+
+        # First caller establishes 1.2s grace period; second concurrent caller passes 0.1s
+        # Per-pgid tracking must preserve the full 1.2s grace period and avoid premature SIGKILL
+        t1 = threading.Thread(target=lambda: runner.terminate_all_active(grace_seconds=1.2))
+        t1.start()
+        self.assertTrue(_wait_until(sigterm_count_file.exists, timeout=3.0))
+        t2 = threading.Thread(target=lambda: runner.terminate_all_active(grace_seconds=0.1))
+        t2.start()
+
+        t1.join(timeout=4.0)
+        t2.join(timeout=4.0)
+        t_child.join(timeout=4.0)
+
+        self.assertFalse(t_child.is_alive())
+        self.assertEqual(len(result_box), 1)
+        # Child finished graceful cleanup cleanly (exit 0) instead of being prematurely SIGKILLed
+        self.assertEqual(result_box[0].returncode, 0)
+        self.assertEqual(sigterm_count_file.read_text(encoding="utf-8").strip(), "1")
+
+    def test_real_subprocess_watch_stop_force_honors_grace_period_beyond_half_second(self) -> None:
+        self.repo.add_local_ticket(
+            "gracew",
+            "01-graceful.md",
+            title="Graceful Abort Child",
+            spec="docs/spec.md",
+        )
+        started_flag = self.fake_bin / "gracew_started.flag"
+        graceful_done_flag = self.fake_bin / "gracew_done.flag"
+
+        # Fake agy that needs 1.0s after SIGTERM to finish cleanup (must survive > 0.5s, < 5.0s)
+        _write_executable_script(
+            self.fake_bin / "agy",
+            f"""#!/usr/bin/env python3
+from pathlib import Path
+import signal
+import sys
+import time
+
+got_term = False
+
+def _on_term(_signum, _frame):
+    global got_term
+    got_term = True
+
+signal.signal(signal.SIGTERM, _on_term)
+Path({str(started_flag)!r}).write_text("started", encoding="utf-8")
+while not got_term:
+    time.sleep(0.02)
+time.sleep(1.0)
+Path({str(graceful_done_flag)!r}).write_text("cleaned_up", encoding="utf-8")
+sys.exit(0)
+""",
+        )
+
+        start_proc = self._run_launcher("watch", "--detach")
+        self.assertEqual(start_proc.returncode, 0, start_proc.stderr)
+        ws = WorkspaceManager(self.repo.repo_root)
+        pid_info = ws.read_watcher_pid()
+        assert pid_info is not None
+        self._spawned_watcher_pids.append(pid_info.pid)
+
+        self.assertTrue(_wait_until(started_flag.exists, timeout=6.0))
+
+        stop_proc = self._run_launcher("stop", "--force")
+        self.assertEqual(stop_proc.returncode, 0, stop_proc.stderr)
+        self.assertTrue(
+            _wait_until(lambda: not ws.is_pid_alive(pid_info.pid), timeout=8.0),
+            "Watcher did not exit after stop --force",
+        )
+        # Child must have been allowed its 1.0s cleanup window (not killed at 0.5s!)
+        self.assertTrue(
+            graceful_done_flag.exists(),
+            "Child was prematurely SIGKILLed before completing 1.0s SIGTERM cleanup",
+        )
+        rec = self.repo.read_run_record("gracew--01-graceful")
+        self.assertEqual(rec["final_status"], "escalated")
+        self.assertEqual(rec["escalation_reason"], REASON_ABORTED_BY_USER)
+
+    def test_watch_signal_handlers_are_async_signal_safe_and_close_self_pipe(self) -> None:
+        import ast
+        from aegis_harness.config import load_config
+        from aegis_harness.lifecycle import run_watch
+        from aegis_harness.providers.local_markdown import LocalMarkdownProvider
+
+        # 1. Static check: _handle_sigusr1 and _handle_term must NEVER call .set() (threading.Event)
+        lifecycle_src = (REPO_ROOT / "scripts" / "aegis_harness" / "lifecycle.py").read_text(
+            encoding="utf-8"
+        )
+        tree = ast.parse(lifecycle_src)
+        handlers_found = set()
+        for node in ast.walk(tree):
+            if isinstance(node, ast.FunctionDef) and node.name in ("_handle_sigusr1", "_handle_term"):
+                handlers_found.add(node.name)
+                for sub in ast.walk(node):
+                    if isinstance(sub, ast.Call) and isinstance(sub.func, ast.Attribute):
+                        self.assertNotEqual(
+                            sub.func.attr,
+                            "set",
+                            f"Signal handler {node.name} must not call non-reentrant .set()",
+                        )
+        self.assertEqual(handlers_found, {"_handle_sigusr1", "_handle_term"})
+
+        # 2. Behavioral check: main-thread run_watch wakes immediately on SIGTERM & closes pipe FDs
+        ws = WorkspaceManager(self.repo.repo_root)
+        cfg = load_config(self.repo.repo_root)
+        provider = LocalMarkdownProvider(config=cfg, workspace=ws)
+        runner = ScriptedCommandRunner()
+
+        open_fds_before = len(os.listdir("/proc/self/fd")) if Path("/proc/self/fd").is_dir() else None
+
+        def _send_term_soon() -> None:
+            _wait_until(lambda: ws.read_watcher_pid() is not None, timeout=3.0, interval=0.02)
+            time.sleep(0.05)
+            os.kill(os.getpid(), signal.SIGTERM)
+
+        sender = threading.Thread(target=_send_term_soon, daemon=True)
+        sender.start()
+        code = run_watch(
+            config=cfg,
+            provider=provider,
+            workspace=ws,
+            command_runner=runner,
+            stdout=io.StringIO(),
+            stderr=io.StringIO(),
+        )
+        sender.join(timeout=3.0)
+        self.assertEqual(code, EXIT_OK)
+        if open_fds_before is not None:
+            open_fds_after = len(os.listdir("/proc/self/fd"))
+            self.assertLessEqual(open_fds_after, open_fds_before)
 
     def test_is_pid_alive_permission_error_is_alive_and_lookup_error_is_dead(self) -> None:
         with mock.patch("os.kill", side_effect=PermissionError("operation not permitted")):

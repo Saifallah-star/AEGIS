@@ -351,10 +351,7 @@ class TicketLifecycleOrchestrator:
             started_at=utc_now_iso(),
         )
 
-        # 1. Archive any prior Run Record
-        self.workspace.archive_run_record(ticket.slug)
-
-        # 2. Acquire atomic per-Ticket lockfile (O_CREAT | O_EXCL)
+        # 1. Acquire atomic per-Ticket lockfile (O_CREAT | O_EXCL) BEFORE touching any Run Record
         now = utc_now_iso()
         lock_info = LockInfo(
             pid=os.getpid(),
@@ -371,6 +368,9 @@ class TicketLifecycleOrchestrator:
 
         wt_path: Optional[Path] = None
         try:
+            # 2. Archive any prior Run Record only after owning the per-Ticket lock
+            self.workspace.archive_run_record(ticket.slug)
+
             # Claim Ticket in provider
             try:
                 self.provider.claim_ticket(ticket)
