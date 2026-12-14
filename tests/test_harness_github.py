@@ -1172,7 +1172,9 @@ class TestGitHubLifecycleAndEscalation(unittest.TestCase):
         repo = TempHarnessRepo(with_origin=True)
         try:
             repo.write_file("docs/designs/feature.md", "# Spec\n", commit=True)
-            repo.write_config({"provider": "github", "maintainers": ["alice"]})
+            repo.write_config(
+                {"provider": "github", "maintainers": ["alice"], "max_parallel_worktrees": 1}
+            )
 
             gh = StatefulStubGh()
             # Add out of numeric order: 20, 10, and 30 (blocked by open #10)
