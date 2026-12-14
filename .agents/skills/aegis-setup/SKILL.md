@@ -75,13 +75,11 @@ Ask first:
 On **no**, skip the rest of Section D. On **yes**, collect only the essential repo-specific choices and seed sensible defaults from [harness.json](./harness.json):
 
 - **Backlog provider**: Harness v1 supports **GitHub Issues** (`"github"`) and **Local Markdown** (`"local_markdown"`).
-  - If Section A chose GitHub or Local Markdown, pre-select that matching provider and confirm (for Local Markdown, confirm `local_tickets_dir`, default `.scratch`).
+  - If Section A chose GitHub or Local Markdown, pre-select that matching provider and confirm (for Local Markdown, confirm `local_tickets_dir`, default `.scratch`, and set `maintainers` to `[]`).
   - If Section A chose GitLab or Other, offer the two available Harness providers (**GitHub Issues** or **Local Markdown**).
 - **Reuse prior answers & git defaults**: Reuse Section B's triage label strings for `labels.ready` and `labels.human` (with `labels.in_progress` defaulting to `"in-progress"`), and set `base_branch` to the detected default git branch.
-- **Maintainer allowlist** (only when provider is `"github"`): Ask for the GitHub username(s) allowed to trigger autonomous runs via `ready-for-agent` (`maintainers`; must be non-empty).
-- **Sandbox network opt-in**: Ask whether `Execute` tests require network access (`allow_network_in_execute`, recommended: **no** / `false`).
-
-Seed `max_parallel_worktrees` (`2`), `retry_budget` (`2`), `poll_interval_seconds` (`30`), `heartbeat_interval_seconds` (`15`), and `timeouts` (`execute: "20m"`, `quality: "10m"`, `reflect: "5m"`) from [harness.json](./harness.json), and let the user tweak any value in the Step 3 draft.
+- **Maintainer allowlist** (only when provider is `"github"`): Ask for the GitHub username(s) allowed to trigger autonomous runs via `ready-for-agent` (`maintainers`; must be non-empty, fail-closed).
+- **Concurrency, retries, timeouts & network opt-in**: Ask whether `Execute` tests require network access (`allow_network_in_execute`, recommended: **no** / `false`). Seed `max_parallel_worktrees` (`2`), `retry_budget` (`2`), `poll_interval_seconds` (`30`), `heartbeat_interval_seconds` (`15`), and `timeouts` (`execute: "20m"`, `quality: "10m"`, `reflect: "5m"`) from [harness.json](./harness.json), and let the user tweak any value in the Step 3 draft.
 
 ### 3. Confirm and edit
 
@@ -122,7 +120,7 @@ The block:
 
 ### Automation Harness
 
-[one-line summary: provider, concurrency, retry budget]. Config: `.aegis/harness.json`.
+[one-line summary: provider, concurrency, retry budget]. Control via `/harness` or `aegis-harness`; config in `.aegis/harness.json`.
 ```
 
 Include the `### Triage labels` sub-block, and write `docs/agents/triage-labels.md`, only when `triage` is installed and Section B ran. When it isn't, both are omitted.
@@ -156,12 +154,19 @@ For "other" issue trackers, write `docs/agents/issue-tracker.md` from scratch us
 
 Tell the user the setup is complete and which engineering skills will now read from these files. Mention they can edit `docs/agents/*.md` (and `.aegis/harness.json` when enabled) directly later; re-running this skill is only necessary if they want to switch issue trackers or restart from scratch.
 
-If Section D ran and exploration did **not** find `aegis-harness` on `PATH` or at `./scripts/aegis-harness`, do **not** fetch or download files from GitHub automatically. Instead, print the following install instructions inline in your reply so the user can install the launcher without leaving their terminal or chat:
+If Section D ran:
+
+- Note that the Harness kit requires only Python 3.10+ stdlib (`./scripts/aegis-harness` + `scripts/aegis_harness/`, which bundles stage JSON schemas under `scripts/aegis_harness/schemas/`) plus `git`, `agy`, and (for `"github"`) `gh`, with `git config user.name` and `git config user.email` set for host-owned commits.
+- If exploration found `./scripts/aegis-harness` locally but **not** `aegis-harness` on `PATH`, mention the optional `PATH` symlink so `aegis-harness` works directly from bash:
+  ```bash
+  ln -sf "$(pwd)/scripts/aegis-harness" ~/.local/bin/aegis-harness
+  ```
+- If exploration did **not** find `aegis-harness` on `PATH` or at `./scripts/aegis-harness`, do **not** fetch or download files from GitHub automatically. Instead, print the following install instructions inline in your reply so the user can install the launcher without leaving their terminal or chat:
 
 ```text
 Automation Harness config is ready in .aegis/harness.json, but the `aegis-harness` launcher was not found on PATH or at ./scripts/aegis-harness.
 
-Install it using either option:
+Install it using either option (scripts/aegis_harness/ includes the bundled stage JSON schemas):
 
 1) Global Machine Install (recommended for reuse across repos — no scripts copied into projects):
    Prompt your agent:

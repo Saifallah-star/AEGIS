@@ -69,9 +69,10 @@ Keep steps 1–3 in **one unbroken context window** until after `/to-tickets` so
 - **`/prototype`**: Throwaway logic or UI exploration on a `prototype/<name>` branch.
 - **`/research`**: Background read-only primary-source investigation (`researcher`).
 - **`/handoff`**: Portable markdown context serialization for switching sessions, directories, or colleagues.
+- **`/harness`**: Control the optional local Automation Harness (`aegis-harness`) from chat (`watch`, `run [--ticket <id>]`, `status`, `stop [--force]`) for unattended `Execute → Quality → Reflect` runs; manual skills stay available whenever it is stopped.
 - **`/wizard`**: Interactive bash script generator for human-only operations (cloud provisioning, secrets, OAuth).
 - **`/writing-for-agents`**: Style guide and anti-glazing standards for agent-facing docs, skills, and `AGENTS.md`.
 
 ## Precondition
 
-**`/aegis-setup`**: Run once per repository to configure the issue tracker (`docs/agents/issue-tracker.md`), triage labels (`docs/agents/triage-labels.md`), and domain doc layout (`docs/agents/domain.md`).
+**`/aegis-setup`**: Run once per repository to configure the issue tracker (`docs/agents/issue-tracker.md`), triage labels (`docs/agents/triage-labels.md`), domain doc layout (`docs/agents/domain.md`), and optional Automation Harness config (`.aegis/harness.json`).
