@@ -100,8 +100,11 @@ def create_provider(
 
         return LocalMarkdownProvider(config=config, workspace=workspace)
     if config.provider == "github":
-        # Wired in Ticket #7 (`providers/github.py`)
-        raise ConfigError(
-            "Provider 'github' is not yet available in this build (implemented in Ticket #7)."
+        from .github import GitHubProvider
+
+        return GitHubProvider(
+            config=config,
+            workspace=workspace,
+            command_runner=command_runner,
         )
     raise ConfigError(f"Unsupported backlog provider: {config.provider!r}")
