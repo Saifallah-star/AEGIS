@@ -592,6 +592,27 @@ def _make_quality_handler(
     return _handler
 
 
+def _make_reflect_noop_handler(conversation_id: str = "refl-conv-1"):
+    from aegis_harness.models import CommandResult
+
+    def _handler(argv, cwd, timeout):
+        return CommandResult(
+            returncode=0,
+            stdout=make_agy_success_stdout(
+                {
+                    "changes_proposed": False,
+                    "commit_message": None,
+                    "files_changed": [],
+                    "summary": "no changes proposed",
+                },
+                conversation_id=conversation_id,
+            ),
+            stderr="",
+        )
+
+    return _handler
+
+
 class TestCoreEndToEndLifecycle(unittest.TestCase):
     def setUp(self) -> None:
         self.temp_repo = TempHarnessRepo(with_origin=False)
@@ -639,6 +660,7 @@ class TestCoreEndToEndLifecycle(unittest.TestCase):
                     conversation_id="qual-1",
                     extra_action=check_spec_quality,
                 ),
+                _make_reflect_noop_handler(conversation_id="refl-1"),
             ]
         )
 
@@ -681,10 +703,11 @@ class TestCoreEndToEndLifecycle(unittest.TestCase):
         self.assertEqual(record["attempts"][0]["execute"]["conversation_id"], "exec-1")
         self.assertEqual(record["attempts"][0]["quality"]["conversation_id"], "qual-1")
         self.assertEqual(record["attempts"][0]["quality"]["review_path"], review_rel)
-        self.assertEqual(record["reflect"]["status"], "skipped")
+        self.assertEqual(record["reflect"]["status"], "completed")
+        self.assertEqual(record["reflect"]["summary"], "no changes proposed")
 
-        # Never called gh; only 2 agy invocations
-        self.assertEqual(len(runner.calls), 2)
+        # Never called gh; 3 agy invocations (execute, quality, reflect)
+        self.assertEqual(len(runner.calls), 3)
         self.assertTrue(all(call["argv"][0] == "agy" for call in runner.calls))
 
     def test_happy_path_local_markdown_with_origin_remote_never_pushes(self) -> None:
@@ -701,6 +724,7 @@ class TestCoreEndToEndLifecycle(unittest.TestCase):
                 handlers=[
                     _make_execute_handler(rel_file="sync.py", content="OK = True\n", conversation_id="e1"),
                     _make_quality_handler(review_path=review_rel, conversation_id="q1"),
+                    _make_reflect_noop_handler(conversation_id="r1"),
                 ]
             )
             code = run_cli(
@@ -757,6 +781,7 @@ class TestCoreEndToEndLifecycle(unittest.TestCase):
                     summary="All findings fixed.",
                     conversation_id="q2",
                 ),
+                _make_reflect_noop_handler(conversation_id="r2"),
             ]
         )
 
@@ -768,7 +793,7 @@ class TestCoreEndToEndLifecycle(unittest.TestCase):
             stderr=io.StringIO(),
         )
         self.assertEqual(code, 0)
-        self.assertEqual(len(runner.calls), 4)
+        self.assertEqual(len(runner.calls), 5)
         # Attempt 2 Execute prompt MUST reference Attempt 1 review_path
         self.assertIn(rev1, runner.calls[2]["prompt"])
         record = self.temp_repo.read_run_record("retry--01-fix")
@@ -813,6 +838,7 @@ class TestCoreEndToEndLifecycle(unittest.TestCase):
                 )
             )
 
+        handlers.append(_make_reflect_noop_handler(conversation_id="refl-exh"))
         runner = ScriptedCommandRunner(handlers=handlers)
         code = run_cli(
             ["run", "--ticket", "exh/01-hard"],
@@ -822,7 +848,7 @@ class TestCoreEndToEndLifecycle(unittest.TestCase):
             stderr=io.StringIO(),
         )
         self.assertEqual(code, 2)
-        self.assertEqual(len(runner.calls), 6)
+        self.assertEqual(len(runner.calls), 7)
 
         wt_dir = self.temp_repo.repo_root / ".aegis" / "worktrees" / "exh--01-hard"
         self.assertTrue(wt_dir.is_dir(), "Preserved worktree must remain on disk after escalation")
@@ -850,6 +876,7 @@ class TestCoreEndToEndLifecycle(unittest.TestCase):
             handlers=[
                 _make_execute_handler(rel_file="step1.py", content="A = 1\n", conversation_id="e1"),
                 _make_quality_handler(review_path="docs/reviews/2026-12-14_pipe--01-step-one_attempt-1_review.md", conversation_id="q1"),
+                _make_reflect_noop_handler(conversation_id="r1"),
             ]
         )
         self.assertEqual(
@@ -871,6 +898,7 @@ class TestCoreEndToEndLifecycle(unittest.TestCase):
             handlers=[
                 _make_execute_handler(rel_file="step2.py", content="B = 2\n", conversation_id="e2"),
                 _make_quality_handler(review_path="docs/reviews/2026-12-14_pipe--02-step-two_attempt-1_review.md", conversation_id="q2"),
+                _make_reflect_noop_handler(conversation_id="r2"),
             ]
         )
         self.assertEqual(
@@ -941,11 +969,20 @@ class TestImmediateEscalationTriggers(unittest.TestCase):
 
     def _run_case(self, num: str, name: str, handlers) -> tuple[int, dict, list[dict]]:
         from aegis_harness.cli import run_cli
+        from tests.harness_test_helpers import extract_schema_stage_from_argv
 
         ticket_id = f"esc/{num}-{name}"
         slug = f"esc--{num}-{name}"
         self.temp_repo.add_local_ticket("esc", f"{num}-{name}.md", title=f"Case {name}")
-        runner = ScriptedCommandRunner(handlers=handlers)
+
+        reflect_fallback = _make_reflect_noop_handler(conversation_id=f"refl-{num}-{name}")
+
+        def _fallback(argv, cwd, timeout):
+            if extract_schema_stage_from_argv(argv) == "reflect":
+                return reflect_fallback(argv, cwd, timeout)
+            raise AssertionError(f"Unexpected non-reflect command invocation: {argv}")
+
+        runner = ScriptedCommandRunner(handlers=handlers, fallback=_fallback)
         code = run_cli(
             ["run", "--ticket", ticket_id],
             repo_root=self.temp_repo.repo_root,
@@ -956,7 +993,8 @@ class TestImmediateEscalationTriggers(unittest.TestCase):
         record = self.temp_repo.read_run_record(slug)
         # Lock must ALWAYS be removed after escalation
         self.assertFalse((self.temp_repo.repo_root / ".aegis" / "locks" / f"{slug}.lock").exists())
-        return code, record, runner.calls
+        non_reflect_calls = [c for c in runner.calls if c["stage"] != "reflect"]
+        return code, record, non_reflect_calls
 
     def test_execute_blocked_with_null_commit_message_short_circuits_to_execute_failed(self) -> None:
         from aegis_harness.models import REASON_EXECUTE_FAILED

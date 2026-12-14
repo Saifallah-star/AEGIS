@@ -762,6 +762,25 @@ def _extract_expected_review_path(prompt: str) -> str:
     return match.group(1)
 
 
+def _make_reflect_noop(conv_id: str = "refl-noop"):
+    def _handler(argv: Sequence[str], cwd: Optional[Path], timeout: Optional[float]) -> CommandResult:
+        return CommandResult(
+            returncode=0,
+            stdout=make_agy_success_stdout(
+                {
+                    "changes_proposed": False,
+                    "commit_message": None,
+                    "files_changed": [],
+                    "summary": "no changes proposed",
+                },
+                conversation_id=conv_id,
+            ),
+            stderr="",
+        )
+
+    return _handler
+
+
 class TestGitHubLifecycleAndEscalation(unittest.TestCase):
     """Slices 5 & 6: End-to-end Draft->Ready PR lifecycle, prompt hygiene, Reflect PR, Escalation & host_command_failed."""
 
@@ -867,7 +886,13 @@ class TestGitHubLifecycleAndEscalation(unittest.TestCase):
 
             runner = CombinedCommandRunner(
                 gh,
-                agy_handlers=[exec_attempt_1, qual_attempt_1, exec_attempt_2, qual_attempt_2],
+                agy_handlers=[
+                    exec_attempt_1,
+                    qual_attempt_1,
+                    exec_attempt_2,
+                    qual_attempt_2,
+                    _make_reflect_noop("refl-42"),
+                ],
             )
 
             stdout = io.StringIO()
@@ -882,11 +907,12 @@ class TestGitHubLifecycleAndEscalation(unittest.TestCase):
             self.assertEqual(rc, EXIT_OK, msg=f"stderr={stderr.getvalue()}\nstdout={stdout.getvalue()}")
 
             # Prompt-injection hygiene: issue comments NEVER appear in any prompt!
-            self.assertEqual(len(runner.agy_calls), 4)
+            self.assertEqual(len(runner.agy_calls), 5)
             for call in runner.agy_calls:
                 self.assertNotIn(poison_comment, call["prompt"])
-                self.assertIn("Add widget calculator", call["prompt"])
-                self.assertIn("docs/designs/feature.md", call["prompt"])
+                if call["stage"] in ("execute", "quality"):
+                    self.assertIn("Add widget calculator", call["prompt"])
+                    self.assertIn("docs/designs/feature.md", call["prompt"])
 
             # Single PR created (Attempt 2 pushed to same branch without creating duplicate PR)
             self.assertEqual(len(gh.prs), 1)
@@ -1030,7 +1056,9 @@ class TestGitHubLifecycleAndEscalation(unittest.TestCase):
                     stderr="",
                 )
 
-            runner = CombinedCommandRunner(gh, agy_handlers=[exec_once, qual_reject])
+            runner = CombinedCommandRunner(
+                gh, agy_handlers=[exec_once, qual_reject, _make_reflect_noop("refl-55")]
+            )
             rc = run_cli(["run", "--ticket", "55"], repo_root=repo.repo_root, command_runner=runner)
             self.assertEqual(rc, EXIT_ESCALATED)
 
@@ -1252,8 +1280,10 @@ class TestGitHubLifecycleAndEscalation(unittest.TestCase):
                 agy_handlers=[
                     make_exec("ten.py", "exec-10"),
                     make_qual("qual-10"),
+                    _make_reflect_noop("refl-10"),
                     make_exec("twenty.py", "exec-20"),
                     make_qual("qual-20"),
+                    _make_reflect_noop("refl-20"),
                 ],
             )
 

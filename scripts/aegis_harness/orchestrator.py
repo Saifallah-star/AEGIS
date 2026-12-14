@@ -29,6 +29,7 @@ from .models import (
     utc_now_iso,
 )
 from .providers import BacklogProvider
+from .reflect import cleanup_temporary_reflect_artifacts
 from .stage_runner import StageRunner
 from .workspace import HostCommandError, WorkspaceManager, WorktreeConflictError
 
@@ -152,31 +153,12 @@ class TicketLifecycleOrchestrator:
 
     def _cleanup_temporary_reflect_artifacts(self, slug: str) -> None:
         lock_info = self.workspace.read_ticket_lock(slug)
-        wt_rel = lock_info.reflect_worktree_path if lock_info is not None else None
-        branch_to_delete = lock_info.reflect_branch if lock_info is not None else None
-
-        if wt_rel:
-            wt_candidate = Path(wt_rel)
-            if not wt_candidate.is_absolute():
-                wt_candidate = self.workspace.repo_root / wt_candidate
-        else:
-            wt_candidate = self.workspace.worktrees_dir / f"reflect-{slug}"
-
-        if wt_candidate.exists():
-            if not branch_to_delete:
-                res = self.workspace.run_git(
-                    ["rev-parse", "--abbrev-ref", "HEAD"],
-                    cwd=wt_candidate,
-                    check=False,
-                )
-                if res.returncode == 0:
-                    detected = res.stdout.strip()
-                    if detected.startswith("aegis/reflect-"):
-                        branch_to_delete = detected
-            self.workspace.remove_worktree(wt_candidate)
-
-        if branch_to_delete and self.workspace.branch_exists(branch_to_delete):
-            self.workspace.delete_branch(branch_to_delete)
+        cleanup_temporary_reflect_artifacts(
+            self.workspace,
+            slug,
+            reflect_worktree_path=lock_info.reflect_worktree_path if lock_info is not None else None,
+            reflect_branch=lock_info.reflect_branch if lock_info is not None else None,
+        )
 
     def _run_reflect_safely(
         self,

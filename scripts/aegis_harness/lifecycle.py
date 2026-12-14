@@ -30,6 +30,7 @@ from .models import (
 )
 from .orchestrator import HeartbeatFactory, ReflectCallback, TicketLifecycleOrchestrator
 from .providers import BacklogProvider
+from .reflect import ReflectRunner, cleanup_temporary_reflect_artifacts
 from .runner import CommandRunner
 from .stage_runner import StageRunner
 from .workspace import HostCommandError, LockAlreadyHeldError, WorkspaceManager
@@ -59,28 +60,13 @@ def _cleanup_temporary_reflect_artifacts(
     reflect_worktree_path: Optional[str] = None,
     reflect_branch: Optional[str] = None,
 ) -> None:
-    """Remove any temporary Reflect worktree and temporary reflect branch safely."""
-    wt_candidate = (
-        _resolve_repo_path(workspace.repo_root, reflect_worktree_path)
-        or (workspace.worktrees_dir / f"reflect-{slug}")
+    """Remove any temporary Reflect worktree and temporary/unmatched reflect branch safely."""
+    cleanup_temporary_reflect_artifacts(
+        workspace,
+        slug,
+        reflect_worktree_path=reflect_worktree_path,
+        reflect_branch=reflect_branch,
     )
-    branch_to_delete = reflect_branch
-
-    if wt_candidate.exists():
-        if not branch_to_delete:
-            res = workspace.run_git(
-                ["rev-parse", "--abbrev-ref", "HEAD"],
-                cwd=wt_candidate,
-                check=False,
-            )
-            if res.returncode == 0:
-                detected = res.stdout.strip()
-                if detected.startswith("aegis/reflect-"):
-                    branch_to_delete = detected
-        workspace.remove_worktree(wt_candidate)
-
-    if branch_to_delete and workspace.branch_exists(branch_to_delete):
-        workspace.delete_branch(branch_to_delete)
 
 
 def _extract_latest_review_path(record_dict: Optional[dict[str, Any]]) -> Optional[str]:
@@ -148,6 +134,20 @@ def recover_stale_locks(
                     reflect_worktree_path=lock_info.reflect_worktree_path,
                     reflect_branch=lock_info.reflect_branch,
                 )
+                ticket_wt_candidate = (
+                    _resolve_repo_path(workspace.repo_root, lock_info.worktree_path)
+                    or workspace.worktree_path(lock_info.slug)
+                )
+                if ticket_wt_candidate.exists():
+                    workspace.remove_worktree(ticket_wt_candidate)
+                if provider.supports_remote_push:
+                    ticket_branch = (
+                        existing_record.get("branch")
+                        or lock_info.branch
+                        or f"aegis/{lock_info.slug}"
+                    )
+                    if isinstance(ticket_branch, str) and workspace.branch_exists(ticket_branch):
+                        workspace.delete_branch(ticket_branch)
                 lock_path.unlink(missing_ok=True)
                 msg = (
                     f"Recovered dead-PID reflect lock for {lock_info.ticket_id} "
@@ -733,13 +733,24 @@ def run_watch(
         recover_stale_locks(workspace=workspace, provider=provider, stdout=stdout, stderr=stderr)
 
         stage_runner = StageRunner(command_runner)
+        resolved_reflect_runner: ReflectCallback = (
+            reflect_runner
+            if reflect_runner is not None
+            else ReflectRunner(
+                config=config,
+                provider=provider,
+                workspace=workspace,
+                stage_runner=stage_runner,
+                abort_event=abort_ev,
+            )
+        )
         heartbeat_factory = make_heartbeat_factory(workspace, config.heartbeat_interval_seconds)
         orchestrator = TicketLifecycleOrchestrator(
             config=config,
             provider=provider,
             workspace=workspace,
             stage_runner=stage_runner,
-            reflect_runner=reflect_runner,
+            reflect_runner=resolved_reflect_runner,
             abort_event=abort_ev,
             heartbeat_factory=heartbeat_factory,
         )

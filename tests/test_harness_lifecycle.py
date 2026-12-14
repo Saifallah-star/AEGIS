@@ -53,6 +53,21 @@ from tests.harness_test_helpers import (  # noqa: E402
 )
 
 
+def _reflect_noop_result() -> CommandResult:
+    return CommandResult(
+        returncode=0,
+        stdout=make_agy_success_stdout(
+            {
+                "changes_proposed": False,
+                "commit_message": None,
+                "files_changed": [],
+                "summary": "no changes proposed",
+            }
+        ),
+        stderr="",
+    )
+
+
 def _find_dead_pid() -> int:
     """Return a PID guaranteed not to exist on this system."""
     candidate = 4_000_000
@@ -392,6 +407,8 @@ class TestHeartbeatAndStatus(unittest.TestCase):
                     ),
                     stderr="",
                 )
+            if stage == "reflect":
+                return _reflect_noop_result()
             raise AssertionError(f"Unexpected stage {stage}")
 
         runner = ScriptedCommandRunner(fallback=_handler)
@@ -534,6 +551,8 @@ class TestParallelRunWaves(unittest.TestCase):
                     ),
                     stderr="",
                 )
+            if stage == "reflect":
+                return _reflect_noop_result()
             raise AssertionError(f"Unexpected stage: {stage}")
 
         runner = ScriptedCommandRunner(fallback=_handler)
@@ -644,6 +663,8 @@ class TestParallelRunWaves(unittest.TestCase):
                     ),
                     stderr="",
                 )
+            if stage == "reflect":
+                return _reflect_noop_result()
             raise AssertionError(f"Unexpected stage: {stage}")
 
         runner = ScriptedCommandRunner(fallback=_handler)
@@ -771,6 +792,8 @@ class TestWatchGuardAndPollRetry(unittest.TestCase):
                     ),
                     stderr="",
                 )
+            if stage == "reflect":
+                return _reflect_noop_result()
             raise AssertionError(stage)
 
         config = load_config(self.repo.repo_root)
@@ -850,6 +873,8 @@ class TestWatchGuardAndPollRetry(unittest.TestCase):
                     ),
                     stderr="",
                 )
+            if stage == "reflect":
+                return _reflect_noop_result()
             raise AssertionError(stage)
 
         out = io.StringIO()
@@ -996,6 +1021,13 @@ if "execute" in schema_name:
         "tests_command": "python3 -m unittest",
         "tests_passed": True,
         "summary": "Delivered cleanly.",
+    }}
+elif "reflect" in schema_name:
+    payload = {{
+        "changes_proposed": False,
+        "commit_message": None,
+        "files_changed": [],
+        "summary": "no changes proposed",
     }}
 else:
     review_rel = f"docs/reviews/2026-12-14_{{slug}}_attempt-1_review.md"
@@ -1186,6 +1218,8 @@ child.wait()
                     ),
                     stderr="",
                 )
+            if stage == "reflect":
+                return _reflect_noop_result()
             raise AssertionError(stage)
 
         def _aborted_reflect(ticket, record, run_record_path, base_ref, worktree_path, review_paths):
@@ -1378,6 +1412,8 @@ time.sleep(60)
                     ),
                     stderr="",
                 )
+            if stage == "reflect":
+                return _reflect_noop_result()
             raise AssertionError(stage)
 
         t0 = time.monotonic()

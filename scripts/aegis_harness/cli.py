@@ -21,6 +21,7 @@ from .lifecycle import (
 from .models import EXIT_ERROR, EXIT_ESCALATED, EXIT_OK
 from .orchestrator import ReflectCallback, TicketLifecycleOrchestrator
 from .providers import create_provider
+from .reflect import ReflectRunner
 from .runner import CommandRunner, SubprocessCommandRunner
 from .stage_runner import StageRunner
 from .workspace import HostCommandError, LockAlreadyHeldError, WorkspaceManager
@@ -110,13 +111,23 @@ def run_cli(
         return EXIT_ERROR
 
     stage_runner = StageRunner(runner)
+    resolved_reflect_runner: ReflectCallback = (
+        reflect_runner
+        if reflect_runner is not None
+        else ReflectRunner(
+            config=config,
+            provider=provider,
+            workspace=workspace,
+            stage_runner=stage_runner,
+        )
+    )
     heartbeat_factory = make_heartbeat_factory(workspace, config.heartbeat_interval_seconds)
     orchestrator = TicketLifecycleOrchestrator(
         config=config,
         provider=provider,
         workspace=workspace,
         stage_runner=stage_runner,
-        reflect_runner=reflect_runner,
+        reflect_runner=resolved_reflect_runner,
         heartbeat_factory=heartbeat_factory,
     )
 
