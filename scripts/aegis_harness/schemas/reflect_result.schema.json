@@ -1,0 +1,11 @@
+{
+  "type": "object",
+  "required": ["changes_proposed", "commit_message", "files_changed", "summary"],
+  "additionalProperties": false,
+  "properties": {
+    "changes_proposed": { "type": "boolean" },
+    "commit_message": { "type": ["string", "null"] },
+    "files_changed": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+    "summary": { "type": "string", "minLength": 1 }
+  }
+}
