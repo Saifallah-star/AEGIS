@@ -150,6 +150,34 @@ class TicketLifecycleOrchestrator:
                     paths.append(attempt.quality.review_path)
         return paths
 
+    def _cleanup_temporary_reflect_artifacts(self, slug: str) -> None:
+        lock_info = self.workspace.read_ticket_lock(slug)
+        wt_rel = lock_info.reflect_worktree_path if lock_info is not None else None
+        branch_to_delete = lock_info.reflect_branch if lock_info is not None else None
+
+        if wt_rel:
+            wt_candidate = Path(wt_rel)
+            if not wt_candidate.is_absolute():
+                wt_candidate = self.workspace.repo_root / wt_candidate
+        else:
+            wt_candidate = self.workspace.worktrees_dir / f"reflect-{slug}"
+
+        if wt_candidate.exists():
+            if not branch_to_delete:
+                res = self.workspace.run_git(
+                    ["rev-parse", "--abbrev-ref", "HEAD"],
+                    cwd=wt_candidate,
+                    check=False,
+                )
+                if res.returncode == 0:
+                    detected = res.stdout.strip()
+                    if detected.startswith("aegis/reflect-"):
+                        branch_to_delete = detected
+            self.workspace.remove_worktree(wt_candidate)
+
+        if branch_to_delete and self.workspace.branch_exists(branch_to_delete):
+            self.workspace.delete_branch(branch_to_delete)
+
     def _run_reflect_safely(
         self,
         *,
@@ -159,11 +187,14 @@ class TicketLifecycleOrchestrator:
         base_ref: str,
         worktree_path: Optional[Path],
     ) -> ReflectRecord:
+        if self._is_aborted():
+            self._cleanup_temporary_reflect_artifacts(ticket.slug)
+            return ReflectRecord(status="warning", error=REASON_ABORTED_BY_USER)
         if self.reflect_runner is None:
             return ReflectRecord(status="skipped", summary="reflect_not_configured")
         try:
             review_paths = self._collect_review_paths(record)
-            return self.reflect_runner(
+            result = self.reflect_runner(
                 ticket,
                 record,
                 run_record_path,
@@ -172,8 +203,17 @@ class TicketLifecycleOrchestrator:
                 review_paths,
             )
         except Exception as exc:  # pragma: no cover - defensive non-fatal wrapper
+            if self._is_aborted():
+                self._cleanup_temporary_reflect_artifacts(ticket.slug)
+                return ReflectRecord(status="warning", error=REASON_ABORTED_BY_USER)
             LOGGER.warning("Reflect raised unexpected exception for %s: %s", ticket.ticket_id, exc)
             return ReflectRecord(status="warning", error=str(exc))
+
+        if self._is_aborted() and result.status != "completed":
+            self._cleanup_temporary_reflect_artifacts(ticket.slug)
+            result.status = "warning"
+            result.error = REASON_ABORTED_BY_USER
+        return result
 
     def _escalate(
         self,
@@ -604,10 +644,11 @@ class TicketLifecycleOrchestrator:
                         record.pr_ref = pr_ref
             except HostCommandError as exc:
                 exec_rec.error = str(exc)
+                reason = REASON_ABORTED_BY_USER if self._is_aborted() else REASON_HOST_COMMAND_FAILED
                 return self._escalate(
                     ticket=ticket,
                     record=record,
-                    reason=REASON_HOST_COMMAND_FAILED,
+                    reason=reason,
                     base_ref=base_ref,
                     worktree_path=wt_path,
                     error_detail=str(exc),
@@ -799,10 +840,11 @@ class TicketLifecycleOrchestrator:
                     self.workspace.push_branch(wt_path, ticket.branch)
             except HostCommandError as exc:
                 qual_rec.error = str(exc)
+                reason = REASON_ABORTED_BY_USER if self._is_aborted() else REASON_HOST_COMMAND_FAILED
                 return self._escalate(
                     ticket=ticket,
                     record=record,
-                    reason=REASON_HOST_COMMAND_FAILED,
+                    reason=reason,
                     base_ref=base_ref,
                     worktree_path=wt_path,
                     error_detail=str(exc),
@@ -824,10 +866,11 @@ class TicketLifecycleOrchestrator:
                         summary=q_out["summary"],
                     )
                 except HostCommandError as exc:
+                    reason = REASON_ABORTED_BY_USER if self._is_aborted() else REASON_HOST_COMMAND_FAILED
                     return self._escalate(
                         ticket=ticket,
                         record=record,
-                        reason=REASON_HOST_COMMAND_FAILED,
+                        reason=reason,
                         base_ref=base_ref,
                         worktree_path=wt_path,
                         error_detail=str(exc),

@@ -66,6 +66,9 @@ class WorkspaceManager:
         self.watcher_log_path = self.aegis_dir / "watcher.log"
         self._state_thread_lock = threading.RLock()
         self._git_thread_lock = threading.RLock()
+        self._lockfile_thread_lock = threading.RLock()
+        self._state_lock_depth = 0
+        self._git_lock_depth = 0
 
     def ensure_aegis_dirs(self) -> None:
         for directory in (self.aegis_dir, self.locks_dir, self.runs_dir, self.worktrees_dir):
@@ -79,12 +82,21 @@ class WorkspaceManager:
     def state_lock(self) -> Iterator[None]:
         self.ensure_aegis_dirs()
         with self._state_thread_lock:
-            fh = open(self.state_lock_path, "a+", encoding="utf-8")
-            try:
-                fcntl.flock(fh.fileno(), fcntl.LOCK_EX)
+            if self._state_lock_depth > 0:
+                self._state_lock_depth += 1
                 try:
                     yield
                 finally:
+                    self._state_lock_depth -= 1
+                return
+            fh = open(self.state_lock_path, "a+", encoding="utf-8")
+            try:
+                fcntl.flock(fh.fileno(), fcntl.LOCK_EX)
+                self._state_lock_depth += 1
+                try:
+                    yield
+                finally:
+                    self._state_lock_depth -= 1
                     fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
             finally:
                 fh.close()
@@ -93,12 +105,21 @@ class WorkspaceManager:
     def git_lock(self) -> Iterator[None]:
         self.ensure_aegis_dirs()
         with self._git_thread_lock:
-            fh = open(self.git_lock_path, "a+", encoding="utf-8")
-            try:
-                fcntl.flock(fh.fileno(), fcntl.LOCK_EX)
+            if self._git_lock_depth > 0:
+                self._git_lock_depth += 1
                 try:
                     yield
                 finally:
+                    self._git_lock_depth -= 1
+                return
+            fh = open(self.git_lock_path, "a+", encoding="utf-8")
+            try:
+                fcntl.flock(fh.fileno(), fcntl.LOCK_EX)
+                self._git_lock_depth += 1
+                try:
+                    yield
+                finally:
+                    self._git_lock_depth -= 1
                     fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
             finally:
                 fh.close()
@@ -146,6 +167,15 @@ class WorkspaceManager:
         with self.state_lock():
             return self._read_state_unlocked()
 
+    def read_state_readonly(self) -> dict[str, Any]:
+        """Read `.aegis/state.json` without creating `.aegis/` directories if absent."""
+        if not self.state_path.is_file():
+            return self._default_state()
+        if self.aegis_dir.is_dir():
+            with self.state_lock():
+                return self._read_state_unlocked()
+        return self._read_state_unlocked()
+
     def update_state(self, mutator: Callable[[dict[str, Any]], T]) -> T:
         with self.state_lock():
             state = self._read_state_unlocked()
@@ -186,13 +216,25 @@ class WorkspaceManager:
             return False
         try:
             os.kill(pid, 0)
-            return True
         except PermissionError:
             return True
         except ProcessLookupError:
             return False
         except OSError:
             return False
+
+        # On Linux containers without an init reaper, exited detached processes may remain
+        # in zombie ('Z') or dead ('X') state where os.kill(pid, 0) still returns None.
+        try:
+            stat_text = Path(f"/proc/{pid}/stat").read_text(encoding="utf-8", errors="ignore")
+            rparen = stat_text.rfind(")")
+            if rparen != -1:
+                rest = stat_text[rparen + 1 :].lstrip()
+                if rest and rest[0] in ("Z", "X"):
+                    return False
+        except OSError:
+            pass
+        return True
 
     def lock_path(self, slug: str) -> Path:
         return self.locks_dir / f"{slug}.lock"
@@ -239,18 +281,20 @@ class WorkspaceManager:
         return results
 
     def update_ticket_lock(self, slug: str, **updates: Any) -> Optional[LockInfo]:
-        path = self.lock_path(slug)
-        current = self.read_lock_file(path)
-        if current is None:
-            return None
-        payload = current.to_dict()
-        payload.update(updates)
-        updated = LockInfo.from_dict(payload)
-        self.atomic_write_json(path, updated.to_dict())
-        return updated
+        with self._lockfile_thread_lock:
+            path = self.lock_path(slug)
+            current = self.read_lock_file(path)
+            if current is None:
+                return None
+            payload = current.to_dict()
+            payload.update(updates)
+            updated = LockInfo.from_dict(payload)
+            self.atomic_write_json(path, updated.to_dict())
+            return updated
 
     def release_ticket_lock(self, slug: str) -> None:
-        self.lock_path(slug).unlink(missing_ok=True)
+        with self._lockfile_thread_lock:
+            self.lock_path(slug).unlink(missing_ok=True)
 
     def has_live_lock(self, slug: str) -> bool:
         path = self.lock_path(slug)
@@ -261,20 +305,31 @@ class WorkspaceManager:
             return True
         return self.is_pid_alive(info.pid)
 
-    def read_watcher_pid(self) -> Optional[WatcherPidInfo]:
+    def read_watcher_pid_raw(self) -> Optional[dict[str, Any]]:
         if not self.watcher_pid_path.is_file():
             return None
         try:
             data = json.loads(self.watcher_pid_path.read_text(encoding="utf-8"))
-            if isinstance(data, dict):
-                return WatcherPidInfo.from_dict(data)
-        except (OSError, json.JSONDecodeError, KeyError, TypeError, ValueError):
+            return data if isinstance(data, dict) else None
+        except (OSError, json.JSONDecodeError):
             return None
-        return None
 
-    def write_watcher_pid(self, info: WatcherPidInfo) -> None:
+    def read_watcher_pid(self) -> Optional[WatcherPidInfo]:
+        data = self.read_watcher_pid_raw()
+        if data is None:
+            return None
+        try:
+            return WatcherPidInfo.from_dict(data)
+        except (KeyError, TypeError, ValueError):
+            return None
+
+    def write_watcher_pid(self, info: WatcherPidInfo, *, status: Optional[str] = None) -> None:
         self.ensure_aegis_dirs()
-        self.atomic_write_json(self.watcher_pid_path, info.to_dict())
+        payload = info.to_dict()
+        payload["status"] = status or (
+            "draining" if (info.drain_requested or info.force_abort_requested) else "running"
+        )
+        self.atomic_write_json(self.watcher_pid_path, payload)
 
     def remove_watcher_pid(self) -> None:
         self.watcher_pid_path.unlink(missing_ok=True)

@@ -8,6 +8,16 @@ import sys
 from typing import Optional, Sequence, TextIO
 
 from .config import ConfigError, load_config, run_preflight
+from .lifecycle import (
+    collect_status,
+    make_heartbeat_factory,
+    recover_stale_locks,
+    render_status,
+    run_ready_waves,
+    run_watch,
+    start_detached_watcher,
+    stop_watcher,
+)
 from .models import EXIT_ERROR, EXIT_ESCALATED, EXIT_OK
 from .orchestrator import ReflectCallback, TicketLifecycleOrchestrator
 from .providers import create_provider
@@ -54,20 +64,44 @@ def run_cli(
         return int(exc.code) if isinstance(exc.code, int) else EXIT_ERROR
 
     root = (repo_root or Path.cwd()).resolve()
+    workspace = WorkspaceManager(root)
+
+    if args.command == "status":
+        snapshot = collect_status(workspace)
+        print(render_status(snapshot), file=out, flush=True)
+        return EXIT_OK
+
+    if args.command == "stop":
+        return stop_watcher(workspace, force=bool(args.force), stdout=out, stderr=err)
+
     runner: CommandRunner = command_runner or SubprocessCommandRunner()
 
     try:
         config = load_config(root)
-        workspace = WorkspaceManager(root)
         provider = create_provider(config=config, workspace=workspace, command_runner=runner)
         run_preflight(root, config, provider)
     except (ConfigError, HostCommandError) as exc:
         print(f"Error: {exc}", file=err)
         return EXIT_ERROR
 
+    if args.command == "watch":
+        if args.detach:
+            return start_detached_watcher(workspace=workspace, stdout=out, stderr=err)
+        return run_watch(
+            config=config,
+            provider=provider,
+            workspace=workspace,
+            command_runner=runner,
+            reflect_runner=reflect_runner,
+            stdout=out,
+            stderr=err,
+        )
+
     if args.command != "run":
-        print(f"Error: subcommand '{args.command}' is not yet wired (implemented in Ticket #8).", file=err)
+        print(f"Error: subcommand '{args.command}' is not yet wired.", file=err)
         return EXIT_ERROR
+
+    recover_stale_locks(workspace=workspace, provider=provider, stdout=out, stderr=err)
 
     try:
         base_ref = workspace.resolve_base_ref(config.base_branch, fetch=True)
@@ -76,12 +110,14 @@ def run_cli(
         return EXIT_ERROR
 
     stage_runner = StageRunner(runner)
+    heartbeat_factory = make_heartbeat_factory(workspace, config.heartbeat_interval_seconds)
     orchestrator = TicketLifecycleOrchestrator(
         config=config,
         provider=provider,
         workspace=workspace,
         stage_runner=stage_runner,
         reflect_runner=reflect_runner,
+        heartbeat_factory=heartbeat_factory,
     )
 
     if args.ticket is not None:
@@ -112,34 +148,14 @@ def run_cli(
         )
         return EXIT_ESCALATED
 
-    # One-shot sequential drain (upgraded to parallel wave runner + crash recovery in Ticket #8)
-    any_escalated = False
-    while True:
-        ready = provider.list_ready_tickets(base_ref)
-        if not ready:
-            break
-        progressed = False
-        for ticket in ready:
-            try:
-                record = orchestrator.run_ticket(ticket, base_ref)
-            except LockAlreadyHeldError:
-                continue
-            progressed = True
-            if record.final_status == "escalated":
-                any_escalated = True
-                print(
-                    f"Ticket {ticket.ticket_id} escalated ({record.escalation_reason}).",
-                    file=out,
-                )
-            else:
-                print(
-                    f"Ticket {ticket.ticket_id} approved -> branch {ticket.branch}",
-                    file=out,
-                )
-        if not progressed:
-            break
-
-    return EXIT_ESCALATED if any_escalated else EXIT_OK
+    return run_ready_waves(
+        config=config,
+        provider=provider,
+        orchestrator=orchestrator,
+        base_ref=base_ref,
+        stdout=out,
+        stderr=err,
+    )
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
