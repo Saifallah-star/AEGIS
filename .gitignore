@@ -36,3 +36,7 @@ tmp/
 !.vscode/extensions.json
 .DS_Store
 Thumbs.db
+
+# AEGIS Automation Harness (track config, ignore runtime state)
+.aegis/*
+!.aegis/harness.json

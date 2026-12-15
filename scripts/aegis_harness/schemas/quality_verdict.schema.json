@@ -1,0 +1,11 @@
+{
+  "type": "object",
+  "required": ["verdict", "review_path", "blocking_count", "summary"],
+  "additionalProperties": false,
+  "properties": {
+    "verdict": { "type": "string", "enum": ["APPROVE", "REQUEST_CHANGES"] },
+    "review_path": { "type": "string", "minLength": 1 },
+    "blocking_count": { "type": "integer", "minimum": 0 },
+    "summary": { "type": "string", "minLength": 1 }
+  }
+}

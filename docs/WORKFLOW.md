@@ -24,7 +24,7 @@
                                  ▼
 ┌─────────────────────────────────────────────────────────────────┐
 │               Primary Agent (Antigravity / agy)                 │
-│   • Progressive Disclosure Index (26 Skills, ~1,200 tokens)     │
+│   • Progressive Disclosure Index (27 Skills, ~1,250 tokens)     │
 │   • Steering Rules (AGENTS.md)                                  │
 │   • Native Orchestration (invoke_subagent, run_workflow)        │
 └───────────────┬────────────────────────────────┬────────────────┘
@@ -32,7 +32,7 @@
                 ▼                                ▼
 ┌───────────────────────────────┐ ┌───────────────────────────────┐
 │        .agents/skills/        │ │       .agents/agents/         │
-│  • 26 Modular Skills          │ │  • triage-agent (intake)      │
+│  • 27 Modular Skills          │ │  • triage-agent (intake)      │
 │  • Templates & Scripts        │ │  • architect (design & DAG)   │
 │  • Co-located References      │ │  • researcher (read-only)     │
 │                               │ │  • implementer (TDD & PR)     │
@@ -128,7 +128,13 @@ Do not run the full 10-step pipeline for trivial changes. Pick the lightest lane
       <img src="identity/AEGIS_welcome.png" alt="AEGIS Mascot Welcome" width="110">
     </td>
     <td valign="middle">
-      Run <code>/aegis-setup</code> once in any target repository to scaffold <code>docs/agents/issue-tracker.md</code>, <code>docs/agents/triage-labels.md</code>, and <code>docs/agents/domain.md</code> and register them in <code>AGENTS.md</code>.
+      Run <code>/aegis-setup</code> once in any target repository to scaffold <code>docs/agents/issue-tracker.md</code>, <code>docs/agents/triage-labels.md</code>, <code>docs/agents/domain.md</code>, and optional Automation Harness config (<code>.aegis/harness.json</code>), then register them in <code>AGENTS.md</code>.
     </td>
   </tr>
 </table>
+
+---
+
+## 5. Optional Automation Harness (`/harness`)
+
+For unattended backlog execution across **Ready Tickets** without locking out manual skills, enable the optional **AEGIS Automation Harness** (`aegis-harness`) during `/aegis-setup` and control it from bash or in-chat via `/harness` (`watch`, `run [--ticket <id>]`, `status`, `stop [--force]`). See [docs/HARNESS.md](./HARNESS.md) for the Split-Privilege `Execute → Quality → Reflect` architecture, Escalation triggers, and low-level walkthrough.

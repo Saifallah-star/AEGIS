@@ -1,0 +1,12 @@
+{
+  "type": "object",
+  "required": ["status", "commit_message", "tests_command", "tests_passed", "summary"],
+  "additionalProperties": false,
+  "properties": {
+    "status": { "type": "string", "enum": ["completed", "blocked"] },
+    "commit_message": { "type": ["string", "null"] },
+    "tests_command": { "type": ["string", "null"] },
+    "tests_passed": { "type": "boolean" },
+    "summary": { "type": "string", "minLength": 1 }
+  }
+}

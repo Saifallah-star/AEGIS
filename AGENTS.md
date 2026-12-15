@@ -14,6 +14,7 @@ Choose the lightest lane that matches task scope (use `/aegis-router` when unsur
 - **Fast Lane (small bug / 1–2 files / <1 session)**: `/diagnosing-bugs` or `/tdd` → `/code-review` (with `security-audit`) → `/pr`.
 - **Standard Lane (scoped feature / 1–3 tickets)**: `/grill-with-docs` → `/to-spec` → `/spec-review` → `/implement` → `/code-review` → `/pr`.
 - **Full AEGIS Lane (multi-ticket / cross-module / epic)**: `/wayfinder` (optional) → `/grill-with-docs` → `/to-spec` → `/spec-review` → `/to-tickets` → `/implement-spec` → `/code-review` → `/pr` → `/drift-audit` + `/retro`.
+- **Optional Automation Harness**: For unattended Ready Ticket runs, use `/harness` (or `aegis-harness`; see `docs/HARNESS.md`). There is no stateful repo mode; manual skills remain available whenever the Harness is stopped.
 
 ## Delegation
 - Use `triage-agent` for evaluating issues/PRs, reproduction, and writing agent briefs (`skills/triage`, `skills/wizard`). Triage MUST NOT edit production source files; it stops after applying the state and brief.
@@ -32,3 +33,17 @@ Choose the lightest lane that matches task scope (use `/aegis-router` when unsur
 - Do not paste full files or large logs into the main conversation.
 - Use `/handoff` when switching sessions, directories, or colleagues mid-phase, and `/compact` at phase boundaries before context degrades.
 - Verify delegated changes before integrating them.
+
+## Agent skills
+
+### Issue tracker
+
+Issues and Specs are tracked in GitHub Issues (`Saifallah-star/AEGIS`) via the `gh` CLI. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Default five-role vocabulary (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`). See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context layout (`GLOSSARY.md` and `docs/adr/` at the repo root). See `docs/agents/domain.md`.

@@ -1,0 +1,23 @@
+{
+  "provider": "github",
+  "base_branch": "main",
+  "maintainers": ["<github-username>"],
+  "local_tickets_dir": ".scratch",
+  "labels": {
+    "ready": "ready-for-agent",
+    "in_progress": "in-progress",
+    "human": "ready-for-human",
+    "escalated": "escalated",
+    "resume": "resume"
+  },
+  "max_parallel_worktrees": 2,
+  "retry_budget": 2,
+  "poll_interval_seconds": 30,
+  "heartbeat_interval_seconds": 15,
+  "allow_network_in_execute": false,
+  "timeouts": {
+    "execute": "20m",
+    "quality": "10m",
+    "reflect": "5m"
+  }
+}
