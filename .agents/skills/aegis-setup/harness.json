@@ -6,7 +6,9 @@
   "labels": {
     "ready": "ready-for-agent",
     "in_progress": "in-progress",
-    "human": "ready-for-human"
+    "human": "ready-for-human",
+    "escalated": "escalated",
+    "resume": "resume"
   },
   "max_parallel_worktrees": 2,
   "retry_budget": 2,

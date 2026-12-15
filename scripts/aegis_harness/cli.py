@@ -18,8 +18,20 @@ from .lifecycle import (
     start_detached_watcher,
     stop_watcher,
 )
-from .models import EXIT_ERROR, EXIT_ESCALATED, EXIT_OK
-from .orchestrator import ReflectCallback, TicketLifecycleOrchestrator
+from .models import (
+    EXIT_ERROR,
+    EXIT_ESCALATED,
+    EXIT_OK,
+    REASON_ABORTED_BY_USER,
+    ReadyTicket,
+    WorktreeInspection,
+)
+from .orchestrator import (
+    ConflictDecision,
+    ConflictResolver,
+    ReflectCallback,
+    TicketLifecycleOrchestrator,
+)
 from .providers import create_provider
 from .reflect import ReflectRunner
 from .runner import CommandRunner, SubprocessCommandRunner
@@ -36,6 +48,11 @@ def build_parser() -> argparse.ArgumentParser:
 
     run_p = sub.add_parser("run", help="Execute Ready Tickets (one-shot pass or single --ticket).")
     run_p.add_argument("--ticket", dest="ticket", default=None, help="Run a single specific Ticket ID.")
+    run_p.add_argument(
+        "--clean-worktree",
+        action="store_true",
+        help="Automatically clean any existing conflicting or dirty escalated worktree/branch before running.",
+    )
 
     watch_p = sub.add_parser("watch", help="Run continuous polling watcher.")
     watch_p.add_argument("--detach", action="store_true", help="Detach watcher into background.")
@@ -47,15 +64,82 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _make_cli_conflict_resolver(
+    *,
+    clean_worktree: bool,
+    stdin: TextIO,
+    stdout: TextIO,
+    stderr: TextIO,
+) -> ConflictResolver:
+    def _resolve(ticket: ReadyTicket, inspection: WorktreeInspection) -> ConflictDecision:
+        if clean_worktree:
+            print(
+                f"Cleaning existing worktree/branch for Ticket {ticket.ticket_id} "
+                f"(--clean-worktree): {inspection.summary}",
+                file=stdout,
+                flush=True,
+            )
+            return "clean"
+
+        if ticket.reentry_mode == "escalated":
+            header = (
+                f"Ticket {ticket.ticket_id} (escalated) has an existing worktree/branch with changes:"
+            )
+        else:
+            header = (
+                f"Warning: unexpected worktree conflict for Ticket {ticket.ticket_id} "
+                "(missing 'escalated'/'resume' label; possible data or implementation loss):"
+            )
+
+        is_tty = False
+        try:
+            is_tty = bool(stdin.isatty()) and bool(stdout.isatty())
+        except Exception:
+            is_tty = False
+
+        if not is_tty:
+            print(
+                f"{header}\n"
+                f"  {inspection.summary}\n"
+                f"  Inspect manually, or re-run with: aegis-harness run --ticket {ticket.ticket_id} --clean-worktree",
+                file=stderr,
+                flush=True,
+            )
+            return "abort"
+
+        print(
+            f"{header}\n"
+            f"  {inspection.summary}\n"
+            "Choose action:\n"
+            "  [m] Manual investigate (leave existing worktree/branch untouched)\n"
+            "  [c] Automatically clean existing worktree/branch and start working",
+            file=stdout,
+            flush=True,
+        )
+        print("Choice [m/c]: ", end="", file=stdout, flush=True)
+        try:
+            answer = stdin.readline().strip().lower()
+        except OSError:
+            return "abort"
+        if answer in ("c", "clean"):
+            return "clean"
+        return "abort"
+
+    return _resolve
+
+
 def run_cli(
     argv: Optional[Sequence[str]] = None,
     *,
     repo_root: Optional[Path] = None,
     command_runner: Optional[CommandRunner] = None,
     reflect_runner: Optional[ReflectCallback] = None,
+    conflict_resolver: Optional[ConflictResolver] = None,
+    stdin: Optional[TextIO] = None,
     stdout: Optional[TextIO] = None,
     stderr: Optional[TextIO] = None,
 ) -> int:
+    inp = stdin or sys.stdin
     out = stdout or sys.stdout
     err = stderr or sys.stderr
     parser = build_parser()
@@ -121,6 +205,16 @@ def run_cli(
             stage_runner=stage_runner,
         )
     )
+    resolved_conflict_resolver = (
+        conflict_resolver
+        if conflict_resolver is not None
+        else _make_cli_conflict_resolver(
+            clean_worktree=bool(getattr(args, "clean_worktree", False)),
+            stdin=inp,
+            stdout=out,
+            stderr=err,
+        )
+    )
     heartbeat_factory = make_heartbeat_factory(workspace, config.heartbeat_interval_seconds)
     orchestrator = TicketLifecycleOrchestrator(
         config=config,
@@ -129,6 +223,7 @@ def run_cli(
         stage_runner=stage_runner,
         reflect_runner=resolved_reflect_runner,
         heartbeat_factory=heartbeat_factory,
+        conflict_resolver=resolved_conflict_resolver,
     )
 
     if args.ticket is not None:
@@ -152,6 +247,13 @@ def run_cli(
                 file=out,
             )
             return EXIT_OK
+        if record.escalation_reason == REASON_ABORTED_BY_USER:
+            print(
+                f"Ticket {ticket.ticket_id} paused ({record.escalation_reason}; resumable). "
+                f"Run Record: .aegis/runs/{ticket.slug}.json",
+                file=out,
+            )
+            return EXIT_ESCALATED
         print(
             f"Ticket {ticket.ticket_id} escalated ({record.escalation_reason}). "
             f"Run Record: .aegis/runs/{ticket.slug}.json",

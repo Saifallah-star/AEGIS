@@ -16,7 +16,7 @@ import re
 from typing import Any, Optional
 
 from ..config import ConfigError, HarnessConfig
-from ..models import ReadyTicket, utc_now_iso
+from ..models import REASON_ABORTED_BY_USER, ReadyTicket, utc_now_iso
 from ..workspace import WorkspaceManager
 from . import BacklogProvider
 
@@ -453,10 +453,25 @@ class LocalMarkdownProvider(BacklogProvider):
             if parsed.md_status in _DONE_STATUSES:
                 continue
 
-            # 2. Must not be in_progress, ready_for_human_merge, completed, or escalated in state.json
+            # 2. Must not be in_progress, ready_for_human_merge, or completed in state.json.
+            #    Escalated / force-stopped tickets are skipped in unattended waves (ticket_id is None),
+            #    but allowed to re-enter when explicitly targeted via `--ticket <id>`.
             st_entry = tickets_state.get(parsed.ticket_id)
-            if isinstance(st_entry, dict) and st_entry.get("status") in _ACTIVE_OR_DONE_STATE_STATUSES:
-                continue
+            reentry_mode = "fresh"
+            if isinstance(st_entry, dict):
+                st_status = st_entry.get("status")
+                if st_status == "escalated" and normalized_filter is not None:
+                    if st_entry.get("escalation_reason") == REASON_ABORTED_BY_USER:
+                        reentry_mode = "resume"
+                    else:
+                        reentry_mode = "escalated"
+                elif st_status in _ACTIVE_OR_DONE_STATE_STATUSES:
+                    continue
+            if reentry_mode == "fresh":
+                if self.config.labels.resume in parsed.labels:
+                    reentry_mode = "resume"
+                elif self.config.labels.escalated in parsed.labels:
+                    reentry_mode = "escalated"
 
             # 3. No live-PID lockfile at .aegis/locks/<slug>.lock
             if self.workspace.has_live_lock(parsed.slug):
@@ -483,6 +498,7 @@ class LocalMarkdownProvider(BacklogProvider):
                     provider=self.name,
                     source_path=parsed.rel_path,
                     spec_is_untracked=spec_is_untracked,
+                    reentry_mode=reentry_mode,
                 )
             )
 

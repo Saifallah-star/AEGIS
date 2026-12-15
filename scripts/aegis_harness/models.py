@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any, Optional
 
 # CLI Exit Codes (Spec #5 Section 1)
@@ -70,7 +71,27 @@ class ReadyTicket:
     provider: str
     source_path: Optional[str] = None
     spec_is_untracked: bool = False
+    spec_content: Optional[str] = None
+    reentry_mode: str = "fresh"  # "fresh" | "escalated" | "resume"
     metadata: dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class WorktreeInspection:
+    worktree_exists: bool
+    branch_exists: bool
+    worktree_path: Optional[Path]
+    uncommitted_entries: list[tuple[str, str]]
+    commits_ahead: int
+    summary: str
+
+    @property
+    def exists(self) -> bool:
+        return self.worktree_exists or self.branch_exists
+
+    @property
+    def has_changes(self) -> bool:
+        return bool(self.uncommitted_entries) or self.commits_ahead > 0
 
 
 @dataclass

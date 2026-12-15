@@ -22,6 +22,7 @@ from .models import (
     EXIT_ESCALATED,
     EXIT_OK,
     LockInfo,
+    REASON_ABORTED_BY_USER,
     REASON_STALE_LOCK_CRASH,
     ReadyTicket,
     ReflectRecord,
@@ -379,6 +380,7 @@ class StatusSnapshot:
     watcher_log_path: Optional[str] = None
     active_locks: list[LockInfo] = field(default_factory=list)
     stale_lock_count: int = 0
+    resumable_tickets: list[EscalatedTicketView] = field(default_factory=list)
     escalated_tickets: list[EscalatedTicketView] = field(default_factory=list)
 
 
@@ -413,21 +415,24 @@ def collect_status(workspace: WorkspaceManager) -> StatusSnapshot:
             stale_lock_count += 1
 
     state = workspace.read_state_readonly()
+    resumable: list[EscalatedTicketView] = []
     escalated: list[EscalatedTicketView] = []
     tickets_map = state.get("tickets")
     if isinstance(tickets_map, dict):
         for tid in sorted(tickets_map.keys()):
             entry = tickets_map[tid]
             if isinstance(entry, dict) and entry.get("status") == "escalated":
-                escalated.append(
-                    EscalatedTicketView(
-                        ticket_id=str(tid),
-                        slug=str(entry.get("slug") or ""),
-                        reason=entry.get("escalation_reason"),
-                        worktree_path=entry.get("worktree_path"),
-                        updated_at=entry.get("updated_at"),
-                    )
+                view = EscalatedTicketView(
+                    ticket_id=str(tid),
+                    slug=str(entry.get("slug") or ""),
+                    reason=entry.get("escalation_reason"),
+                    worktree_path=entry.get("worktree_path"),
+                    updated_at=entry.get("updated_at"),
                 )
+                if view.reason == REASON_ABORTED_BY_USER:
+                    resumable.append(view)
+                else:
+                    escalated.append(view)
 
     return StatusSnapshot(
         watcher_state=watcher_state,
@@ -436,6 +441,7 @@ def collect_status(workspace: WorkspaceManager) -> StatusSnapshot:
         watcher_log_path=watcher_log_path,
         active_locks=active_locks,
         stale_lock_count=stale_lock_count,
+        resumable_tickets=resumable,
         escalated_tickets=escalated,
     )
 
@@ -470,6 +476,16 @@ def render_status(snapshot: StatusSnapshot) -> str:
             f"Stale dead-PID locks pending recovery: {snapshot.stale_lock_count} "
             "(will recover automatically on next `watch` or `run`)"
         )
+
+    if snapshot.resumable_tickets:
+        lines.append(f"Resumable tickets ({len(snapshot.resumable_tickets)}):")
+        for res_t in snapshot.resumable_tickets:
+            parts = [f"reason={res_t.reason or 'aborted_by_user'}"]
+            if res_t.worktree_path:
+                parts.append(f"worktree={res_t.worktree_path}")
+            if res_t.slug:
+                parts.append(f"run=.aegis/runs/{res_t.slug}.json")
+            lines.append(f"  - {res_t.ticket_id} [{' '.join(parts)}]")
 
     lines.append(f"Escalated tickets ({len(snapshot.escalated_tickets)}):")
     if not snapshot.escalated_tickets:

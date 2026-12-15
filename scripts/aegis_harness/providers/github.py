@@ -22,7 +22,7 @@ from typing import Any, Optional
 from urllib.parse import quote
 
 from ..config import ConfigError, HarnessConfig
-from ..models import CommandResult, ReadyTicket
+from ..models import CommandResult, REASON_ABORTED_BY_USER, REASON_WORKTREE_CONFLICT, ReadyTicket
 from ..runner import CommandRunner
 from ..workspace import HostCommandError, WorkspaceManager
 from . import BacklogProvider
@@ -39,6 +39,18 @@ _SPEC_LINE_RE = re.compile(
 )
 _SPEC_INLINE_RE = re.compile(
     r"(?:^|[\s(`])(?:\*\*|__)?spec(?:\*\*|__)?\s*:\s*(?:\*\*|__)?\s*([^\s)`\"']+)",
+    re.IGNORECASE,
+)
+_PART_OF_LINE_RE = re.compile(
+    r"^\s*(?:[-*]\s+)?(?:\*\*|__)?part\s+of(?:\*\*|__)?\s*:?\s*(?:\*\*|__)?\s*(.+?)\s*$",
+    re.IGNORECASE | re.MULTILINE,
+)
+_PARENT_SECTION_RE = re.compile(
+    r"^##\s+Parent\s*$\s*^([^\n#]*?#\d+[^\n]*|https?://[^\s]+/issues/\d+[^\n]*)",
+    re.IGNORECASE | re.MULTILINE,
+)
+_GITHUB_ISSUE_URL_RE = re.compile(
+    r"^https?://[^/\s]+/([^/\s]+)/([^/\s]+)/issues/([1-9][0-9]*)(?:/|#.*|\?.*)?$",
     re.IGNORECASE,
 )
 _MD_LINK_RE = re.compile(r"\[[^\]]*\]\(([^)]+)\)")
@@ -114,6 +126,35 @@ def _extract_spec_path(body: str) -> Optional[str]:
         cleaned = _clean_spec_value(inline_match.group(1))
         if cleaned:
             return cleaned
+    part_of_match = _PART_OF_LINE_RE.search(body)
+    if part_of_match:
+        cleaned = _clean_spec_value(part_of_match.group(1))
+        if cleaned:
+            return cleaned
+    parent_match = _PARENT_SECTION_RE.search(body)
+    if parent_match:
+        raw_parent = parent_match.group(1).strip()
+        issue_ref = _ISSUE_REF_RE.search(raw_parent)
+        if issue_ref:
+            return f"#{issue_ref.group(1)}"
+        cleaned = _clean_spec_value(raw_parent)
+        if cleaned:
+            return cleaned
+    return None
+
+
+def _parse_github_spec_issue_ref(raw_spec: str, repo_slug: str) -> Optional[int]:
+    """Return issue number if `raw_spec` is `#N` or a same-repo GitHub issue URL, else None."""
+    cleaned = raw_spec.strip().rstrip(".,;:")
+    m_hash = re.fullmatch(r"#([1-9][0-9]*)", cleaned)
+    if m_hash:
+        return int(m_hash.group(1))
+    m_url = _GITHUB_ISSUE_URL_RE.match(cleaned)
+    if m_url:
+        owner, repo, num_str = m_url.group(1), m_url.group(2), m_url.group(3)
+        if repo_slug != "{owner}/{repo}" and f"{owner}/{repo}".lower() != repo_slug.lower():
+            return None
+        return int(num_str)
     return None
 
 
@@ -265,6 +306,106 @@ class GitHubProvider(BacklogProvider):
             )
             return None
         return norm_rel
+
+    def _fetch_and_validate_spec_issue(
+        self,
+        repo_slug: str,
+        ticket_issue_number: int,
+        spec_issue_number: int,
+        spec_issue_cache: dict[int, Optional[tuple[str, str]]],
+    ) -> Optional[tuple[str, str]]:
+        """Fetch a GitHub Spec Issue (title + body only, never comments) authored by a maintainer."""
+        if spec_issue_number in spec_issue_cache:
+            return spec_issue_cache[spec_issue_number]
+
+        allowed = {m.strip().lower() for m in self.config.maintainers if m.strip()}
+        if not allowed:
+            spec_issue_cache[spec_issue_number] = None
+            return None
+
+        res = self._run_gh(["api", f"repos/{repo_slug}/issues/{spec_issue_number}"], check=False)
+        if res.timed_out or res.returncode != 0:
+            LOGGER.warning(
+                "GitHub issue #%s linked Spec issue #%s could not be fetched; failing closed.",
+                ticket_issue_number,
+                spec_issue_number,
+            )
+            spec_issue_cache[spec_issue_number] = None
+            return None
+
+        try:
+            data = json.loads(res.stdout)
+        except json.JSONDecodeError as exc:
+            LOGGER.warning(
+                "GitHub issue #%s linked Spec issue #%s returned malformed JSON (%s); failing closed.",
+                ticket_issue_number,
+                spec_issue_number,
+                exc,
+            )
+            spec_issue_cache[spec_issue_number] = None
+            return None
+
+        if not isinstance(data, dict) or "pull_request" in data:
+            LOGGER.warning(
+                "GitHub issue #%s linked Spec #%s is not an issue; failing closed.",
+                ticket_issue_number,
+                spec_issue_number,
+            )
+            spec_issue_cache[spec_issue_number] = None
+            return None
+
+        author = data.get("user")
+        author_login = author.get("login") if isinstance(author, dict) else None
+        if not isinstance(author_login, str) or author_login.strip().lower() not in allowed:
+            LOGGER.warning(
+                "GitHub issue #%s linked Spec issue #%s author %r is not in maintainers allowlist; failing closed.",
+                ticket_issue_number,
+                spec_issue_number,
+                author_login,
+            )
+            spec_issue_cache[spec_issue_number] = None
+            return None
+
+        spec_body = str(data.get("body") or "").strip()
+        if not spec_body:
+            LOGGER.warning(
+                "GitHub issue #%s linked Spec issue #%s has an empty body; failing closed.",
+                ticket_issue_number,
+                spec_issue_number,
+            )
+            spec_issue_cache[spec_issue_number] = None
+            return None
+
+        spec_title = str(data.get("title") or f"Spec #{spec_issue_number}").strip()
+        staged_content = f"# {spec_title} (#{spec_issue_number})\n\n{spec_body}\n"
+        result = (f"#{spec_issue_number}", staged_content)
+        spec_issue_cache[spec_issue_number] = result
+        return result
+
+    def _resolve_spec(
+        self,
+        repo_slug: str,
+        issue_number: int,
+        raw_spec: Optional[str],
+        base_ref: str,
+        spec_issue_cache: dict[int, Optional[tuple[str, str]]],
+    ) -> Optional[tuple[str, Optional[str]]]:
+        """Resolve either a GitHub Spec Issue (`#N`) or a committed repo-relative file path."""
+        if not raw_spec:
+            LOGGER.warning("GitHub issue #%s is missing a linked 'Spec:' path or parent issue.", issue_number)
+            return None
+        spec_issue_num = _parse_github_spec_issue_ref(raw_spec, repo_slug)
+        if spec_issue_num is not None:
+            return self._fetch_and_validate_spec_issue(
+                repo_slug,
+                issue_number,
+                spec_issue_num,
+                spec_issue_cache,
+            )
+        norm_rel = self._validate_spec_at_base_ref(issue_number, raw_spec, base_ref)
+        if norm_rel is None:
+            return None
+        return norm_rel, None
 
     def _fetch_candidate_issues(
         self,
@@ -487,6 +628,7 @@ class GitHubProvider(BacklogProvider):
         valid_candidates.sort(key=lambda pair: pair[0])
 
         blocker_state_cache: dict[int, Optional[bool]] = {}
+        spec_issue_cache: dict[int, Optional[tuple[str, str]]] = {}
         ready: list[ReadyTicket] = []
         for number, issue in valid_candidates:
             if str(issue.get("state", "")).lower() != "open":
@@ -495,8 +637,20 @@ class GitHubProvider(BacklogProvider):
             labels = _extract_issue_labels(issue)
             if self.config.labels.ready not in labels:
                 continue
-            if self.config.labels.in_progress in labels or self.config.labels.human in labels:
+            if self.config.labels.in_progress in labels:
                 continue
+
+            has_resume = self.config.labels.resume in labels
+            has_escalated = self.config.labels.escalated in labels
+            if self.config.labels.human in labels and not (has_escalated or has_resume):
+                continue
+
+            if has_resume:
+                reentry_mode = "resume"
+            elif has_escalated:
+                reentry_mode = "escalated"
+            else:
+                reentry_mode = "fresh"
 
             slug = f"ticket-{number}"
             if self.workspace.has_live_lock(slug):
@@ -504,9 +658,16 @@ class GitHubProvider(BacklogProvider):
 
             body = str(issue.get("body") or "")
             raw_spec = _extract_spec_path(body)
-            spec_path = self._validate_spec_at_base_ref(number, raw_spec, base_ref)
-            if spec_path is None:
+            resolved_spec = self._resolve_spec(
+                repo_slug,
+                number,
+                raw_spec,
+                base_ref,
+                spec_issue_cache,
+            )
+            if resolved_spec is None:
                 continue
+            spec_path, spec_content = resolved_spec
 
             if not self._dependencies_satisfied(
                 repo_slug,
@@ -531,8 +692,10 @@ class GitHubProvider(BacklogProvider):
                     branch=f"aegis/{slug}",
                     provider=self.name,
                     source_path=None,
-                    spec_is_untracked=False,
-                    metadata={"issue_number": number},
+                    spec_is_untracked=spec_content is not None,
+                    spec_content=spec_content,
+                    reentry_mode=reentry_mode,
+                    metadata={"issue_number": number, "labels": sorted(labels)},
                 )
             )
 
@@ -552,16 +715,22 @@ class GitHubProvider(BacklogProvider):
         return lines[-1] if lines else fallback
 
     def claim_ticket(self, ticket: ReadyTicket) -> None:
-        self._run_gh(
-            [
-                "issue",
-                "edit",
-                ticket.ticket_id,
-                "--add-label",
-                self.config.labels.in_progress,
-            ],
-            check=True,
-        )
+        edit_args = [
+            "issue",
+            "edit",
+            ticket.ticket_id,
+            "--add-label",
+            self.config.labels.in_progress,
+        ]
+        existing_labels = set(ticket.metadata.get("labels") or [])
+        for stale_label in (
+            self.config.labels.escalated,
+            self.config.labels.resume,
+            self.config.labels.human,
+        ):
+            if stale_label in existing_labels:
+                edit_args.extend(["--remove-label", stale_label])
+        self._run_gh(edit_args, check=True)
         self.workspace.upsert_ticket_state(
             ticket.ticket_id,
             slug=ticket.slug,
@@ -718,8 +887,20 @@ class GitHubProvider(BacklogProvider):
 
         errors: list[str] = []
 
-        edit_res = self._run_gh(
-            [
+        if reason == REASON_ABORTED_BY_USER:
+            edit_args = [
+                "issue",
+                "edit",
+                ticket.ticket_id,
+                "--remove-label",
+                self.config.labels.in_progress,
+                "--remove-label",
+                self.config.labels.ready,
+                "--add-label",
+                self.config.labels.resume,
+            ]
+        else:
+            edit_args = [
                 "issue",
                 "edit",
                 ticket.ticket_id,
@@ -729,22 +910,51 @@ class GitHubProvider(BacklogProvider):
                 self.config.labels.ready,
                 "--add-label",
                 self.config.labels.human,
-            ],
-            check=False,
-        )
+                "--add-label",
+                self.config.labels.escalated,
+            ]
+
+        edit_res = self._run_gh(edit_args, check=False)
         if edit_res.timed_out or edit_res.returncode != 0:
             detail = edit_res.stderr.strip() or edit_res.stdout.strip() or f"exit {edit_res.returncode}"
             errors.append(f"gh issue edit failed: {detail}")
 
-        handoff_lines = [
-            f"AEGIS Automation Harness escalated issue #{ticket.ticket_id} for human handoff.",
-            "",
-            f"- Escalation reason: `{reason}`",
-            f"- Draft PR: {pr_ref if pr_ref else 'none'}",
-            f"- Latest review report: `{latest_review_path}`" if latest_review_path else "- Latest review report: none",
-            f"- Preserved worktree: `{wt_rel}`" if wt_rel else "- Preserved worktree: none",
-            f"- Run Record: `{run_record_rel}`",
-        ]
+        conflict_detail: Optional[str] = None
+        if reason == REASON_WORKTREE_CONFLICT and run_record_path.is_file():
+            try:
+                rec_data = json.loads(run_record_path.read_text(encoding="utf-8"))
+                host_errors = rec_data.get("host_errors") if isinstance(rec_data, dict) else None
+                if isinstance(host_errors, list) and host_errors:
+                    conflict_detail = str(host_errors[-1])
+            except (OSError, json.JSONDecodeError):
+                conflict_detail = None
+
+        if reason == REASON_ABORTED_BY_USER:
+            handoff_lines = [
+                f"AEGIS Automation Harness paused issue #{ticket.ticket_id} after force stop (`{reason}`).",
+                "",
+                f"- Label applied: `{self.config.labels.resume}` (unfinished work preserved)",
+                f"- Draft PR: {pr_ref if pr_ref else 'none'}",
+                f"- Preserved worktree: `{wt_rel}`" if wt_rel else "- Preserved worktree: none",
+                f"- Run Record: `{run_record_rel}`",
+                f"- To resume: add `{self.config.labels.ready}` or run `aegis-harness run --ticket {ticket.ticket_id}`.",
+            ]
+        else:
+            handoff_lines = [
+                f"AEGIS Automation Harness escalated issue #{ticket.ticket_id} for human handoff.",
+                "",
+                f"- Escalation reason: `{reason}`",
+                f"- Draft PR: {pr_ref if pr_ref else 'none'}",
+                f"- Latest review report: `{latest_review_path}`" if latest_review_path else "- Latest review report: none",
+                f"- Preserved worktree: `{wt_rel}`" if wt_rel else "- Preserved worktree: none",
+                f"- Run Record: `{run_record_rel}`",
+            ]
+            if conflict_detail:
+                handoff_lines.append(f"- Worktree inspection: {conflict_detail}")
+                handoff_lines.append(
+                    f"- To clean the existing worktree/branch and restart fresh: "
+                    f"`aegis-harness run --ticket {ticket.ticket_id} --clean-worktree`"
+                )
         comment_res = self._run_gh(
             [
                 "issue",

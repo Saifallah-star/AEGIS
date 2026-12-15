@@ -39,6 +39,8 @@ class LabelsConfig:
     ready: str = "ready-for-agent"
     in_progress: str = "in-progress"
     human: str = "ready-for-human"
+    escalated: str = "escalated"
+    resume: str = "resume"
 
 
 @dataclass(frozen=True)
@@ -146,6 +148,10 @@ def load_config(repo_root: Path) -> HarnessConfig:
             labels_raw.get("in_progress", "in-progress"), "labels.in_progress"
         ),
         human=_require_non_empty_str(labels_raw.get("human", "ready-for-human"), "labels.human"),
+        escalated=_require_non_empty_str(
+            labels_raw.get("escalated", "escalated"), "labels.escalated"
+        ),
+        resume=_require_non_empty_str(labels_raw.get("resume", "resume"), "labels.resume"),
     )
 
     max_parallel = data.get("max_parallel_worktrees", 2)

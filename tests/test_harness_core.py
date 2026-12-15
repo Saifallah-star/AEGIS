@@ -1503,6 +1503,100 @@ class TestImmediateEscalationTriggers(unittest.TestCase):
         self.assertFalse((self.temp_repo.repo_root / ".aegis" / "locks" / f"{slug}.lock").exists())
         self.assertTrue((self.temp_repo.repo_root / ".aegis" / "worktrees" / slug).is_dir())
 
+    def test_escalated_clean_empty_worktree_auto_cleans_on_explicit_rerun(self) -> None:
+        from aegis_harness.cli import run_cli
+        from aegis_harness.models import CommandResult
+        from aegis_harness.workspace import WorkspaceManager
+
+        self.temp_repo.add_local_ticket("esc", "22-clean-retry.md", title="Clean Retry")
+        ws = WorkspaceManager(self.temp_repo.repo_root)
+        # Simulate prior escalation that left a clean, zero-commit worktree/branch
+        ws.create_worktree("esc--22-clean-retry", "aegis/esc--22-clean-retry", "main")
+        ws.upsert_ticket_state(
+            "esc/22-clean-retry",
+            slug="esc--22-clean-retry",
+            status="escalated",
+            branch="aegis/esc--22-clean-retry",
+            escalation_reason="stage_timeout",
+            worktree_path=".aegis/worktrees/esc--22-clean-retry",
+        )
+
+        # Unattended wave `run` without `--ticket` MUST skip escalated local tickets (no loop!)
+        runner_noop = ScriptedCommandRunner(handlers=[])
+        rc_wave = run_cli(
+            ["run"],
+            repo_root=self.temp_repo.repo_root,
+            command_runner=runner_noop,
+            stdout=io.StringIO(),
+        )
+        self.assertEqual(rc_wave, 0)
+        self.assertEqual(len(runner_noop.calls), 0)
+
+        # Explicit `--ticket` auto-cleans the empty escalated worktree without prompting and succeeds
+        def _exec(argv, cwd, timeout):
+            (cwd / "retry_ok.py").write_text("OK = True\n", encoding="utf-8")
+            return CommandResult(
+                returncode=0,
+                stdout=make_agy_success_stdout(
+                    {
+                        "status": "completed",
+                        "commit_message": "feat: clean retry",
+                        "tests_command": "python3 -m unittest",
+                        "tests_passed": True,
+                        "summary": "Done.",
+                    },
+                    conversation_id="exec-22",
+                ),
+                stderr="",
+            )
+
+        def _qual(argv, cwd, timeout):
+            review_rel = "docs/reviews/2026-12-15_esc--22-clean-retry_attempt-1_review.md"
+            rf = cwd / review_rel
+            rf.parent.mkdir(parents=True, exist_ok=True)
+            rf.write_text("# Approved\n", encoding="utf-8")
+            return CommandResult(
+                returncode=0,
+                stdout=make_agy_success_stdout(
+                    {
+                        "verdict": "APPROVE",
+                        "review_path": review_rel,
+                        "blocking_count": 0,
+                        "summary": "Approved.",
+                    },
+                    conversation_id="qual-22",
+                ),
+                stderr="",
+            )
+
+        def _refl(argv, cwd, timeout):
+            return CommandResult(
+                returncode=0,
+                stdout=make_agy_success_stdout(
+                    {
+                        "changes_proposed": False,
+                        "commit_message": None,
+                        "files_changed": [],
+                        "summary": "no changes proposed",
+                    },
+                    conversation_id="refl-22",
+                ),
+                stderr="",
+            )
+
+        rc_retry = run_cli(
+            ["run", "--ticket", "esc/22-clean-retry"],
+            repo_root=self.temp_repo.repo_root,
+            command_runner=ScriptedCommandRunner(handlers=[_exec, _qual, _refl]),
+            stdin=io.StringIO(""),
+            stdout=io.StringIO(),
+        )
+        self.assertEqual(rc_retry, 0)
+        self.assertEqual(
+            self.temp_repo.read_state()["tickets"]["esc/22-clean-retry"]["status"],
+            "ready_for_human_merge",
+        )
+
 
 class TestSubprocessCommandRunner(unittest.TestCase):
     def test_timeout_and_terminate_all_active_process_groups(self) -> None:

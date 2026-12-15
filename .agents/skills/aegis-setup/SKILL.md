@@ -77,7 +77,7 @@ On **no**, skip the rest of Section D. On **yes**, collect only the essential re
 - **Backlog provider**: Harness v1 supports **GitHub Issues** (`"github"`) and **Local Markdown** (`"local_markdown"`).
   - If Section A chose GitHub or Local Markdown, pre-select that matching provider and confirm (for Local Markdown, confirm `local_tickets_dir`, default `.scratch`, and set `maintainers` to `[]`).
   - If Section A chose GitLab or Other, offer the two available Harness providers (**GitHub Issues** or **Local Markdown**).
-- **Reuse prior answers & git defaults**: Reuse Section B's triage label strings for `labels.ready` and `labels.human` (with `labels.in_progress` defaulting to `"in-progress"`), and set `base_branch` to the detected default git branch.
+- **Reuse prior answers & git defaults**: Reuse Section B's triage label strings for `labels.ready` and `labels.human` (with `labels.in_progress` defaulting to `"in-progress"`, `labels.escalated` defaulting to `"escalated"`, and `labels.resume` defaulting to `"resume"`), and set `base_branch` to the detected default git branch.
 - **Maintainer allowlist** (only when provider is `"github"`): Ask for the GitHub username(s) allowed to trigger autonomous runs via `ready-for-agent` (`maintainers`; must be non-empty, fail-closed).
 - **Concurrency, retries, timeouts & network opt-in**: Ask whether `Execute` tests require network access (`allow_network_in_execute`, recommended: **no** / `false`). Seed `max_parallel_worktrees` (`2`), `retry_budget` (`2`), `poll_interval_seconds` (`30`), `heartbeat_interval_seconds` (`15`), and `timeouts` (`execute: "20m"`, `quality: "10m"`, `reflect: "5m"`) from [harness.json](./harness.json), and let the user tweak any value in the Step 3 draft.
 
@@ -127,7 +127,7 @@ Include the `### Triage labels` sub-block, and write `docs/agents/triage-labels.
 
 Include the `### Automation Harness` sub-block, write `.aegis/harness.json`, and update `.gitignore` only when Section D ran.
 
-When Section B ran on GitHub or GitLab, create each configured label the tracker lacks (`gh label create` / `glab label create`). When Section D ran with provider `"github"`, also ensure `labels.in_progress` (default `in-progress`) exists on GitHub.
+When Section B ran on GitHub or GitLab, create each configured label the tracker lacks (`gh label create` / `glab label create`). When Section D ran with provider `"github"`, also ensure `labels.in_progress` (default `in-progress`), `labels.escalated` (default `escalated`), and `labels.resume` (default `resume`) exist on GitHub.
 
 When Section D ran:
 

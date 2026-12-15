@@ -110,7 +110,7 @@ This keeps `.aegis/harness.json` (zero secrets) trackable in git across maintain
 | `.aegis/state.lock` | Ignored | Exclusive POSIX `fcntl.flock` mutex serializing `.aegis/state.json` read-modify-writes, `.aegis/watcher.pid` updates, and startup stale-lock recovery |
 | `.aegis/git.lock` | Ignored | Exclusive POSIX `fcntl.flock` mutex serializing `git fetch` across concurrent worktree slots |
 | `.aegis/worktrees/<slug>/` | Ignored | Isolated git worktree per active Ticket (removed on clean completion; preserved on crash, `stop --force`, or **Escalation**); temporary `.aegis/worktrees/reflect-<slug>/` is used during `Reflect` and always cleaned up |
-| `.aegis/ticket-context/spec.md` | Ignored | Inside a Ticket worktree: host-staged copy of an untracked Spec file (e.g., gitignored `.scratch/<feature>/spec.md`) so sandboxed `Execute`/`Quality` can read it locally |
+| `.aegis/ticket-context/spec.md` | Ignored | Inside a Ticket worktree: host-staged copy of an untracked local Spec file (e.g., gitignored `.scratch/<feature>/spec.md`) or a maintainer-authored GitHub Spec Issue (`Spec: #N` / `## Parent` `#N`, body only — never comments) so sandboxed `Execute`/`Quality` can read it locally |
 | `.aegis/reflect-input/` | Ignored | Inside the temporary Reflect worktree: host-staged copies of the pre-reflect **Run Record** and Ticket `docs/reviews/` reports, deleted by the host before diff inspection |
 | `.aegis/runs/<slug>.json` | Ignored | Durable **Run Record** documenting attempts, commits, review paths, verdicts, session telemetry, host errors, escalation reason, and `Reflect` outcome (prior records archived to `.aegis/runs/<slug>.<YYYYMMDD-HHMMSS>.json` on re-runs) |
 
@@ -123,10 +123,10 @@ The Harness is exposed both directly in bash and via the thin [`/harness`](../.a
 | Command (Bash) | In-Chat Skill (`agy`) | Behavior |
 | :--- | :--- | :--- |
 | `aegis-harness watch [--detach]` | `/harness watch` | Polls for **Ready Tickets** and dispatches up to `N` parallel worktrees continuously until stopped. Foreground in bash by default; `/harness watch` **always** passes `--detach` so chat control returns immediately and prints the watcher PID and `.aegis/watcher.log` path. |
-| `aegis-harness run [--ticket <id>]` | `/harness run [--ticket <id>]` | One-shot pass over currently unblocked **Ready Tickets** in waves (or one specific Ticket for smoke-testing/re-running), exiting automatically when complete. |
-| `aegis-harness status` | `/harness status` | Displays watcher state (`running` / `draining` / `stopped`), active worktrees/locks with heartbeats, and any escalated Tickets. |
+| `aegis-harness run [--ticket <id>] [--clean-worktree]` | `/harness run [--ticket <id>] [--clean-worktree]` | One-shot pass over currently unblocked **Ready Tickets** in waves (or one specific Ticket for smoke-testing/re-running/resuming), exiting automatically when complete. `--clean-worktree` confirms automatic cleanup of a conflicting or dirty escalated worktree/branch before starting fresh. |
+| `aegis-harness status` | `/harness status` | Displays watcher state (`running` / `draining` / `stopped`), active worktrees/locks with heartbeats, resumable force-stopped Tickets (`resume`), and escalated Tickets (`escalated`). |
 | `aegis-harness stop` (or 1st `Ctrl-C`) | `/harness stop` | **Graceful drain** (non-blocking): sets `drain_requested: true`, sends `SIGTERM`, stops claiming new Ready Tickets while letting in-flight runs finish cleanly, and exits `0` immediately. |
-| `aegis-harness stop --force` (or 2nd `Ctrl-C`) | `/harness stop --force` | **Forced abort**: sets `force_abort_requested: true`, sends `SIGUSR1`, terminates active child `agy` process groups (`SIGTERM`, escalating to `SIGKILL` after 5s), clears locks, preserves git worktrees, and transitions interrupted `Execute`/`Quality` Tickets to **Escalation** (`aborted_by_user`) without escalating PRs already approved and running `Reflect`. |
+| `aegis-harness stop --force` (or 2nd `Ctrl-C`) | `/harness stop --force` | **Forced abort**: sets `force_abort_requested: true`, sends `SIGUSR1`, terminates active child `agy` process groups (`SIGTERM`, escalating to `SIGKILL` after 5s), clears locks, preserves git worktrees, and marks interrupted `Execute`/`Quality` Tickets with the `resume` label (`aborted_by_user`) so they can be resumed in-place later without escalating PRs already approved and running `Reflect`. |
 
 **CLI Exit Codes**:
 - **`0`**: Clean success (`run` drained with zero escalations, `run --ticket` approved, `watch` detached or drained cleanly, `stop` signaled or watcher already stopped, `status` printed).
@@ -205,8 +205,10 @@ Ticket claimed (atomic lockfile written, conflict check passed, worktree created
 2. **Preserve the git worktree and branch** (`.aegis/worktrees/<slug>/` and `aegis/<slug>`) so the developer can inspect or finish the work manually without data loss.
 3. **Persist the pre-reflect Run Record** (`.aegis/runs/<slug>.json`) with `final_status: "escalated"`, exact `escalation_reason`, and `preserved_worktree`.
 4. **Perform best-effort provider handoff**:
-   - **GitHub Issues**: removes `in-progress` and `ready-for-agent`, adds `ready-for-human`, updates `.aegis/state.json` to `escalated`, and posts a concise handoff comment with `escalation_reason`, Draft PR link (if opened), latest `review_path`, preserved local worktree path, and Run Record path.
-   - **Local Markdown**: writes `status: "escalated"`, reason, and worktree path into `.aegis/state.json` (surfaced by `aegis-harness status`).
+   - **GitHub Issues (normal escalation)**: removes `in-progress` and `ready-for-agent`, adds **`ready-for-human`** and **`escalated`**, updates `.aegis/state.json` to `escalated`, and posts a concise handoff comment with `escalation_reason`, Draft PR link (if opened), latest `review_path`, preserved local worktree path, and Run Record path.
+   - **GitHub Issues (force quit / `aborted_by_user`)**: removes `in-progress` and `ready-for-agent`, adds **`resume`** (so unfinished work is clearly distinguished from failed escalations), preserves the worktree/branch, and posts resume instructions. Re-adding `ready-for-agent` (or running `aegis-harness run --ticket <id>`) resumes in-place on the preserved worktree/branch (jumping directly to `Quality` if `Execute` had already committed cleanly).
+   - **Fast worktree pre-check on re-run**: When `ready-for-agent` is re-applied to an `escalated` ticket (or on an unexpected collision without `escalated`/`resume`), Python first inspects `.aegis/worktrees/<slug>/` and branch `aegis/<slug>` for uncommitted changes or commits ahead of `base_ref` before mutating anything. Clean empty `escalated` leftovers are cleaned automatically; dirty/committed `escalated` worktrees and unexpected collisions report exact findings and prompt interactively (or accept `--clean-worktree`) to either investigate manually or clean and start fresh.
+   - **Local Markdown**: writes `status: "escalated"`, reason, and worktree path into `.aegis/state.json` (surfaced under `Resumable tickets` for `aborted_by_user` or `Escalated tickets` in `aegis-harness status`; re-enter via `aegis-harness run --ticket <id>`).
    - If the provider API call itself fails, Python appends the error to `host_errors[]` in the Run Record and continues to lock cleanup.
 5. **Run `Reflect` if enabled by the trigger matrix**: updates the active lock to `stage: "reflect"`, runs `Reflect` once against the escalated Run Record, and persists the final Run Record.
 6. **Remove the active lockfile** (`.aegis/locks/<slug>.lock`) after any eligible `Reflect` completes.
@@ -229,7 +231,9 @@ This trace follows a single GitHub Issue from discovery to PR creation (passing 
   "labels": {
     "ready": "ready-for-agent",
     "in_progress": "in-progress",
-    "human": "ready-for-human"
+    "human": "ready-for-human",
+    "escalated": "escalated",
+    "resume": "resume"
   },
   "max_parallel_worktrees": 2,
   "retry_budget": 2,
@@ -260,7 +264,7 @@ This trace follows a single GitHub Issue from discovery to PR creation (passing 
 Python evaluates the **Ready Ticket** gate via `gh`:
 1. `ready-for-agent` present, not already `in_progress`/`ready_for_human_merge`/`completed`/`escalated`, and no live lock at `.aegis/locks/ticket-42.lock` → **pass**
 2. Paginated issue timeline confirms the most recent `labeled` event for `ready-for-agent` has `actor.login.lower()` in lowercased `maintainers` (`saifallah-star`) → **pass**
-3. `docs/designs/user-export.md` resolves strictly inside the repo root and exists at `origin/main` → **pass**
+3. `Spec:` resolves either to a committed file inside the repo root at `origin/main` (e.g., `docs/designs/user-export.md`) **or** a maintainer-authored GitHub Spec Issue (`Spec: #5`, `Part of #5`, or `## Parent` `#5`, fetched body-only without comments and staged into `.aegis/ticket-context/spec.md`) → **pass**
 4. Native `issue_dependencies_summary.blocked_by == 0` (when present) and body blockers `#40`, `#41` are `CLOSED` → **pass**
 
 ### Step 1: Claim, Atomic Lockfile & Isolated Worktree (Python Host)
@@ -539,7 +543,7 @@ If Attempt 3 still returned `REQUEST_CHANGES`:
    ```
 3. Python transitions GitHub Issue `#42` and posts the handoff summary:
    ```bash
-   gh issue edit 42 --remove-label in-progress --remove-label ready-for-agent --add-label ready-for-human
+   gh issue edit 42 --remove-label in-progress --remove-label ready-for-agent --add-label ready-for-human --add-label escalated
    gh issue comment 42 --body "Escalated (retry_budget_exhausted after 3/3 attempts).
    - Draft PR: #45
    - Latest review: docs/reviews/2026-12-12_ticket-42_attempt-3_review.md

@@ -18,6 +18,7 @@ from .models import (
     LockInfo,
     RunRecord,
     WatcherPidInfo,
+    WorktreeInspection,
     utc_now_iso,
     utc_timestamp_compact,
 )
@@ -468,6 +469,110 @@ class WorkspaceManager:
             return f"Branch '{branch}' already exists."
         return None
 
+    def inspect_existing_worktree(
+        self,
+        slug: str,
+        branch: str,
+        base_ref: str,
+    ) -> WorktreeInspection:
+        """Fast read-only inspection of any existing Ticket worktree and branch."""
+        wt_exists = self.worktree_exists(slug)
+        br_exists = self.branch_exists(branch)
+        wt_path = self.worktree_path(slug)
+        uncommitted: list[tuple[str, str]] = []
+        commits_ahead = 0
+
+        if wt_exists and wt_path.is_dir():
+            try:
+                uncommitted = self.get_status_porcelain(wt_path)
+            except HostCommandError:
+                uncommitted = [("??", "<unreadable-worktree>")]
+
+        if br_exists:
+            rev_res = self.run_git(
+                ["rev-list", "--count", f"{base_ref}..{branch}"],
+                check=False,
+            )
+            if rev_res.returncode == 0:
+                try:
+                    commits_ahead = int(rev_res.stdout.strip())
+                except ValueError:
+                    commits_ahead = 0
+
+        if not wt_exists and not br_exists:
+            summary = "No existing worktree or branch."
+        else:
+            parts: list[str] = []
+            if wt_exists and br_exists:
+                parts.append(f"Worktree '.aegis/worktrees/{slug}' and branch '{branch}' already exist")
+            elif wt_exists:
+                parts.append(f"Worktree '.aegis/worktrees/{slug}' already exists")
+            else:
+                parts.append(f"Branch '{branch}' already exists")
+
+            change_bits: list[str] = []
+            if uncommitted:
+                sample = ", ".join(p for _, p in uncommitted[:5])
+                suffix = f" (+{len(uncommitted) - 5} more)" if len(uncommitted) > 5 else ""
+                change_bits.append(f"{len(uncommitted)} uncommitted file(s): {sample}{suffix}")
+            if commits_ahead > 0:
+                change_bits.append(f"{commits_ahead} commit(s) ahead of {base_ref}")
+            if change_bits:
+                summary = f"{parts[0]} with {' and '.join(change_bits)}."
+            else:
+                summary = f"{parts[0]} with no uncommitted or committed changes."
+
+        return WorktreeInspection(
+            worktree_exists=wt_exists,
+            branch_exists=br_exists,
+            worktree_path=wt_path if wt_path.exists() else None,
+            uncommitted_entries=uncommitted,
+            commits_ahead=commits_ahead,
+            summary=summary,
+        )
+
+    def clean_worktree_and_branch(self, slug: str, branch: str) -> None:
+        """Remove an existing Ticket worktree and delete its local branch."""
+        wt_path = self.worktree_path(slug)
+        if wt_path.exists() or self.worktree_exists(slug):
+            self.remove_worktree(wt_path, force=True)
+        if self.branch_exists(branch):
+            self.delete_branch(branch, force=True)
+
+    def ensure_resume_worktree(self, slug: str, branch: str, base_ref: str) -> Path:
+        """Reuse an existing Ticket worktree/branch for `resume`, or create fresh if absent."""
+        self.ensure_aegis_dirs()
+        wt_path = self.worktree_path(slug)
+        with self.git_lock():
+            if wt_path.is_dir():
+                head_res = self.run_git(
+                    ["rev-parse", "--abbrev-ref", "HEAD"],
+                    cwd=wt_path,
+                    check=False,
+                )
+                if head_res.returncode != 0:
+                    raise WorktreeConflictError(
+                        f"Existing resume directory '.aegis/worktrees/{slug}' is not a valid git worktree."
+                    )
+                cur_branch = head_res.stdout.strip()
+                if cur_branch != branch:
+                    raise WorktreeConflictError(
+                        f"Existing worktree '.aegis/worktrees/{slug}' is on branch '{cur_branch}', expected '{branch}'."
+                    )
+                return wt_path
+
+            if wt_path.exists():
+                raise WorktreeConflictError(
+                    f"Existing path '.aegis/worktrees/{slug}' is not a directory."
+                )
+
+            if self.branch_exists(branch):
+                self.run_git(["worktree", "add", str(wt_path), branch], check=True)
+                return wt_path
+
+            self.run_git(["worktree", "add", "-b", branch, str(wt_path), base_ref], check=True)
+            return wt_path
+
     def create_worktree(self, slug: str, branch: str, base_ref: str) -> Path:
         self.ensure_aegis_dirs()
         conflict = self.check_worktree_conflict(slug, branch)
@@ -564,6 +669,13 @@ class WorkspaceManager:
         dest = worktree / ".aegis" / "ticket-context" / "spec.md"
         dest.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(spec_abs_path, dest)
+        return dest
+
+    @staticmethod
+    def stage_spec_content(worktree: Path, content: str) -> Path:
+        dest = worktree / ".aegis" / "ticket-context" / "spec.md"
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_text(content, encoding="utf-8")
         return dest
 
     @staticmethod

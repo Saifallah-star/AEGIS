@@ -7,7 +7,7 @@ import logging
 import os
 from pathlib import Path, PurePosixPath
 import threading
-from typing import Callable, ContextManager, Optional
+from typing import Any, Callable, ContextManager, Literal, Optional
 
 from .config import HarnessConfig
 from .models import (
@@ -25,6 +25,7 @@ from .models import (
     ReadyTicket,
     ReflectRecord,
     RunRecord,
+    WorktreeInspection,
     utc_date_str,
     utc_now_iso,
 )
@@ -40,6 +41,8 @@ ReflectCallback = Callable[
     ReflectRecord,
 ]
 HeartbeatFactory = Callable[[str], ContextManager[None]]
+ConflictDecision = Literal["clean", "abort"]
+ConflictResolver = Callable[[ReadyTicket, WorktreeInspection], ConflictDecision]
 
 
 def _build_execute_prompt(
@@ -51,6 +54,7 @@ def _build_execute_prompt(
     local_tickets_dir: Optional[str],
     prior_review_path: Optional[str],
     prior_review_summary: Optional[str],
+    resuming: bool = False,
 ) -> str:
     lines = [
         f"You are running the AEGIS Execute stage (attempt {attempt} of {max_attempts}).",
@@ -66,6 +70,11 @@ def _build_execute_prompt(
         "- Run the relevant test suite and verify tests pass before returning.",
         "- Do NOT run git commit, git push, or modify git history; the host commits your changes.",
     ]
+    if resuming:
+        lines.append(
+            f"- You are RESUMING a previously force-stopped run on branch '{ticket.branch}'. "
+            "Inspect existing commits and uncommitted changes in this worktree and continue from where it left off."
+        )
     if local_tickets_dir is not None:
         lines.append(
             f"- Do NOT create, modify, or delete any files inside '{local_tickets_dir}/' (read-only backlog)."
@@ -131,6 +140,7 @@ class TicketLifecycleOrchestrator:
         reflect_runner: Optional[ReflectCallback] = None,
         abort_event: Optional[threading.Event] = None,
         heartbeat_factory: Optional[HeartbeatFactory] = None,
+        conflict_resolver: Optional[ConflictResolver] = None,
     ) -> None:
         self.config = config
         self.provider = provider
@@ -139,6 +149,7 @@ class TicketLifecycleOrchestrator:
         self.reflect_runner = reflect_runner
         self.abort_event = abort_event
         self.heartbeat_factory = heartbeat_factory
+        self.conflict_resolver = conflict_resolver
 
     def _is_aborted(self) -> bool:
         return self.abort_event is not None and self.abort_event.is_set()
@@ -340,6 +351,124 @@ class TicketLifecycleOrchestrator:
                 return f"Execute modified read-only local_tickets_dir path: {rel_path!r}"
         return None
 
+    def _stage_spec_if_needed(self, wt_path: Path, ticket: ReadyTicket) -> None:
+        if ticket.spec_content is not None:
+            self.workspace.stage_spec_content(wt_path, ticket.spec_content)
+        elif ticket.spec_is_untracked:
+            self.workspace.stage_untracked_spec(wt_path, self.workspace.repo_root / ticket.spec_path)
+
+    @staticmethod
+    def _parse_prior_resume_state(
+        prior_record: Optional[dict[str, Any]],
+        wt_path: Path,
+        workspace: WorkspaceManager,
+    ) -> dict[str, Any]:
+        """Extract resume context (pr_ref, completed attempts, mid-Quality resume) from prior Run Record."""
+        result: dict[str, Any] = {
+            "pr_ref": None,
+            "completed_attempts": [],
+            "execute_conversation_ids": set(),
+            "used_review_paths": set(),
+            "prior_review_path": None,
+            "prior_review_summary": None,
+            "start_attempt": 1,
+            "resume_quality_execute_rec": None,
+        }
+        if not isinstance(prior_record, dict):
+            return result
+
+        pr_ref = prior_record.get("pr_ref")
+        if isinstance(pr_ref, str) and pr_ref.strip():
+            result["pr_ref"] = pr_ref.strip()
+
+        raw_attempts = prior_record.get("attempts")
+        if not isinstance(raw_attempts, list) or not raw_attempts:
+            return result
+
+        completed_attempts: list[AttemptRecord] = []
+        exec_conv_ids: set[str] = set()
+        used_reviews: set[str] = set()
+        prior_review_path: Optional[str] = None
+        prior_review_summary: Optional[str] = None
+        resume_quality_exec: Optional[ExecuteRecord] = None
+
+        for idx, raw in enumerate(raw_attempts):
+            if not isinstance(raw, dict):
+                continue
+            att_num = raw.get("attempt")
+            if not isinstance(att_num, int) or att_num < 1:
+                continue
+            raw_exec = raw.get("execute")
+            raw_qual = raw.get("quality")
+
+            exec_rec: Optional[ExecuteRecord] = None
+            if isinstance(raw_exec, dict):
+                cid = raw_exec.get("conversation_id")
+                if isinstance(cid, str) and cid.strip():
+                    exec_conv_ids.add(cid.strip())
+                exec_rec = ExecuteRecord(
+                    status=raw_exec.get("status"),
+                    commit_sha=raw_exec.get("commit_sha"),
+                    commit_message=raw_exec.get("commit_message"),
+                    tests_command=raw_exec.get("tests_command"),
+                    tests_passed=raw_exec.get("tests_passed"),
+                    summary=raw_exec.get("summary"),
+                    conversation_id=raw_exec.get("conversation_id"),
+                    duration_seconds=float(raw_exec.get("duration_seconds") or 0.0),
+                    num_turns=int(raw_exec.get("num_turns") or 0),
+                    usage=dict(raw_exec.get("usage") or {}),
+                    error=raw_exec.get("error"),
+                )
+
+            qual_rec: Optional[QualityRecord] = None
+            if isinstance(raw_qual, dict) and raw_qual.get("verdict") in ("APPROVE", "REQUEST_CHANGES"):
+                rp = raw_qual.get("review_path")
+                if isinstance(rp, str) and rp.strip():
+                    used_reviews.add(rp.strip())
+                    prior_review_path = rp.strip()
+                    prior_review_summary = raw_qual.get("summary")
+                qual_rec = QualityRecord(
+                    verdict=raw_qual.get("verdict"),
+                    blocking_count=raw_qual.get("blocking_count"),
+                    review_path=raw_qual.get("review_path"),
+                    commit_sha=raw_qual.get("commit_sha"),
+                    summary=raw_qual.get("summary"),
+                    conversation_id=raw_qual.get("conversation_id"),
+                    duration_seconds=float(raw_qual.get("duration_seconds") or 0.0),
+                    num_turns=int(raw_qual.get("num_turns") or 0),
+                    usage=dict(raw_qual.get("usage") or {}),
+                    error=raw_qual.get("error"),
+                )
+                completed_attempts.append(AttemptRecord(attempt=att_num, execute=exec_rec, quality=qual_rec))
+                continue
+
+            # Last incomplete attempt: check if Execute already committed and worktree is clean at that HEAD
+            is_last = idx == len(raw_attempts) - 1
+            if (
+                is_last
+                and exec_rec is not None
+                and isinstance(exec_rec.commit_sha, str)
+                and exec_rec.commit_sha.strip()
+                and exec_rec.status == "completed"
+                and exec_rec.tests_passed is True
+            ):
+                try:
+                    cur_head = workspace.get_head_sha(wt_path)
+                    dirty = workspace.get_status_porcelain(wt_path)
+                    if cur_head == exec_rec.commit_sha.strip() and not dirty:
+                        resume_quality_exec = exec_rec
+                except HostCommandError:
+                    pass
+
+        result["completed_attempts"] = completed_attempts
+        result["execute_conversation_ids"] = exec_conv_ids
+        result["used_review_paths"] = used_reviews
+        result["prior_review_path"] = prior_review_path
+        result["prior_review_summary"] = prior_review_summary
+        result["start_attempt"] = len(completed_attempts) + 1
+        result["resume_quality_execute_rec"] = resume_quality_exec
+        return result
+
     def run_ticket(self, ticket: ReadyTicket, base_ref: str) -> RunRecord:
         record = RunRecord(
             ticket_id=ticket.ticket_id,
@@ -367,8 +496,45 @@ class TicketLifecycleOrchestrator:
         self.workspace.acquire_ticket_lock(lock_info)
 
         wt_path: Optional[Path] = None
+        resume_state: Optional[dict[str, Any]] = None
         try:
-            # 2. Archive any prior Run Record only after owning the per-Ticket lock
+            # 2. Fast pre-check of existing worktree/branch BEFORE archiving, claiming, or mutating
+            prior_record = (
+                self.workspace.read_run_record(ticket.slug)
+                if ticket.reentry_mode == "resume"
+                else None
+            )
+
+            if ticket.reentry_mode != "resume":
+                inspection = self.workspace.inspect_existing_worktree(
+                    ticket.slug,
+                    ticket.branch,
+                    base_ref,
+                )
+                if inspection.exists:
+                    if ticket.reentry_mode == "escalated" and not inspection.has_changes:
+                        # Clean escalated leftover with nothing to lose -> auto-clean safely
+                        self.workspace.clean_worktree_and_branch(ticket.slug, ticket.branch)
+                    else:
+                        decision: ConflictDecision = (
+                            self.conflict_resolver(ticket, inspection)
+                            if self.conflict_resolver is not None
+                            else "abort"
+                        )
+                        if decision == "clean":
+                            self.workspace.clean_worktree_and_branch(ticket.slug, ticket.branch)
+                        else:
+                            self.workspace.archive_run_record(ticket.slug)
+                            return self._escalate(
+                                ticket=ticket,
+                                record=record,
+                                reason=REASON_WORKTREE_CONFLICT,
+                                base_ref=base_ref,
+                                worktree_path=inspection.worktree_path,
+                                error_detail=inspection.summary,
+                            )
+
+            # 3. Archive any prior Run Record only after owning lock & passing pre-check
             self.workspace.archive_run_record(ticket.slug)
 
             # Claim Ticket in provider
@@ -384,21 +550,20 @@ class TicketLifecycleOrchestrator:
                     error_detail=str(exc),
                 )
 
-            # Check existing branch / worktree before creation (never overwrite!)
-            conflict = self.workspace.check_worktree_conflict(ticket.slug, ticket.branch)
-            if conflict is not None:
-                existing_wt = self.workspace.worktree_path(ticket.slug)
-                return self._escalate(
-                    ticket=ticket,
-                    record=record,
-                    reason=REASON_WORKTREE_CONFLICT,
-                    base_ref=base_ref,
-                    worktree_path=existing_wt if existing_wt.exists() else None,
-                    error_detail=conflict,
-                )
-
             try:
-                wt_path = self.workspace.create_worktree(ticket.slug, ticket.branch, base_ref)
+                if ticket.reentry_mode == "resume":
+                    wt_path = self.workspace.ensure_resume_worktree(
+                        ticket.slug, ticket.branch, base_ref
+                    )
+                    resume_state = self._parse_prior_resume_state(
+                        prior_record, wt_path, self.workspace
+                    )
+                    if resume_state.get("pr_ref"):
+                        record.pr_ref = resume_state["pr_ref"]
+                    if resume_state.get("completed_attempts"):
+                        record.attempts.extend(resume_state["completed_attempts"])
+                else:
+                    wt_path = self.workspace.create_worktree(ticket.slug, ticket.branch, base_ref)
             except WorktreeConflictError as exc:
                 existing_wt = self.workspace.worktree_path(ticket.slug)
                 return self._escalate(
@@ -433,7 +598,13 @@ class TicketLifecycleOrchestrator:
                 else nullcontext()
             )
             with hb_ctx:
-                return self._run_attempts_loop(ticket, record, base_ref, wt_path)
+                return self._run_attempts_loop(
+                    ticket,
+                    record,
+                    base_ref,
+                    wt_path,
+                    resume_state=resume_state,
+                )
         finally:
             self.workspace.release_ticket_lock(ticket.slug)
 
@@ -443,19 +614,36 @@ class TicketLifecycleOrchestrator:
         record: RunRecord,
         base_ref: str,
         wt_path: Path,
+        *,
+        resume_state: Optional[dict[str, Any]] = None,
     ) -> RunRecord:
         max_attempts = self.config.retry_budget + 1
-        execute_conversation_ids: set[str] = set()
-        used_review_paths: set[str] = set()
-        prior_review_path: Optional[str] = None
-        prior_review_summary: Optional[str] = None
+        execute_conversation_ids: set[str] = (
+            set(resume_state["execute_conversation_ids"]) if resume_state else set()
+        )
+        used_review_paths: set[str] = (
+            set(resume_state["used_review_paths"]) if resume_state else set()
+        )
+        prior_review_path: Optional[str] = (
+            resume_state["prior_review_path"] if resume_state else None
+        )
+        prior_review_summary: Optional[str] = (
+            resume_state["prior_review_summary"] if resume_state else None
+        )
+        start_attempt = int(resume_state["start_attempt"]) if resume_state else 1
+        if start_attempt > max_attempts:
+            start_attempt = max_attempts
+        resume_quality_exec: Optional[ExecuteRecord] = (
+            resume_state["resume_quality_execute_rec"] if resume_state else None
+        )
 
         prompt_spec_path = (
-            ".aegis/ticket-context/spec.md" if ticket.spec_is_untracked else ticket.spec_path
+            ".aegis/ticket-context/spec.md"
+            if (ticket.spec_is_untracked or ticket.spec_content is not None)
+            else ticket.spec_path
         )
-        spec_abs_path = self.workspace.repo_root / ticket.spec_path
 
-        for attempt_num in range(1, max_attempts + 1):
+        for attempt_num in range(start_attempt, max_attempts + 1):
             if self._is_aborted():
                 return self._escalate(
                     ticket=ticket,
@@ -469,174 +657,179 @@ class TicketLifecycleOrchestrator:
             record.attempts.append(attempt_rec)
 
             # ===================== EXECUTE STAGE =====================
-            self.workspace.update_ticket_lock(
-                ticket.slug,
-                stage="execute",
-                attempt=attempt_num,
-                heartbeat_at=utc_now_iso(),
-            )
-            pre_execute_head = self.workspace.get_head_sha(wt_path)
-            execute_prompt = _build_execute_prompt(
-                ticket=ticket,
-                spec_display_path=prompt_spec_path,
-                attempt=attempt_num,
-                max_attempts=max_attempts,
-                local_tickets_dir=(
-                    self.config.local_tickets_dir
-                    if self.config.provider == "local_markdown"
-                    else None
-                ),
-                prior_review_path=prior_review_path,
-                prior_review_summary=prior_review_summary,
-            )
-
-            if ticket.spec_is_untracked:
-                self.workspace.stage_untracked_spec(wt_path, spec_abs_path)
-            try:
-                exec_outcome = self.stage_runner.run_stage(
+            if attempt_num == start_attempt and resume_quality_exec is not None:
+                # Resuming directly into Quality because prior Execute already committed cleanly
+                attempt_rec.execute = resume_quality_exec
+                resume_quality_exec = None
+            else:
+                self.workspace.update_ticket_lock(
+                    ticket.slug,
                     stage="execute",
-                    worktree_path=wt_path,
-                    prompt=execute_prompt,
-                    timeout_str=self.config.timeouts.execute,
-                    sandboxed=not self.config.allow_network_in_execute,
+                    attempt=attempt_num,
+                    heartbeat_at=utc_now_iso(),
                 )
-            finally:
-                self.workspace.cleanup_ticket_context(wt_path)
-
-            exec_rec = ExecuteRecord(
-                conversation_id=exec_outcome.conversation_id,
-                duration_seconds=exec_outcome.duration_seconds,
-                num_turns=exec_outcome.num_turns,
-                usage=exec_outcome.usage,
-                error=exec_outcome.error,
-            )
-            attempt_rec.execute = exec_rec
-
-            if self._is_aborted():
-                return self._escalate(
+                pre_execute_head = self.workspace.get_head_sha(wt_path)
+                execute_prompt = _build_execute_prompt(
                     ticket=ticket,
-                    record=record,
-                    reason=REASON_ABORTED_BY_USER,
-                    base_ref=base_ref,
-                    worktree_path=wt_path,
+                    spec_display_path=prompt_spec_path,
+                    attempt=attempt_num,
+                    max_attempts=max_attempts,
+                    local_tickets_dir=(
+                        self.config.local_tickets_dir
+                        if self.config.provider == "local_markdown"
+                        else None
+                    ),
+                    prior_review_path=prior_review_path,
+                    prior_review_summary=prior_review_summary,
+                    resuming=(ticket.reentry_mode == "resume" and attempt_num == start_attempt),
                 )
 
-            if not exec_outcome.ok or exec_outcome.structured_output is None:
-                return self._escalate(
-                    ticket=ticket,
-                    record=record,
-                    reason=exec_outcome.classification,
-                    base_ref=base_ref,
-                    worktree_path=wt_path,
-                )
-
-            assert exec_outcome.conversation_id is not None
-            execute_conversation_ids.add(exec_outcome.conversation_id)
-
-            out = exec_outcome.structured_output
-            exec_rec.status = out["status"]
-            exec_rec.commit_message = out["commit_message"]
-            exec_rec.tests_command = out["tests_command"]
-            exec_rec.tests_passed = out["tests_passed"]
-            exec_rec.summary = out["summary"]
-
-            # Step 1: Short-circuit blocked / tests_passed=False BEFORE diff/commit checks
-            if out["status"] == "blocked" or out["tests_passed"] is False:
-                exec_rec.error = (
-                    f"Execute did not complete cleanly: status={out['status']!r}, "
-                    f"tests_passed={out['tests_passed']!r}"
-                )
-                return self._escalate(
-                    ticket=ticket,
-                    record=record,
-                    reason=REASON_EXECUTE_FAILED,
-                    base_ref=base_ref,
-                    worktree_path=wt_path,
-                )
-
-            # Step 2: Non-empty commit_message & tests_command + HEAD unchanged
-            commit_msg = out["commit_message"]
-            tests_cmd = out["tests_command"]
-            if not isinstance(commit_msg, str) or not commit_msg.strip():
-                exec_rec.error = "Execute returned status='completed' with empty/null commit_message."
-                return self._escalate(
-                    ticket=ticket,
-                    record=record,
-                    reason=REASON_INVALID_STAGE_OUTPUT,
-                    base_ref=base_ref,
-                    worktree_path=wt_path,
-                )
-            if not isinstance(tests_cmd, str) or not tests_cmd.strip():
-                exec_rec.error = "Execute returned status='completed' with empty/null tests_command."
-                return self._escalate(
-                    ticket=ticket,
-                    record=record,
-                    reason=REASON_INVALID_STAGE_OUTPUT,
-                    base_ref=base_ref,
-                    worktree_path=wt_path,
-                )
-
-            if self.workspace.get_head_sha(wt_path) != pre_execute_head:
-                exec_rec.error = "Execute unexpectedly created or altered git commits (HEAD changed)."
-                return self._escalate(
-                    ticket=ticket,
-                    record=record,
-                    reason=REASON_INVALID_STAGE_OUTPUT,
-                    base_ref=base_ref,
-                    worktree_path=wt_path,
-                )
-
-            # Step 3: Non-empty diff check (including retries k >= 2 and untracked files)
-            changed_entries = self.workspace.get_status_porcelain(wt_path)
-            if not changed_entries:
-                exec_rec.error = f"Execute attempt {attempt_num} produced zero file changes."
-                return self._escalate(
-                    ticket=ticket,
-                    record=record,
-                    reason=REASON_INVALID_STAGE_OUTPUT,
-                    base_ref=base_ref,
-                    worktree_path=wt_path,
-                )
-
-            # Step 4: Read-only Local Markdown guard
-            readonly_err = self._validate_execute_local_tickets_readonly(changed_entries)
-            if readonly_err is not None:
-                exec_rec.error = readonly_err
-                return self._escalate(
-                    ticket=ticket,
-                    record=record,
-                    reason=REASON_INVALID_STAGE_OUTPUT,
-                    base_ref=base_ref,
-                    worktree_path=wt_path,
-                )
-
-            # Step 5: Host commit + optional push / Draft PR
-            try:
-                commit_sha = self.workspace.stage_and_commit(wt_path, commit_msg.strip())
-                exec_rec.commit_sha = commit_sha
-                if self.provider.supports_remote_push:
-                    self.workspace.push_branch(wt_path, ticket.branch)
-                    pr_ref = self.provider.publish_draft_pr(
-                        ticket=ticket,
-                        branch=ticket.branch,
-                        base_branch=self.config.base_branch,
-                        attempt_summary=out["summary"],
+                self._stage_spec_if_needed(wt_path, ticket)
+                try:
+                    exec_outcome = self.stage_runner.run_stage(
+                        stage="execute",
+                        worktree_path=wt_path,
+                        prompt=execute_prompt,
+                        timeout_str=self.config.timeouts.execute,
+                        sandboxed=not self.config.allow_network_in_execute,
                     )
-                    if pr_ref is not None:
-                        record.pr_ref = pr_ref
-            except HostCommandError as exc:
-                exec_rec.error = str(exc)
-                reason = REASON_ABORTED_BY_USER if self._is_aborted() else REASON_HOST_COMMAND_FAILED
-                return self._escalate(
-                    ticket=ticket,
-                    record=record,
-                    reason=reason,
-                    base_ref=base_ref,
-                    worktree_path=wt_path,
-                    error_detail=str(exc),
-                )
+                finally:
+                    self.workspace.cleanup_ticket_context(wt_path)
 
-            self.workspace.write_run_record(record)
+                exec_rec = ExecuteRecord(
+                    conversation_id=exec_outcome.conversation_id,
+                    duration_seconds=exec_outcome.duration_seconds,
+                    num_turns=exec_outcome.num_turns,
+                    usage=exec_outcome.usage,
+                    error=exec_outcome.error,
+                )
+                attempt_rec.execute = exec_rec
+
+                if self._is_aborted():
+                    return self._escalate(
+                        ticket=ticket,
+                        record=record,
+                        reason=REASON_ABORTED_BY_USER,
+                        base_ref=base_ref,
+                        worktree_path=wt_path,
+                    )
+
+                if not exec_outcome.ok or exec_outcome.structured_output is None:
+                    return self._escalate(
+                        ticket=ticket,
+                        record=record,
+                        reason=exec_outcome.classification,
+                        base_ref=base_ref,
+                        worktree_path=wt_path,
+                    )
+
+                assert exec_outcome.conversation_id is not None
+                execute_conversation_ids.add(exec_outcome.conversation_id)
+
+                out = exec_outcome.structured_output
+                exec_rec.status = out["status"]
+                exec_rec.commit_message = out["commit_message"]
+                exec_rec.tests_command = out["tests_command"]
+                exec_rec.tests_passed = out["tests_passed"]
+                exec_rec.summary = out["summary"]
+
+                # Step 1: Short-circuit blocked / tests_passed=False BEFORE diff/commit checks
+                if out["status"] == "blocked" or out["tests_passed"] is False:
+                    exec_rec.error = (
+                        f"Execute did not complete cleanly: status={out['status']!r}, "
+                        f"tests_passed={out['tests_passed']!r}"
+                    )
+                    return self._escalate(
+                        ticket=ticket,
+                        record=record,
+                        reason=REASON_EXECUTE_FAILED,
+                        base_ref=base_ref,
+                        worktree_path=wt_path,
+                    )
+
+                # Step 2: Non-empty commit_message & tests_command + HEAD unchanged
+                commit_msg = out["commit_message"]
+                tests_cmd = out["tests_command"]
+                if not isinstance(commit_msg, str) or not commit_msg.strip():
+                    exec_rec.error = "Execute returned status='completed' with empty/null commit_message."
+                    return self._escalate(
+                        ticket=ticket,
+                        record=record,
+                        reason=REASON_INVALID_STAGE_OUTPUT,
+                        base_ref=base_ref,
+                        worktree_path=wt_path,
+                    )
+                if not isinstance(tests_cmd, str) or not tests_cmd.strip():
+                    exec_rec.error = "Execute returned status='completed' with empty/null tests_command."
+                    return self._escalate(
+                        ticket=ticket,
+                        record=record,
+                        reason=REASON_INVALID_STAGE_OUTPUT,
+                        base_ref=base_ref,
+                        worktree_path=wt_path,
+                    )
+
+                if self.workspace.get_head_sha(wt_path) != pre_execute_head:
+                    exec_rec.error = "Execute unexpectedly created or altered git commits (HEAD changed)."
+                    return self._escalate(
+                        ticket=ticket,
+                        record=record,
+                        reason=REASON_INVALID_STAGE_OUTPUT,
+                        base_ref=base_ref,
+                        worktree_path=wt_path,
+                    )
+
+                # Step 3: Non-empty diff check (including retries k >= 2 and untracked files)
+                changed_entries = self.workspace.get_status_porcelain(wt_path)
+                if not changed_entries:
+                    exec_rec.error = f"Execute attempt {attempt_num} produced zero file changes."
+                    return self._escalate(
+                        ticket=ticket,
+                        record=record,
+                        reason=REASON_INVALID_STAGE_OUTPUT,
+                        base_ref=base_ref,
+                        worktree_path=wt_path,
+                    )
+
+                # Step 4: Read-only Local Markdown guard
+                readonly_err = self._validate_execute_local_tickets_readonly(changed_entries)
+                if readonly_err is not None:
+                    exec_rec.error = readonly_err
+                    return self._escalate(
+                        ticket=ticket,
+                        record=record,
+                        reason=REASON_INVALID_STAGE_OUTPUT,
+                        base_ref=base_ref,
+                        worktree_path=wt_path,
+                    )
+
+                # Step 5: Host commit + optional push / Draft PR
+                try:
+                    commit_sha = self.workspace.stage_and_commit(wt_path, commit_msg.strip())
+                    exec_rec.commit_sha = commit_sha
+                    if self.provider.supports_remote_push:
+                        self.workspace.push_branch(wt_path, ticket.branch)
+                        pr_ref = self.provider.publish_draft_pr(
+                            ticket=ticket,
+                            branch=ticket.branch,
+                            base_branch=self.config.base_branch,
+                            attempt_summary=out["summary"],
+                        )
+                        if pr_ref is not None:
+                            record.pr_ref = pr_ref
+                except HostCommandError as exc:
+                    exec_rec.error = str(exc)
+                    reason = REASON_ABORTED_BY_USER if self._is_aborted() else REASON_HOST_COMMAND_FAILED
+                    return self._escalate(
+                        ticket=ticket,
+                        record=record,
+                        reason=reason,
+                        base_ref=base_ref,
+                        worktree_path=wt_path,
+                        error_detail=str(exc),
+                    )
+
+                self.workspace.write_run_record(record)
 
             # ===================== QUALITY STAGE =====================
             if self._is_aborted():
@@ -666,8 +859,7 @@ class TicketLifecycleOrchestrator:
                 expected_review_path=expected_review_path,
             )
 
-            if ticket.spec_is_untracked:
-                self.workspace.stage_untracked_spec(wt_path, spec_abs_path)
+            self._stage_spec_if_needed(wt_path, ticket)
             try:
                 qual_outcome = self.stage_runner.run_stage(
                     stage="quality",
