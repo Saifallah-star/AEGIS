@@ -536,7 +536,7 @@ export function InstallContent({ embedded = false }: { embedded?: boolean }) {
                 to="/guide"
                 className="hud-label text-[#D4A037] hover:underline"
               >
-                Open Beginner Guide
+                Open Guide
               </Link>
               <Link
                 to="/workflows"

@@ -9,8 +9,8 @@ import {
 import { useClipboard } from "../lib/useClipboard";
 
 const GUIDE_SECTIONS = [
-  { id: "guide-graph", number: "01", label: "Guide Map" },
-  { id: "picker", number: "02", label: "Lane Picker" },
+  { id: "picker", number: "01", label: "Lane Picker" },
+  { id: "guide-graph", number: "02", label: "Lane Map" },
 ];
 
 type TaskScope = "Small" | "Medium" | "Large";
@@ -163,7 +163,9 @@ export function BeginnerGuideContent({ embedded = false }: { embedded?: boolean 
   const [scope, setScope] = useState<TaskScope>("Small");
   const [clarity, setClarity] = useState<TaskClarity>("Clear");
   const [risk, setRisk] = useState<TaskRisk>("Low");
-  const [graphFilter, setGraphFilter] = useState<GraphFilter>("all");
+  const [graphFilter, setGraphFilter] = useState<GraphFilter>(() =>
+    recommendLane("Small", "Clear", "Low").id
+  );
 
   const recommendation = recommendLane(scope, clarity, risk);
   const pickerCopied = copiedKey === "picker-prompt";
@@ -186,16 +188,16 @@ export function BeginnerGuideContent({ embedded = false }: { embedded?: boolean 
   return (
     <>
       {/* Clean intro header */}
-      <header className="bg-[#0C0E14]/90 px-6 py-10 md:px-14 md:py-12">
-        <p className="hud-label text-[#D4A037]">Interactive Knowledge Graph</p>
+      <header className="bg-[#0C0E14]/90 px-6 py-10 md:px-14 md:py-12 lg:pr-72">
+        <p className="hud-label text-[#D4A037]">Usage Guide</p>
         <div className="mt-2 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
           <div>
             <HeadingTag className="font-display text-3xl font-bold tracking-tight text-[#F2F1EE] md:text-4xl">
-              Beginner Guide
+              Guide
             </HeadingTag>
             <p className="mt-2 max-w-[68ch] text-base leading-relaxed text-[#94A3B8]">
-              Explore AEGIS like an Obsidian graph. Click any connected node to inspect
-              only what you need — concepts, commands, prompts, and the next step.
+              Understand how Skills, Subagents, and Adaptive Workflow Lanes fit together,
+              inspect ready-to-use prompts, and pick the right lane for your task.
             </p>
           </div>
           {embedded && (
@@ -206,31 +208,13 @@ export function BeginnerGuideContent({ embedded = false }: { embedded?: boolean 
         </div>
       </header>
 
-      {/* 01 / Interactive Obsidian-Style Graph */}
-      <section id={`${p}guide-graph`} aria-labelledby={`${p}guide-graph-heading`}>
-        {!embedded && (
-          <SectionEyebrow
-            number="01"
-            title="Guide Map"
-            meta="Click any node · Drag to rearrange · Follow edges"
-          />
-        )}
-        <h2 id={`${p}guide-graph-heading`} className="sr-only">
-          Interactive Guide Map
-        </h2>
-        <ObsidianGuideGraph
-          activeFilter={graphFilter}
-          onFilterChange={setGraphFilter}
-        />
-      </section>
-
-      {/* 02 / Compact Lane & Prompt Picker synced with graph */}
+      {/* 01 / Lane & Prompt Picker — ask Scope/Clarity/Risk first */}
       <section id={`${p}picker`} aria-labelledby={`${p}picker-heading`}>
         {!embedded && (
           <SectionEyebrow
-            number="02"
+            number="01"
             title="Lane Picker"
-            meta="Highlights matching lane on the map above"
+            meta="Scope · Clarity · Risk"
           />
         )}
         <h2 id={`${p}picker-heading`} className="sr-only">
@@ -238,21 +222,23 @@ export function BeginnerGuideContent({ embedded = false }: { embedded?: boolean 
         </h2>
 
         <div className="px-6 py-8 md:px-14 md:py-10">
-          <div className="grid w-full grid-cols-1 gap-6 lg:grid-cols-12">
-            {/* Controls */}
-            <div className="flex flex-col gap-6 rounded-2xl bg-[#14171F] p-7 shadow-[0_8px_28px_rgba(0,0,0,0.42)] md:p-8 lg:col-span-5">
-              <div>
-                <h3 className="font-display text-xl font-bold text-[#F2F1EE]">
-                  Not sure where to start?
-                </h3>
-                <p className="mt-1 text-sm text-[#94A3B8]">
-                  Pick Scope, Clarity, and Risk to highlight your path on the map and copy a
-                  starter prompt.
-                </p>
-              </div>
+          {/* Single Unified Card: Bigger "Not sure where to start?" + 3 Illustrative Selectors + Recommended Lane */}
+          <div className="flex flex-col gap-8 rounded-2xl bg-[#14171F] p-7 shadow-[0_8px_28px_rgba(0,0,0,0.42)] md:p-10">
+            <div>
+              <h3 className="font-display text-3xl font-bold tracking-tight text-[#F2F1EE] md:text-4xl">
+                Not sure where to start?
+              </h3>
+              <p className="mt-2 max-w-[64ch] text-base text-[#94A3B8]">
+                Answer three quick questions about your task to pick the right workflow lane.
+              </p>
+            </div>
 
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
               <fieldset className="flex flex-col gap-2">
-                <legend className="hud-label mb-1 text-[#94A3B8]">Scope</legend>
+                <legend className="hud-label text-[#F2F1EE]">Scope</legend>
+                <p className="mb-1 text-xs leading-relaxed text-[#94A3B8]">
+                  Scope of the project or feature
+                </p>
                 <div className="grid grid-cols-3 gap-2">
                   {SCOPE_OPTIONS.map((option) => {
                     const selected = scope === option.value;
@@ -290,7 +276,10 @@ export function BeginnerGuideContent({ embedded = false }: { embedded?: boolean 
               </fieldset>
 
               <fieldset className="flex flex-col gap-2">
-                <legend className="hud-label mb-1 text-[#94A3B8]">Clarity</legend>
+                <legend className="hud-label text-[#F2F1EE]">Clarity</legend>
+                <p className="mb-1 text-xs leading-relaxed text-[#94A3B8]">
+                  Clarity of the feature in your head or documentation
+                </p>
                 <div className="grid grid-cols-2 gap-2">
                   {CLARITY_OPTIONS.map((option) => {
                     const selected = clarity === option.value;
@@ -328,7 +317,10 @@ export function BeginnerGuideContent({ embedded = false }: { embedded?: boolean 
               </fieldset>
 
               <fieldset className="flex flex-col gap-2">
-                <legend className="hud-label mb-1 text-[#94A3B8]">Risk</legend>
+                <legend className="hud-label text-[#F2F1EE]">Risk</legend>
+                <p className="mb-1 text-xs leading-relaxed text-[#94A3B8]">
+                  Risk of implementing this feature
+                </p>
                 <div className="grid grid-cols-2 gap-2">
                   {RISK_OPTIONS.map((option) => {
                     const selected = risk === option.value;
@@ -366,105 +358,128 @@ export function BeginnerGuideContent({ embedded = false }: { embedded?: boolean 
               </fieldset>
             </div>
 
-            {/* Recommendation Output */}
+            {/* Recommended Lane inside the same card */}
             <div
               data-testid="picker-recommendation"
-              className="flex flex-col gap-5 rounded-2xl bg-[#14171F] p-7 shadow-[0_8px_28px_rgba(0,0,0,0.42)] md:p-8 lg:col-span-7"
+              className="flex flex-col gap-4 border-t border-white/10 pt-7"
             >
-            <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#3B4656]/70 pb-4">
-              <div>
-                <span
-                  className={`hud-label inline-block border px-2.5 py-1 text-[10px] ${recommendation.badgeClasses}`}
-                >
-                  Recommended Lane
-                </span>
-                <h3 className="font-display mt-2.5 text-3xl font-bold text-[#F2F1EE]">
-                  {recommendation.name}
-                </h3>
-                <p className="mt-1 font-mono-code text-xs text-[#94A3B8]">
-                  Selection: {scope} · {clarity} · {risk} Risk
-                </p>
-              </div>
-              <Link
-                to={`/workflows?lane=${recommendation.id}`}
-                className="hud-label inline-flex shrink-0 items-center gap-1.5 border border-[#D4A037] bg-[#161C27] px-3.5 py-2 text-[10px] text-[#F2F1EE] transition-colors hover:bg-[#F2F1EE] hover:text-[#0B0B0C]"
-              >
-                Open {recommendation.name}
-                <ArrowRight className="h-3 w-3" aria-hidden="true" />
-              </Link>
-            </div>
-
-            <p
-              data-testid="picker-rationale"
-              className="text-sm leading-relaxed text-[#CBD5E1]"
-            >
-              {recommendation.rationale}
-            </p>
-
-            <div className="flex flex-wrap items-center gap-1.5">
-              {recommendation.commands.map((cmd, idx) => (
-                <span key={cmd} className="inline-flex items-center gap-1.5">
+              <div className="flex flex-wrap items-start justify-between gap-4">
+                <div>
                   <span
-                    className="font-mono-code border border-[#3B4656] bg-[#161C27] px-2 py-0.5 text-[11px]"
-                    style={{ color: recommendation.accent }}
+                    className={`hud-label inline-block border px-2.5 py-1 text-[10px] ${recommendation.badgeClasses}`}
                   >
-                    {cmd}
+                    Recommended Lane
                   </span>
-                  {idx < recommendation.commands.length - 1 && (
-                    <span aria-hidden="true" className="text-xs text-[#475569]">
-                      →
-                    </span>
-                  )}
-                </span>
-              ))}
-            </div>
-
-            <div className="mt-auto border border-[#3B4656] bg-[#0B0D13]">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#3B4656] px-4 py-2.5">
-                <span className="hud-label text-[10px] text-[#94A3B8]">
-                  Tailored Starter Prompt
-                </span>
-                <button
-                  type="button"
-                  onClick={() =>
-                    copy(
-                      recommendation.starterPrompt,
-                      "picker-prompt",
-                      pickerPromptRef.current
-                    )
-                  }
-                  className="hud-label inline-flex items-center gap-1.5 border border-[#3B4656] bg-[#1A212B] px-3 py-1 text-[10px] text-[#F2F1EE] transition-colors hover:border-[#D4A037]"
+                  <h3 className="font-display mt-2.5 text-3xl font-bold text-[#F2F1EE]">
+                    {recommendation.name}
+                  </h3>
+                  <p className="mt-1 font-mono-code text-xs text-[#94A3B8]">
+                    Selection: {scope} · {clarity} · {risk} Risk
+                  </p>
+                </div>
+                <Link
+                  to={`/workflows?lane=${recommendation.id}`}
+                  className="hud-label inline-flex shrink-0 items-center gap-1.5 border border-[#D4A037] bg-[#161C27] px-3.5 py-2 text-[10px] text-[#F2F1EE] transition-colors hover:bg-[#F2F1EE] hover:text-[#0B0B0C]"
                 >
-                  {pickerCopied ? (
-                    <>
-                      <Check className="h-3 w-3 text-[#1F9D8B]" aria-hidden="true" />
-                      Copied
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="h-3 w-3" aria-hidden="true" />
-                      Copy starter prompt
-                    </>
-                  )}
-                </button>
+                  Open {recommendation.name}
+                  <ArrowRight className="h-3 w-3" aria-hidden="true" />
+                </Link>
               </div>
-              <pre
-                ref={pickerPromptRef}
-                data-testid="picker-prompt"
-                className="font-mono-code overflow-x-auto whitespace-pre-wrap px-4 py-4 text-xs leading-relaxed text-[#F2F1EE]"
+
+              <p
+                data-testid="picker-rationale"
+                className="max-w-[78ch] text-sm leading-relaxed text-[#CBD5E1]"
               >
-                {recommendation.starterPrompt}
-              </pre>
-              {pickerFallback && (
-                <p
-                  role="status"
-                  className="hud-label border-t border-[#3B4656] bg-[#1A212B] px-4 py-2 text-[10px] text-[#D4A037]"
-                >
-                  Press Ctrl/Cmd+C to copy
-                </p>
-              )}
+                {recommendation.rationale}
+              </p>
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                {recommendation.commands.map((cmd, idx) => (
+                  <span key={cmd} className="inline-flex items-center gap-1.5">
+                    <span
+                      className="font-mono-code border border-[#3B4656] bg-[#161C27] px-2 py-0.5 text-[11px]"
+                      style={{ color: recommendation.accent }}
+                    >
+                      {cmd}
+                    </span>
+                    {idx < recommendation.commands.length - 1 && (
+                      <span aria-hidden="true" className="text-xs text-[#475569]">
+                        →
+                      </span>
+                    )}
+                  </span>
+                ))}
+              </div>
             </div>
           </div>
+        </div>
+      </section>
+
+      {/* 02 / Recommended-Lane Obsidian Graph + Starter Prompt directly beneath it */}
+      <section id={`${p}guide-graph`} aria-labelledby={`${p}guide-graph-heading`}>
+        {!embedded && (
+          <SectionEyebrow
+            number="02"
+            title="Lane Map"
+            meta="Visualizing your recommended lane"
+          />
+        )}
+        <h2 id={`${p}guide-graph-heading`} className="sr-only">
+          Interactive Guide Map
+        </h2>
+        <ObsidianGuideGraph
+          activeFilter={graphFilter}
+          onFilterChange={setGraphFilter}
+        />
+
+        <div className="px-6 pb-10 md:px-14 md:pb-12">
+          <div
+            data-testid="picker-prompt-card"
+            className="overflow-hidden rounded-2xl bg-[#14171F] shadow-[0_8px_28px_rgba(0,0,0,0.42)]"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2 bg-[#1A1E28] px-6 py-3.5">
+              <span className="hud-label text-[10px] text-[#CBD5E1]">
+                Prompt for the agent to run {recommendation.name}
+              </span>
+              <button
+                type="button"
+                onClick={() =>
+                  copy(
+                    recommendation.starterPrompt,
+                    "picker-prompt",
+                    pickerPromptRef.current
+                  )
+                }
+                className="hud-label inline-flex items-center gap-1.5 rounded-md bg-[#0F1218] px-3 py-1.5 text-[10px] text-[#F2F1EE] transition-colors hover:text-[#2DD4BF]"
+              >
+                {pickerCopied ? (
+                  <>
+                    <Check className="h-3 w-3 text-[#1F9D8B]" aria-hidden="true" />
+                    Copied
+                  </>
+                ) : (
+                  <>
+                    <Copy className="h-3 w-3" aria-hidden="true" />
+                    Copy starter prompt
+                  </>
+                )}
+              </button>
+            </div>
+            <pre
+              ref={pickerPromptRef}
+              data-testid="picker-prompt"
+              className="font-mono-code overflow-x-auto whitespace-pre-wrap bg-[#0B0D13] px-6 py-5 text-xs leading-relaxed text-[#F2F1EE]"
+            >
+              {recommendation.starterPrompt}
+            </pre>
+            {pickerFallback && (
+              <p
+                role="status"
+                className="hud-label bg-[#1A212B] px-6 py-2.5 text-[10px] text-[#D4A037]"
+              >
+                Press Ctrl/Cmd+C to copy
+              </p>
+            )}
           </div>
         </div>
       </section>

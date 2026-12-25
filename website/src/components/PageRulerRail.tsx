@@ -18,15 +18,23 @@ const WAVE_SIGMA = 82;
 const PROXIMITY_RADIUS = 240;
 const FALLBACK_RAIL_HEIGHT = 800;
 
-const CHAR_GAP_X = 9.5;
-const CHAR_GAP_Y = 10.2;
-const TITLE_CHAR_GAP_X = 11.4;
-const PASSED_CHAR_GAP_X = 7.4;
-const ACTIVE_TITLE_Y = 82;
+const CHAR_GAP_Y = 11.5;
+const TRACKING_GAP = 1;
+const SCALE_ACTIVE = 1.0;
+const SCALE_QUEUED = 0.27;
+const SCALE_RULER = 0.27;
+const SCALE_PASSED = 0.24;
+const QUEUED_SPREAD = 0.31;
+const PASSED_SPREAD = 0.28;
+const MAX_PASSED_VISIBLE = 3;
 const PASSED_STACK_TOP_Y = 58;
-const PASSED_ROW_H = 16;
+const PASSED_ROW_H = 15;
+const PEEL_WINDOW_FRACTION = 0.42;
 const BOTTOM_PAD = 32;
 const QUEUE_ROW_H = 21;
+const RULER_TEXT_RIGHT = 92;
+const ACTIVE_TEXT_SHADOW = "0 2px 16px rgba(9, 11, 16, 0.92)";
+const SUBTLE_TEXT_SHADOW = "0 1px 8px rgba(9, 11, 16, 0.85)";
 
 function clamp01(n: number) {
   return Math.max(0, Math.min(1, n));
@@ -78,6 +86,8 @@ export function PageRulerRail({ sections }: PageRulerRailProps) {
   const tickLabelRefs = useRef<(HTMLSpanElement | null)[]>([]);
   const wordRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const charRefs = useRef<Array<Array<HTMLSpanElement | null>>>([]);
+  const charOffsetsRef = useRef<number[][]>([]);
+  const wordWidthsRef = useRef<number[]>([]);
 
   const draggingRef = useRef(false);
   const rafRef = useRef<number | null>(null);
@@ -95,6 +105,32 @@ export function PageRulerRail({ sections }: PageRulerRailProps) {
   });
 
   const [activeIndex, setActiveIndex] = useState(0);
+
+  const measureCharOffsets = useCallback(() => {
+    const nextOffsets: number[][] = [];
+    const nextWidths: number[] = [];
+
+    for (let idx = 0; idx < sections.length; idx++) {
+      const chars = sections[idx].label.split("");
+      const charEls = charRefs.current[idx] ?? [];
+      const offsets = new Array<number>(chars.length);
+      let acc = 0;
+
+      for (let c = chars.length - 1; c >= 0; c--) {
+        const span = charEls[c];
+        const fallbackW = chars[c] === " " ? 13 : 26;
+        const w = span && span.offsetWidth > 0 ? span.offsetWidth : fallbackW;
+        offsets[c] = -acc;
+        acc += w + TRACKING_GAP;
+      }
+
+      nextOffsets.push(offsets);
+      nextWidths.push(Math.max(0, acc - TRACKING_GAP));
+    }
+
+    charOffsetsRef.current = nextOffsets;
+    wordWidthsRef.current = nextWidths;
+  }, [sections]);
 
   const paintFrame = useCallback(() => {
     const st = stateRef.current;
@@ -142,21 +178,24 @@ export function PageRulerRail({ sections }: PageRulerRailProps) {
     }
 
     // 2. Exact 4-state end-first kinetic section choreography driven by real section windows:
-    //    - Section 0 at top: "active" (big white horizontal title on top-right)
-    //    - Upcoming sections: "queued" (horizontal green stacked at bottom-right; NONE vertical at scroll=0)
-    //    - Transitioning section: u ∈ (0, 1) between prevPos and currPos:
-    //        * 0..0.48: last character (closest to ruler) peels FIRST vertically onto ruler (bottom-to-top)
-    //        * 0.48..1: vertical word glides up; last character peels FIRST horizontally into top-right white title
-    //    - Passed sections (i < active): small dim gray horizontal stack above the active title
+    //    - Section 0 at top: "active" (native 32px white display title at top-right)
+    //    - Upcoming sections: "queued" (small horizontal green stacked at bottom-right)
+    //    - Transitioning section: u ∈ (0, 1) over the last ~42% before currPos:
+    //        * 0..0.45: last character (closest to ruler) peels FIRST vertically onto ruler (bottom-to-top)
+    //        * 0.45..1: vertical word glides up; last character unfolds FIRST into large top-right white title
+    //    - Passed sections (i < active): small dim gray horizontal stack above the active title (capped at 3)
     const n = sections.length;
     const pos = st.positions;
 
-    // Determine exact transition progress u_i ∈ [0, 1] for each section
+    // Determine exact transition progress u_i ∈ [0, 1] with adaptive window for short sections
     const uValues: number[] = sections.map((_, i) => {
       if (i === 0) return 1;
       const start = pos[i - 1] ?? fallbackSectionPct(i - 1, n);
       const end = Math.max(start + 0.001, pos[i] ?? fallbackSectionPct(i, n));
-      return clamp01((p - start) / (end - start));
+      const span = Math.max(0.001, end - start);
+      const peelFraction = Math.min(0.85, Math.max(PEEL_WINDOW_FRACTION, 0.07 / span));
+      const peelStart = end - span * peelFraction;
+      return clamp01((p - peelStart) / Math.max(0.001, end - peelStart));
     });
 
     // Determine stage for each section based on u_i and next section's u_{i+1}
@@ -177,49 +216,89 @@ export function PageRulerRail({ sections }: PageRulerRailProps) {
       .map((s, idx) => (s === "passed" ? idx : -1))
       .filter((idx) => idx >= 0);
 
+    const visiblePassedCount = Math.min(MAX_PASSED_VISIBLE, passedIndices.length);
+    const activeTitleY =
+      PASSED_STACK_TOP_Y +
+      visiblePassedCount * PASSED_ROW_H +
+      (visiblePassedCount > 0 ? 28 : 24);
+
     for (let idx = 0; idx < n; idx++) {
       const btn = wordRefs.current[idx];
       if (!btn) continue;
       const chars = sections[idx].label.split("");
       const charEls = charRefs.current[idx] ?? [];
       const wordLen = chars.length;
-      const wordW = wordLen * CHAR_GAP_X;
       const stage = stages[idx];
       const ui = uValues[idx];
       const uNext = idx + 1 < n ? uValues[idx + 1] : 0;
 
+      let offsets = charOffsetsRef.current[idx];
+      let wordW = wordWidthsRef.current[idx] ?? 0;
+      if (!offsets || offsets.length !== wordLen) {
+        offsets = new Array<number>(wordLen);
+        let acc = 0;
+        for (let c = wordLen - 1; c >= 0; c--) {
+          offsets[c] = -acc;
+          acc += (chars[c] === " " ? 13 : 26) + TRACKING_GAP;
+        }
+        wordW = Math.max(0, acc - TRACKING_GAP);
+      }
+
       btn.setAttribute("data-kinetic-stage", stage);
       btn.style.top = "0px";
-      btn.style.right = "88px";
-      btn.style.width = `${Math.max(44, wordW + 16).toFixed(0)}px`;
+      btn.style.right = `${RULER_TEXT_RIGHT}px`;
 
-      // Compute anchor Y for button hitbox
+      const hitboxScale =
+        stage === "active"
+          ? SCALE_ACTIVE
+          : stage === "passed"
+            ? PASSED_SPREAD
+            : stage === "queued"
+              ? QUEUED_SPREAD
+              : lerp(QUEUED_SPREAD, SCALE_ACTIVE, clamp01((ui - 0.45) / 0.55));
+      btn.style.width = `${Math.max(44, wordW * hitboxScale + 12).toFixed(0)}px`;
+
+      // Compute anchor Y for button hitbox (departing "ruler" word launches from top of remaining queue)
       const queueOrder = queuedIndices.indexOf(idx);
-      const rowsFromBottom = queueOrder >= 0 ? queuedIndices.length - 1 - queueOrder : 0;
+      const rowsFromBottom =
+        stage === "ruler"
+          ? queuedIndices.length
+          : queueOrder >= 0
+            ? queuedIndices.length - 1 - queueOrder
+            : 0;
       const queuedY = vh - BOTTOM_PAD - rowsFromBottom * QUEUE_ROW_H;
 
       const passedOrder = passedIndices.indexOf(idx);
-      const passedY =
-        PASSED_STACK_TOP_Y +
-        (passedOrder >= 0 ? Math.max(0, passedOrder - Math.max(0, passedIndices.length - 3)) : 0) *
-          PASSED_ROW_H;
+      const hiddenPassedCount = Math.max(0, passedIndices.length - MAX_PASSED_VISIBLE);
+      const isFadedOutPassed = stage === "passed" && passedOrder >= 0 && passedOrder < hiddenPassedCount;
+      const visiblePassedSlot = Math.max(0, passedOrder - hiddenPassedCount);
+      const passedY = PASSED_STACK_TOP_Y + visiblePassedSlot * PASSED_ROW_H;
 
-      // Active section smoothly shrinks upward toward passed stack as next section arrives
+      btn.style.pointerEvents = isFadedOutPassed ? "none" : "auto";
+
+      // Active section smoothly shrinks upward into the newest passed slot as next section arrives
+      const nextPassedSlot = Math.min(MAX_PASSED_VISIBLE - 1, passedIndices.length);
+      const activeTargetPassedY = PASSED_STACK_TOP_Y + nextPassedSlot * PASSED_ROW_H;
       const passFade = clamp01(uNext);
-      const activeToPassedY = lerp(ACTIVE_TITLE_Y + Math.min(2, passedIndices.length) * 2, passedY, easeInOutCubic(passFade));
+      const activeToPassedY = lerp(activeTitleY, activeTargetPassedY, easeInOutCubic(passFade));
 
       // Travel along ruler between bottom-right and top-right title dock
-      const tToRuler = clamp01(ui / 0.48);
-      const tRide = clamp01((ui - 0.14) / 0.62);
-      const tToTitle = clamp01((ui - 0.48) / 0.52);
-      const rulerCenterY = lerp(vh - BOTTOM_PAD - 56, ACTIVE_TITLE_Y + 42, easeInOutCubic(tRide));
+      const tToRuler = clamp01(ui / 0.45);
+      const tRide = clamp01((ui - 0.12) / 0.64);
+      const tToTitle = clamp01((ui - 0.45) / 0.55);
+      const rulerStartY = Math.min(queuedY, vh - BOTTOM_PAD - 56);
+      const rulerCenterY = lerp(rulerStartY, activeTitleY + 46, easeInOutCubic(tRide));
 
-      let btnY = ACTIVE_TITLE_Y;
+      let btnY = activeTitleY;
       let btnX = 0;
       if (stage === "queued") {
         btnY = queuedY;
       } else if (stage === "ruler") {
-        btnY = lerp(lerp(queuedY, rulerCenterY, easeInOutCubic(tToRuler)), ACTIVE_TITLE_Y, easeInOutCubic(tToTitle));
+        btnY = lerp(
+          lerp(queuedY, rulerCenterY, easeInOutCubic(tToRuler)),
+          activeTitleY,
+          easeInOutCubic(tToTitle)
+        );
         btnX = lerp(0, 14, easeInOutCubic(tToRuler) * (1 - easeInOutCubic(tToTitle)));
       } else if (stage === "active") {
         btnY = activeToPassedY;
@@ -227,7 +306,8 @@ export function PageRulerRail({ sections }: PageRulerRailProps) {
         btnY = passedY;
       }
 
-      btn.style.transform = `translate3d(${btnX.toFixed(1)}px, ${(btnY - 9).toFixed(1)}px, 0)`;
+      // 42px display spans have vertical center at 21px from top of button
+      btn.style.transform = `translate3d(${btnX.toFixed(1)}px, ${(btnY - 21).toFixed(1)}px, 0)`;
 
       const hoverBoost =
         st.hoverY !== null && st.hoverStrength > 0
@@ -240,71 +320,73 @@ export function PageRulerRail({ sections }: PageRulerRailProps) {
         if (!span) continue;
 
         const revIdx = wordLen - 1 - c; // 0 for LAST letter (closest to ruler), wordLen-1 for FIRST letter
+        const ax = offsets[c];
+        const ay = 0;
+        const qx = ax * QUEUED_SPREAD;
+        const qy = 0;
+        const px = ax * PASSED_SPREAD;
+        const py = 0;
+        const rx = 22;
+        const ry = revIdx * CHAR_GAP_Y - (wordLen - 1) * CHAR_GAP_Y * 0.5;
 
         if (reduced) {
-          const gap = stage === "passed" ? PASSED_CHAR_GAP_X : stage === "active" ? TITLE_CHAR_GAP_X : CHAR_GAP_X;
-          const rx = -revIdx * gap;
+          const x = stage === "passed" ? px : stage === "active" ? ax : qx;
+          const scale =
+            stage === "passed" ? SCALE_PASSED : stage === "active" ? SCALE_ACTIVE : SCALE_QUEUED;
           const color =
             stage === "passed"
               ? lerpRgb(COLOR_GRAY, COLOR_GRAY, 0)
               : stage === "active"
                 ? lerpRgb(COLOR_WHITE, COLOR_WHITE, 0)
                 : lerpRgb(COLOR_GREEN, COLOR_GREEN, 0);
-          span.style.transform = `translate3d(${rx.toFixed(1)}px, 0px, 0) rotate(0deg) scale(${stage === "passed" ? 0.78 : stage === "active" ? 1.24 : 1})`;
+          span.style.transform = `translate3d(${x.toFixed(1)}px, 0px, 0) rotate(0deg) scale(${scale})`;
           span.style.color = color;
-          span.style.opacity = stage === "passed" ? "0.7" : "0.96";
+          span.style.opacity = isFadedOutPassed ? "0" : stage === "passed" ? "0.7" : "0.98";
+          span.style.textShadow = stage === "active" ? ACTIVE_TEXT_SHADOW : SUBTLE_TEXT_SHADOW;
           continue;
         }
 
-        // End-first stagger: revIdx=0 (e.g. 'G' in CATALOG, 'E' in PERFORMANCE) starts immediately
+        // End-first stagger: revIdx=0 (last character closest to ruler) starts immediately
         const stagger = wordLen > 1 ? (revIdx / (wordLen - 1)) * 0.46 : 0;
         const cToRuler = easeInOutCubic(clamp01((tToRuler - stagger * 0.72) / 0.52));
         const cToTitle = easeInOutCubic(clamp01((tToTitle - stagger * 0.72) / 0.52));
 
-        // 1. Queued bottom-right horizontal green
-        const qx = -revIdx * CHAR_GAP_X;
-        const qy = 0;
-
-        // 2. Vertical train on ruler (bottom-to-top, last letter LEADING upward)
-        const rx = 20;
-        const ry = revIdx * CHAR_GAP_Y - (wordLen - 1) * CHAR_GAP_Y * 0.5;
-
-        // 3. Active top-right horizontal white title (unfolds right-to-left from last letter)
-        const ax = -revIdx * TITLE_CHAR_GAP_X;
-        const ay = 0;
-
-        // 4. Passed small gray horizontal word stacked above active title
-        const px = -revIdx * PASSED_CHAR_GAP_X;
-        const py = 0;
-
         if (stage === "passed") {
-          span.style.transform = `translate3d(${px.toFixed(1)}px, ${py.toFixed(1)}px, 0) rotate(0deg) scale(${(0.76 + hoverBoost * 0.14).toFixed(3)})`;
+          const scale = SCALE_PASSED + hoverBoost * 0.04;
+          span.style.transform = `translate3d(${px.toFixed(1)}px, ${py.toFixed(1)}px, 0) rotate(0deg) scale(${scale.toFixed(3)})`;
           span.style.color = lerpRgb(COLOR_GRAY, COLOR_WHITE, hoverBoost * 0.7);
-          span.style.opacity = (0.62 + hoverBoost * 0.35).toFixed(2);
+          span.style.opacity = isFadedOutPassed ? "0" : (0.64 + hoverBoost * 0.34).toFixed(2);
+          span.style.textShadow = SUBTLE_TEXT_SHADOW;
         } else if (stage === "active") {
           const tShrink = easeInOutCubic(clamp01((passFade - 0.15) / 0.75));
           const x = lerp(ax, px, tShrink);
           const y = lerp(ay, py, tShrink);
-          const scale = lerp(1.26, 0.76, tShrink) + hoverBoost * 0.12;
+          const scale = lerp(SCALE_ACTIVE, SCALE_PASSED, tShrink) + hoverBoost * 0.03;
           span.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) rotate(0deg) scale(${scale.toFixed(3)})`;
           span.style.color = lerpRgb(COLOR_WHITE, COLOR_GRAY, tShrink);
           span.style.opacity = lerp(1, 0.68, tShrink).toFixed(2);
+          span.style.textShadow = tShrink < 0.5 ? ACTIVE_TEXT_SHADOW : SUBTLE_TEXT_SHADOW;
         } else if (stage === "queued") {
-          span.style.transform = `translate3d(${qx.toFixed(1)}px, ${qy.toFixed(1)}px, 0) rotate(0deg) scale(${(0.98 + hoverBoost * 0.16).toFixed(3)})`;
+          const scale = SCALE_QUEUED + hoverBoost * 0.05;
+          span.style.transform = `translate3d(${qx.toFixed(1)}px, ${qy.toFixed(1)}px, 0) rotate(0deg) scale(${scale.toFixed(3)})`;
           span.style.color = lerpRgb(COLOR_GREEN, COLOR_WHITE, hoverBoost * 0.3);
-          span.style.opacity = (0.88 + hoverBoost * 0.12).toFixed(2);
+          span.style.opacity = (0.9 + hoverBoost * 0.1).toFixed(2);
+          span.style.textShadow = SUBTLE_TEXT_SHADOW;
         } else {
-          // Smooth end-first peel: queued -> vertical ruler -> active title
+          // Smooth end-first peel: queued -> vertical ruler -> active native 32px title
           const xMid = lerp(qx, rx, cToRuler);
           const yMid = lerp(qy, ry, cToRuler);
           const x = lerp(xMid, ax, cToTitle);
           const y = lerp(yMid, ay, cToTitle);
           const rotMid = lerp(0, -90, cToRuler);
           const rot = lerp(rotMid, 0, cToTitle);
-          const scale = lerp(lerp(0.98, 0.94, cToRuler), 1.26, cToTitle) + hoverBoost * 0.12;
+          const scale =
+            lerp(lerp(SCALE_QUEUED, SCALE_RULER, cToRuler), SCALE_ACTIVE, cToTitle) +
+            hoverBoost * 0.03;
           span.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) rotate(${rot.toFixed(1)}deg) scale(${scale.toFixed(3)})`;
           span.style.color = lerpRgb(COLOR_GREEN, COLOR_WHITE, cToTitle);
           span.style.opacity = "1";
+          span.style.textShadow = cToTitle > 0.5 ? ACTIVE_TEXT_SHADOW : SUBTLE_TEXT_SHADOW;
         }
       }
     }
@@ -339,15 +421,15 @@ export function PageRulerRail({ sections }: PageRulerRailProps) {
       lastTsRef.current = ts;
 
       const diff = st.targetProgress - st.smoothProgress;
-      if (prefersReducedMotion() || Math.abs(diff) < 0.0002) {
+      if (prefersReducedMotion() || Math.abs(diff) < 0.0005) {
         st.smoothProgress = st.targetProgress;
         paintFrame();
         lastTsRef.current = 0;
         return;
       }
 
-      // Silky frame-rate-independent exponential smoothing for stepped mouse wheels
-      st.smoothProgress += diff * (1 - Math.exp(-14 * dt));
+      // Snappy frame-rate-independent smoothing to eliminate title docking lag
+      st.smoothProgress += diff * (1 - Math.exp(-28 * dt));
       paintFrame();
       rafRef.current = window.requestAnimationFrame(tickRaf);
     },
@@ -386,20 +468,36 @@ export function PageRulerRail({ sections }: PageRulerRailProps) {
       st.targetProgress = maxScroll > 0 ? clamp01(window.scrollY / maxScroll) : 0;
 
       if (sections.length > 0) {
-        st.positions = sections.map((sec, idx) => {
+        const vh = window.innerHeight || FALLBACK_RAIL_HEIGHT;
+        const readingLine = vh * 0.42;
+        const n = sections.length;
+        const raw = sections.map((sec, idx) => {
           if (idx === 0) return 0;
-          if (maxScroll <= 0) return fallbackSectionPct(idx, sections.length);
+          if (maxScroll <= 0) return fallbackSectionPct(idx, n);
           const el = document.getElementById(sec.id);
-          if (!el) return fallbackSectionPct(idx, sections.length);
+          if (!el) return fallbackSectionPct(idx, n);
           const docTop = el.getBoundingClientRect().top + window.scrollY;
-          return clamp01(docTop / maxScroll);
+          return clamp01((docTop - readingLine) / maxScroll);
         });
+        const minGap = Math.min(0.06, 0.7 / Math.max(1, n));
+        const pos = [...raw];
+        pos[0] = 0;
+        for (let i = n - 2; i >= 1; i--) {
+          if (pos[i] > pos[i + 1] - minGap) {
+            pos[i] = Math.max(0, pos[i + 1] - minGap);
+          }
+        }
+        for (let i = 1; i < n; i++) {
+          if (pos[i] < pos[i - 1] + minGap) {
+            pos[i] = Math.min(1, pos[i - 1] + minGap);
+          }
+        }
+        st.positions = pos;
 
-        const flipLine = window.innerHeight * 0.25;
         let current = 0;
-        for (let i = 0; i < sections.length; i++) {
+        for (let i = 0; i < n; i++) {
           const el = document.getElementById(sections[i].id);
-          if (el && el.getBoundingClientRect().top <= flipLine) {
+          if (el && el.getBoundingClientRect().top <= readingLine) {
             current = i;
           }
         }
@@ -415,12 +513,25 @@ export function PageRulerRail({ sections }: PageRulerRailProps) {
   );
 
   useEffect(() => {
+    let active = true;
     stateRef.current.positions = sections.map((_, i) => fallbackSectionPct(i, sections.length));
+    measureCharOffsets();
     measureAndSyncScroll(true);
     const onScroll = () => measureAndSyncScroll(false);
-    const onResize = () => measureAndSyncScroll(true);
+    const onResize = () => {
+      measureCharOffsets();
+      measureAndSyncScroll(true);
+    };
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onResize);
+
+    if (typeof document !== "undefined" && document.fonts?.ready) {
+      document.fonts.ready.then(() => {
+        if (!active) return;
+        measureCharOffsets();
+        measureAndSyncScroll(true);
+      });
+    }
 
     let resizeObserver: ResizeObserver | null = null;
     if (typeof ResizeObserver === "function" && document.body) {
@@ -429,6 +540,7 @@ export function PageRulerRail({ sections }: PageRulerRailProps) {
     }
 
     return () => {
+      active = false;
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onResize);
       resizeObserver?.disconnect();
@@ -437,7 +549,7 @@ export function PageRulerRail({ sections }: PageRulerRailProps) {
         rafRef.current = null;
       }
     };
-  }, [measureAndSyncScroll, sections]);
+  }, [measureAndSyncScroll, measureCharOffsets, sections]);
 
   // Wide passive proximity trigger zone extending 240px from the right edge
   useEffect(() => {
@@ -593,6 +705,13 @@ export function PageRulerRail({ sections }: PageRulerRailProps) {
 
   return (
     <div className="pointer-events-none fixed inset-y-0 right-0 z-40 hidden lg:block">
+      {/* Soft top-right readability scrim behind the floating kinetic title */}
+      <div
+        aria-hidden="true"
+        data-testid="ruler-title-scrim"
+        className="pointer-events-none fixed top-12 right-[76px] h-48 w-[28rem] bg-[radial-gradient(ellipse_at_top_right,rgba(9,11,16,0.88)_0%,rgba(9,11,16,0.48)_48%,transparent_76%)]"
+      />
+
       {/* Scroll-driven end-first kinetic section labels */}
       <nav ref={navRef} aria-label="Sections">
         {sections.map((sec, idx) => {
@@ -616,8 +735,8 @@ export function PageRulerRail({ sections }: PageRulerRailProps) {
               onPointerLeave={clearHover}
               onFocus={() => focusCheckpoint(idx)}
               onBlur={clearHover}
-              style={{ top: "0px", right: "88px" }}
-              className="pointer-events-auto fixed h-5 cursor-pointer bg-transparent text-right focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2DD4BF]"
+              style={{ top: "0px", right: `${RULER_TEXT_RIGHT}px` }}
+              className="pointer-events-auto fixed h-11 cursor-pointer bg-transparent text-right focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2DD4BF]"
             >
               {chars.map((ch, cIdx) => (
                 <span
@@ -630,11 +749,12 @@ export function PageRulerRail({ sections }: PageRulerRailProps) {
                     right: 0,
                     top: 0,
                     display: "inline-block",
-                    transformOrigin: "center center",
+                    transformOrigin: "right center",
                     willChange: "transform, color, opacity",
                     color: idx === 0 ? "#F2F1EE" : "#2DD4BF",
+                    textShadow: idx === 0 ? ACTIVE_TEXT_SHADOW : SUBTLE_TEXT_SHADOW,
                   }}
-                  className="font-mono-code text-[11px] font-bold tracking-wider uppercase"
+                  className="font-display text-[42px] leading-none font-extrabold tracking-tight uppercase"
                 >
                   {ch === " " ? "\u00A0" : ch}
                 </span>

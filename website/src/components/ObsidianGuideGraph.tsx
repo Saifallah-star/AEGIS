@@ -77,7 +77,7 @@ function buildGraphData(): { nodes: GuideNode[]; edges: GuideEdge[] } {
       y: 270,
       title: "AEGIS Knowledge Graph",
       summary: `AEGIS organizes ${catalog.totals.skillCount} reusable Skills, ${catalog.totals.subagentCount} isolated Subagents, and ${lanes.length} Adaptive Workflow Lanes so coding agents stay sharp instead of drowning in one huge chat.`,
-      analogy: "Think of this map like an Obsidian graph: click any circle to read only that node, drag nodes around, or follow the Next Step links along any path.",
+      analogy: "Start with a core concept or jump straight into the lane that fits your current task.",
       linkTo: "/catalog",
       linkLabel: "Browse full catalog",
     },
@@ -695,7 +695,6 @@ export function ObsidianGuideGraph({
     });
     paintGraphPositions();
     setSelectedId("aegis");
-    setFilter("all");
   };
 
   const isPromptCopied = copiedKey === `graph-prompt-${selectedNode.id}`;
@@ -734,9 +733,6 @@ export function ObsidianGuideGraph({
         </div>
 
         <div className="flex items-center gap-4">
-          <span className="hud-label hidden text-[9px] text-[#94A3B8] sm:inline">
-            Click node to read · Drag to rearrange
-          </span>
           <button
             type="button"
             onClick={handleResetLayout}

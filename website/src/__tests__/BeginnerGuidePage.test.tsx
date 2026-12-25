@@ -21,9 +21,39 @@ describe("BeginnerGuidePage (Obsidian Graph + Lane Picker)", () => {
     vi.useRealTimers();
   });
 
-  describe("01 / Interactive Obsidian Graph", () => {
-    it("renders core concept nodes, workflow step nodes, and connecting SVG edges", () => {
+  describe("02 / Recommended-Lane Obsidian Graph", () => {
+    it("renders unified Picker/Recommendation card → Obsidian graph → Prompt in order with illustrative labels", () => {
       renderGuide();
+
+      const picker = screen.getByRole("region", { name: /lane & prompt picker/i });
+      const rec = within(picker).getByTestId("picker-recommendation");
+      const graph = screen.getByTestId("obsidian-guide-graph");
+      const promptCard = screen.getByTestId("picker-prompt-card");
+
+      expect(within(picker).getByText(/Scope of the project or feature/i)).toBeInTheDocument();
+      expect(
+        within(picker).getByText(/Clarity of the feature in your head or documentation/i)
+      ).toBeInTheDocument();
+      expect(within(picker).getByText(/Risk of implementing this feature/i)).toBeInTheDocument();
+
+      expect(
+        rec.compareDocumentPosition(graph) & Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy();
+      expect(
+        graph.compareDocumentPosition(promptCard) & Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy();
+
+      expect(graph.querySelector('[data-node-id="fast-diag"]')).not.toBeNull();
+      expect(graph.querySelector('[data-node-id="full-drift"]')).toBeNull();
+      expect(graph.querySelector('[data-node-id="std-impl"]')).toBeNull();
+    });
+
+    it("renders core concept nodes, workflow step nodes, and connecting SVG edges when switched to All", async () => {
+      const user = userEvent.setup();
+      renderGuide();
+
+      const filterGroup = screen.getByRole("group", { name: /Filter guide graph/i });
+      await user.click(within(filterGroup).getByRole("button", { name: "All" }));
 
       const graph = screen.getByTestId("obsidian-guide-graph");
       expect(graph).toBeInTheDocument();
@@ -57,6 +87,9 @@ describe("BeginnerGuidePage (Obsidian Graph + Lane Picker)", () => {
     it("updates the single docked inspector when clicking concept nodes", async () => {
       const user = userEvent.setup();
       renderGuide();
+
+      const filterGroup = screen.getByRole("group", { name: /Filter guide graph/i });
+      await user.click(within(filterGroup).getByRole("button", { name: "All" }));
 
       const graph = screen.getByTestId("obsidian-guide-graph");
       const inspector = screen.getByTestId("guide-node-inspector");
@@ -164,7 +197,7 @@ describe("BeginnerGuidePage (Obsidian Graph + Lane Picker)", () => {
         const result = within(picker).getByTestId("picker-recommendation");
         expect(within(result).getByRole("heading", { name: expectedLaneName })).toBeInTheDocument();
         expect(within(result).getByTestId("picker-rationale").textContent?.trim().length).toBeGreaterThan(20);
-        expect(within(result).getByTestId("picker-prompt").textContent).toContain(expectedCommand);
+        expect(screen.getByTestId("picker-prompt").textContent).toContain(expectedCommand);
 
         const laneLink = within(result).getByRole("link", {
           name: new RegExp(`Open ${expectedLaneName}`, "i"),
@@ -182,12 +215,12 @@ describe("BeginnerGuidePage (Obsidian Graph + Lane Picker)", () => {
       });
 
       renderGuide();
-      const result = screen.getByTestId("picker-recommendation");
-      await user.click(within(result).getByRole("button", { name: /Copy starter prompt/i }));
+      const promptCard = screen.getByTestId("picker-prompt-card");
+      await user.click(within(promptCard).getByRole("button", { name: /Copy starter prompt/i }));
 
       expect(writeText).toHaveBeenCalledTimes(1);
       expect(writeText.mock.calls[0][0]).toContain("/diagnosing-bugs");
-      expect(await within(result).findByText(/Copied/i)).toBeInTheDocument();
+      expect(await within(promptCard).findByText(/Copied/i)).toBeInTheDocument();
     });
 
     it("shows Press Ctrl/Cmd+C to copy fallback hint when clipboard write fails", async () => {
@@ -199,18 +232,18 @@ describe("BeginnerGuidePage (Obsidian Graph + Lane Picker)", () => {
       });
 
       renderGuide();
-      const result = screen.getByTestId("picker-recommendation");
-      await user.click(within(result).getByRole("button", { name: /Copy starter prompt/i }));
+      const promptCard = screen.getByTestId("picker-prompt-card");
+      await user.click(within(promptCard).getByRole("button", { name: /Copy starter prompt/i }));
 
       expect(writeText).toHaveBeenCalledTimes(1);
-      expect(await within(result).findByText(/Press Ctrl\/Cmd\+C to copy/i)).toBeInTheDocument();
+      expect(await within(promptCard).findByText(/Press Ctrl\/Cmd\+C to copy/i)).toBeInTheDocument();
     });
 
     it("renders accessible section navigation matching the two guide sections", () => {
       renderGuide();
       expect(screen.getByRole("navigation", { name: "Sections" })).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: /01\s+Guide Map/i })).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: /02\s+Lane Picker/i })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /01\s+Lane Picker/i })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /02\s+Lane Map/i })).toBeInTheDocument();
     });
   });
 });

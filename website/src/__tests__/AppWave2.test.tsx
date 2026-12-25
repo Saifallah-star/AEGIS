@@ -89,7 +89,7 @@ describe("Wave 2: App Shell, Overview, Floating Mascots, Ruler & Subagent Detail
 
     const nav = screen.getByRole("navigation", { name: "Sections" });
     const expectedLabels = [
-      "Agents",
+      "AEGIS",
       "Performance",
       "Workflows",
       "Catalog",
@@ -109,6 +109,31 @@ describe("Wave 2: App Shell, Overview, Floating Mascots, Ruler & Subagent Detail
     expect(Number(farTick?.getAttribute("data-influence"))).toBeLessThan(0.1);
   });
 
+  it("uses the kinetic ruler word as the sole large desktop section title with scrim", () => {
+    renderRoute("/");
+
+    const nav = screen.getByRole("navigation", { name: "Sections" });
+    const agentsBtn = within(nav).getByRole("button", { name: /01\s+AEGIS$/i });
+    expect(agentsBtn).toHaveAttribute("data-kinetic-stage", "active");
+
+    const charSpan = agentsBtn.querySelector("span");
+    expect(charSpan).not.toBeNull();
+    expect(charSpan?.className).toContain("font-display");
+    expect(charSpan?.className).toContain("text-[42px]");
+
+    for (const label of ["Performance", "Workflows", "Catalog", "Guide", "Install"]) {
+      const btn = within(nav).getByRole("button", { name: new RegExp(`\\d+\\s+${label}$`, "i") });
+      expect(btn).toHaveAttribute("data-kinetic-stage", "queued");
+    }
+
+    expect(screen.getByTestId("ruler-title-scrim")).toBeInTheDocument();
+
+    const perfEyebrow = screen.getByText(
+      (_, el) => el?.tagName === "P" && el.textContent === "02/Performance"
+    );
+    expect(perfEyebrow.closest(".sticky")?.className).toContain("lg:hidden");
+  });
+
   it("renders deep-space backdrop with aria-hidden behind roaming mascots", () => {
     renderRoute("/");
 
@@ -123,6 +148,7 @@ describe("Wave 2: App Shell, Overview, Floating Mascots, Ruler & Subagent Detail
     const arena = screen.getByTestId("roaming-mascot-arena");
     const orbitTracks = screen.getByTestId("solar-orbit-tracks");
     expect(orbitTracks.querySelectorAll("[data-orbit-ring]")).toHaveLength(6);
+    expect(orbitTracks.querySelectorAll("[data-orbit-trail]")).toHaveLength(6);
 
     const mascot = arena.querySelector('[data-roam-id="architect"]') as HTMLElement;
     expect(mascot).not.toBeNull();
@@ -152,8 +178,23 @@ describe("Wave 2: App Shell, Overview, Floating Mascots, Ruler & Subagent Detail
     expect(
       screen.getByRole("heading", { name: /Skills & Subagents Catalog/i })
     ).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: /Beginner Guide/i })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /^Guide$/i })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /Install AEGIS/i })).toBeInTheDocument();
+
+    const hero = document.getElementById("agents");
+    const heroText = hero?.textContent ?? "";
+    expect(heroText).not.toMatch(/\b(orbit|planets|magnify|reposition)\b/i);
+  });
+
+  it("renders all 5 section titles in PageRulerRail on /agents/architect", () => {
+    renderRoute("/agents/architect");
+
+    const nav = screen.getByRole("navigation", { name: "Sections" });
+    for (const label of ["architect", "Permissions", "Skills", "Workflows", "Roster"]) {
+      expect(
+        within(nav).getByRole("button", { name: new RegExp(`\\d+\\s+${label}$`, "i") })
+      ).toBeInTheDocument();
+    }
   });
 
   it("supports copying bound skill slash commands on Subagent Detail page", async () => {

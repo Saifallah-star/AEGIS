@@ -5,11 +5,13 @@ import { AGENT_METADATA, assetUrl, catalog, lanes } from "../lib/catalog";
 interface OrbitBody {
   id: string;
   angle: number;
-  baseSpeed: number; // rad/s (inner planets orbit faster than outer Pluto-like orbit)
-  rx: number;
-  ry: number;
+  depth: number; // 0 = deep far center, 1 = exits past viewport edge
+  angularSpeed: number; // rad/s
+  radialSpeed: number; // depth units / s
   x: number;
   y: number;
+  scale: number;
+  opacity: number;
   dragging: boolean;
 }
 
@@ -32,14 +34,14 @@ const ORDERED_IDS = [
   "reviewer",
 ];
 
-// Inner (faster) to outer (majestic Pluto-like) planetary orbital speeds & starting angles
-const ORBIT_SPECS: Array<{ angle: number; speed: number; label: string }> = [
-  { angle: -2.4, speed: 0.34, label: "Orbit 1" },
-  { angle: -0.7, speed: 0.28, label: "Orbit 2" },
-  { angle: 0.45, speed: 0.23, label: "Orbit 3" },
-  { angle: 2.15, speed: 0.19, label: "Orbit 4" },
-  { angle: 3.05, speed: 0.16, label: "Orbit 5" },
-  { angle: -1.55, speed: 0.13, label: "Orbit 6" },
+// Evenly staggered angles and visible depths so all 6 subagents stay on screen for multiple full orbits
+const ORBIT_SPECS: Array<{ angle: number; depth: number; angularSpeed: number; radialSpeed: number }> = [
+  { angle: -2.6, depth: 0.24, angularSpeed: 0.38, radialSpeed: 0.015 },
+  { angle: -1.55, depth: 0.35, angularSpeed: 0.36, radialSpeed: 0.016 },
+  { angle: -0.5, depth: 0.46, angularSpeed: 0.34, radialSpeed: 0.015 },
+  { angle: 0.55, depth: 0.57, angularSpeed: 0.33, radialSpeed: 0.017 },
+  { angle: 1.6, depth: 0.68, angularSpeed: 0.31, radialSpeed: 0.016 },
+  { angle: 2.65, depth: 0.78, angularSpeed: 0.30, radialSpeed: 0.015 },
 ];
 
 const MASCOT_BOX = 120;
@@ -49,9 +51,36 @@ const FALLBACK_HEIGHT = 780;
 const DRAG_THRESHOLD_PX = 6;
 const MAX_SCROLL_BOOST = 6.5;
 const SCROLL_DECAY_RATE = 3.6;
+const RESPAWN_START = 0.86;
+const RESPAWN_DEPTH = 0.14;
+const TRAIL_SAMPLES = 10;
+const TRAIL_ANGLE_SPAN = 0.48;
+const TRAIL_DEPTH_SPAN = 0.025;
 
 function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
+}
+
+function lerp(a: number, b: number, t: number): number {
+  return a + (b - a) * t;
+}
+
+function projectDepth(depth: number, w: number, h: number) {
+  const d = clamp(depth, 0, 1);
+  const p = Math.pow(d, 1.35);
+  const rx = lerp(w * 0.15, w * 0.55, p);
+  const ry = lerp(h * 0.15, h * 0.55, p);
+  const scale = lerp(0.42, 1.22, Math.pow(d, 1.15));
+
+  let opacity = 1;
+  if (d < RESPAWN_DEPTH) {
+    const t = d / RESPAWN_DEPTH;
+    opacity = 1 - Math.pow(1 - t, 2);
+  } else if (d > 0.88) {
+    opacity = Math.max(0, 1 - (d - 0.88) / 0.12);
+  }
+
+  return { rx, ry, scale, opacity };
 }
 
 function prefersReducedMotion(): boolean {
@@ -65,15 +94,18 @@ function prefersReducedMotion(): boolean {
 export function FloatingAgentsHero() {
   const sectionRef = useRef<HTMLElement | null>(null);
   const arenaRef = useRef<HTMLDivElement | null>(null);
-  const centerRef = useRef<HTMLDivElement | null>(null);
   const orbitSvgRef = useRef<SVGSVGElement | null>(null);
   const orbitEllipseRefs = useRef<(SVGEllipseElement | null)[]>([]);
+  const trailPathRefs = useRef<(SVGPathElement | null)[]>([]);
+  const trailGradRefs = useRef<(SVGLinearGradientElement | null)[]>([]);
   const elRefs = useRef<Record<string, HTMLAnchorElement | null>>({});
+  const echoRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const bodiesRef = useRef<OrbitBody[]>([]);
   const hoveredIdRef = useRef<string | null>(null);
   const dragRef = useRef<DragState | null>(null);
   const suppressClickIdRef = useRef<string | null>(null);
-  const scrollBoostRef = useRef<number>(0);
+  const scrollVelocityRef = useRef<number>(0);
+  const orbitDirRef = useRef<1 | -1>(1);
   const lastScrollYRef = useRef<number>(0);
   const arenaSizeRef = useRef<{ w: number; h: number }>({
     w: FALLBACK_WIDTH,
@@ -101,12 +133,88 @@ export function FloatingAgentsHero() {
   const applyTransform = (body: OrbitBody) => {
     const el = elRefs.current[body.id];
     if (!el) return;
-    el.style.transform = `translate3d(${body.x.toFixed(1)}px, ${body.y.toFixed(1)}px, 0)`;
+    const isHovered = hoveredIdRef.current === body.id;
+    const finalScale = body.dragging ? 1 : isHovered ? Math.max(1.05, body.scale * 1.12) : body.scale;
+    const finalOpacity = body.dragging || isHovered ? 1 : body.opacity;
+    el.style.transform = `translate3d(${body.x.toFixed(1)}px, ${body.y.toFixed(1)}px, 0) scale(${finalScale.toFixed(3)})`;
+    el.style.opacity = finalOpacity.toFixed(3);
   };
 
-  const placeOnOrbit = (body: OrbitBody, cx: number, cy: number) => {
-    body.x = cx + Math.cos(body.angle) * body.rx - MASCOT_HALF;
-    body.y = cy + Math.sin(body.angle) * body.ry - MASCOT_HALF;
+  const applyEcho = (body: OrbitBody, cx: number, cy: number, w: number, h: number) => {
+    const echo = echoRefs.current[body.id];
+    if (!echo) return;
+    if (body.dragging || body.depth < RESPAWN_START) {
+      echo.style.opacity = "0";
+      return;
+    }
+    const spawnD = ((body.depth - RESPAWN_START) / (1 - RESPAWN_START)) * RESPAWN_DEPTH;
+    const proj = projectDepth(spawnD, w, h);
+    const ex = cx + Math.cos(body.angle) * proj.rx - MASCOT_HALF;
+    const ey = cy + Math.sin(body.angle) * proj.ry - MASCOT_HALF;
+    echo.style.transform = `translate3d(${ex.toFixed(1)}px, ${ey.toFixed(1)}px, 0) scale(${proj.scale.toFixed(3)})`;
+    echo.style.opacity = proj.opacity.toFixed(3);
+  };
+
+  const paintTrail = (
+    idx: number,
+    body: OrbitBody,
+    cx: number,
+    cy: number,
+    w: number,
+    h: number
+  ) => {
+    const pathEl = trailPathRefs.current[idx];
+    const gradEl = trailGradRefs.current[idx];
+    if (!pathEl) return;
+
+    if (body.dragging || body.opacity < 0.04) {
+      pathEl.setAttribute("opacity", "0");
+      return;
+    }
+
+    const dir = orbitDirRef.current;
+    let dStr = "";
+    let x0 = cx;
+    let y0 = cy;
+    let xLast = cx;
+    let yLast = cy;
+
+    for (let k = 0; k < TRAIL_SAMPLES; k++) {
+      const t = k / (TRAIL_SAMPLES - 1);
+      const a = body.angle - dir * t * TRAIL_ANGLE_SPAN;
+      const d = Math.max(0.02, body.depth - t * TRAIL_DEPTH_SPAN);
+      const proj = projectDepth(d, w, h);
+      const px = cx + Math.cos(a) * proj.rx;
+      const py = cy + Math.sin(a) * proj.ry;
+      if (k === 0) {
+        x0 = px;
+        y0 = py;
+        dStr = `M ${px.toFixed(1)} ${py.toFixed(1)}`;
+      } else {
+        dStr += ` L ${px.toFixed(1)} ${py.toFixed(1)}`;
+        if (k === TRAIL_SAMPLES - 1) {
+          xLast = px;
+          yLast = py;
+        }
+      }
+    }
+
+    pathEl.setAttribute("d", dStr);
+    pathEl.setAttribute("opacity", (body.opacity * 0.85).toFixed(3));
+    if (gradEl) {
+      gradEl.setAttribute("x1", x0.toFixed(1));
+      gradEl.setAttribute("y1", y0.toFixed(1));
+      gradEl.setAttribute("x2", xLast.toFixed(1));
+      gradEl.setAttribute("y2", yLast.toFixed(1));
+    }
+  };
+
+  const placeOnOrbit = (body: OrbitBody, cx: number, cy: number, w: number, h: number) => {
+    const proj = projectDepth(body.depth, w, h);
+    body.x = cx + Math.cos(body.angle) * proj.rx - MASCOT_HALF;
+    body.y = cy + Math.sin(body.angle) * proj.ry - MASCOT_HALF;
+    body.scale = proj.scale;
+    body.opacity = proj.opacity;
   };
 
   useEffect(() => {
@@ -116,7 +224,7 @@ export function FloatingAgentsHero() {
   useEffect(() => {
     lastScrollYRef.current = typeof window !== "undefined" ? window.scrollY : 0;
 
-    const computeOrbits = () => {
+    const computeTunnelRings = () => {
       const arenaRect = arenaRef.current?.getBoundingClientRect();
       const w = arenaRect && arenaRect.width > 120 ? arenaRect.width : FALLBACK_WIDTH;
       const h = arenaRect && arenaRect.height > 120 ? arenaRect.height : FALLBACK_HEIGHT;
@@ -125,85 +233,74 @@ export function FloatingAgentsHero() {
       const cx = w / 2;
       const cy = h / 2;
 
-      const centerRect = centerRef.current?.getBoundingClientRect();
-      const coreHalfW =
-        centerRect && centerRect.width > 60 ? centerRect.width / 2 : 240;
-      const coreHalfH =
-        centerRect && centerRect.height > 60 ? centerRect.height / 2 : 210;
-
-      // Keep every orbit strictly outside the centered AEGIS sun block
-      const minRx = Math.min(w * 0.44, coreHalfW + MASCOT_HALF + 16);
-      const maxRx = Math.max(minRx + 40, w * 0.46 - MASCOT_HALF * 0.25);
-      const minRy = Math.min(h * 0.40, coreHalfH + 18);
-      const maxRy = Math.max(minRy + 28, h * 0.44);
-
-      const count = Math.max(1, orderedAgents.length);
-      const stepRx = count > 1 ? (maxRx - minRx) / (count - 1) : 0;
-      const stepRy = count > 1 ? (maxRy - minRy) / (count - 1) : 0;
-
       if (orbitSvgRef.current) {
         orbitSvgRef.current.setAttribute("viewBox", `0 0 ${w} ${h}`);
       }
 
-      const radii = orderedAgents.map((_, idx) => {
-        const rx = minRx + stepRx * idx;
-        const ry = minRy + stepRy * idx;
+      const count = Math.max(1, orderedAgents.length);
+      for (let idx = 0; idx < count; idx++) {
+        // Exponential perspective tunnel rings: tiny & dim far inside, huge & clearer near edges
+        const d = count > 1 ? 0.16 + (idx / (count - 1)) * 0.84 : 0.5;
+        const proj = projectDepth(d, w, h);
         const ellipse = orbitEllipseRefs.current[idx];
         if (ellipse) {
           ellipse.setAttribute("cx", cx.toFixed(1));
           ellipse.setAttribute("cy", cy.toFixed(1));
-          ellipse.setAttribute("rx", rx.toFixed(1));
-          ellipse.setAttribute("ry", ry.toFixed(1));
+          ellipse.setAttribute("rx", proj.rx.toFixed(1));
+          ellipse.setAttribute("ry", proj.ry.toFixed(1));
         }
-        return { rx, ry };
-      });
+      }
 
-      return { w, h, cx, cy, radii };
+      return { w, h, cx, cy };
     };
 
-    const initial = computeOrbits();
+    const initial = computeTunnelRings();
     bodiesRef.current = orderedAgents.map((agent, idx) => {
       const spec = ORBIT_SPECS[idx % ORBIT_SPECS.length];
-      const { rx, ry } = initial.radii[idx];
       const body: OrbitBody = {
         id: agent.id,
         angle: spec.angle,
-        baseSpeed: spec.speed,
-        rx,
-        ry,
+        depth: spec.depth,
+        angularSpeed: spec.angularSpeed,
+        radialSpeed: spec.radialSpeed,
         x: 0,
         y: 0,
+        scale: 1,
+        opacity: 1,
         dragging: false,
       };
-      placeOnOrbit(body, initial.cx, initial.cy);
+      placeOnOrbit(body, initial.cx, initial.cy, initial.w, initial.h);
       return body;
     });
 
-    for (const body of bodiesRef.current) {
+    bodiesRef.current.forEach((body, idx) => {
       applyTransform(body);
-    }
+      applyEcho(body, initial.cx, initial.cy, initial.w, initial.h);
+      paintTrail(idx, body, initial.cx, initial.cy, initial.w, initial.h);
+    });
 
     const handleResize = () => {
-      const next = computeOrbits();
+      const next = computeTunnelRings();
       bodiesRef.current.forEach((body, idx) => {
-        body.rx = next.radii[idx].rx;
-        body.ry = next.radii[idx].ry;
         if (!body.dragging) {
-          placeOnOrbit(body, next.cx, next.cy);
+          placeOnOrbit(body, next.cx, next.cy, next.w, next.h);
           applyTransform(body);
         }
+        applyEcho(body, next.cx, next.cy, next.w, next.h);
+        paintTrail(idx, body, next.cx, next.cy, next.w, next.h);
       });
     };
 
     const handleScroll = () => {
       const currentY = window.scrollY;
-      const delta = Math.abs(currentY - lastScrollYRef.current);
+      const signedDelta = currentY - lastScrollYRef.current;
       lastScrollYRef.current = currentY;
-      if (delta > 0) {
-        // Accelerate planetary orbits smoothly while scrolling
-        scrollBoostRef.current = Math.min(
-          MAX_SCROLL_BOOST,
-          scrollBoostRef.current + delta * 0.045
+      if (signedDelta !== 0) {
+        orbitDirRef.current = signedDelta > 0 ? 1 : -1;
+        scrollVelocityRef.current = clamp(
+          scrollVelocityRef.current + signedDelta * 0.055,
+          -MAX_SCROLL_BOOST,
+          MAX_SCROLL_BOOST
         );
       }
     };
@@ -228,21 +325,33 @@ export function FloatingAgentsHero() {
       const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
       lastTs = ts;
 
-      // Decay scroll acceleration back to normal planetary cruise (1×)
-      scrollBoostRef.current *= Math.exp(-SCROLL_DECAY_RATE * dt);
-      if (scrollBoostRef.current < 0.01) scrollBoostRef.current = 0;
-      const speedMultiplier = 1 + scrollBoostRef.current;
+      // Decay scroll acceleration back to cruising speed in the last scroll direction
+      scrollVelocityRef.current *= Math.exp(-SCROLL_DECAY_RATE * dt);
+      if (Math.abs(scrollVelocityRef.current) < 0.01) scrollVelocityRef.current = 0;
+      const signedMultiplier = orbitDirRef.current + scrollVelocityRef.current;
+      const radialBoost = 1 + Math.abs(scrollVelocityRef.current) * 0.10;
 
       const { w, h } = arenaSizeRef.current;
       const cx = w / 2;
       const cy = h / 2;
 
-      for (const body of bodiesRef.current) {
-        if (body.dragging || hoveredIdRef.current === body.id) continue;
-        body.angle += body.baseSpeed * speedMultiplier * dt;
-        placeOnOrbit(body, cx, cy);
+      bodiesRef.current.forEach((body, idx) => {
+        if (body.dragging || hoveredIdRef.current === body.id) {
+          applyEcho(body, cx, cy, w, h);
+          paintTrail(idx, body, cx, cy, w, h);
+          return;
+        }
+        body.angle += body.angularSpeed * signedMultiplier * dt;
+        body.depth += body.radialSpeed * radialBoost * dt;
+        if (body.depth >= 1.0) {
+          // Seamless wrap directly into the exact position/scale the respawn echo reached
+          body.depth = RESPAWN_DEPTH + (body.depth - 1.0);
+        }
+        placeOnOrbit(body, cx, cy, w, h);
         applyTransform(body);
-      }
+        applyEcho(body, cx, cy, w, h);
+        paintTrail(idx, body, cx, cy, w, h);
+      });
 
       rafId = window.requestAnimationFrame(step);
     };
@@ -353,14 +462,18 @@ export function FloatingAgentsHero() {
     if (body) {
       body.dragging = false;
       if (drag.moved) {
-        // Snap orbital angle to the closest point on its planetary track
+        // Snap angle & depth to the closest perspective spiral lane
         const { w, h } = arenaSizeRef.current;
         const cx = w / 2;
         const cy = h / 2;
-        body.angle = Math.atan2(
-          (body.y + MASCOT_HALF - cy) / Math.max(1, body.ry),
-          (body.x + MASCOT_HALF - cx) / Math.max(1, body.rx)
-        );
+        const dx = (body.x + MASCOT_HALF - cx) / Math.max(1, w * 0.55);
+        const dy = (body.y + MASCOT_HALF - cy) / Math.max(1, h * 0.55);
+        const rNorm = clamp(Math.hypot(dx, dy), 0.05, 1);
+        body.depth = clamp(Math.pow(rNorm, 1 / 1.35), RESPAWN_DEPTH, 0.90);
+        body.angle = Math.atan2(dy, dx);
+        const proj = projectDepth(body.depth, w, h);
+        body.scale = proj.scale;
+        body.opacity = proj.opacity;
       }
     }
     if (drag.moved) {
@@ -393,7 +506,7 @@ export function FloatingAgentsHero() {
         data-testid="roaming-mascot-arena"
         className="pointer-events-none absolute inset-0 z-10 hidden md:block"
       >
-        {/* Concentric planetary orbit tracks around the centered AEGIS sun */}
+        {/* Perspective tunnel rings + very subtle colored trailing arcs */}
         <svg
           ref={orbitSvgRef}
           data-testid="solar-orbit-tracks"
@@ -401,26 +514,95 @@ export function FloatingAgentsHero() {
           viewBox={`0 0 ${FALLBACK_WIDTH} ${FALLBACK_HEIGHT}`}
           className="pointer-events-none absolute inset-0 h-full w-full"
         >
+          <defs>
+            {orderedAgents.map((agent) => {
+              const accent = AGENT_METADATA[agent.id]?.accent ?? "#2DD4BF";
+              return (
+                <linearGradient
+                  key={agent.id}
+                  ref={(el) => {
+                    trailGradRefs.current[orderedAgents.indexOf(agent)] = el;
+                  }}
+                  id={`orbit-trail-grad-${agent.id}`}
+                  gradientUnits="userSpaceOnUse"
+                  x1={FALLBACK_WIDTH / 2}
+                  y1={FALLBACK_HEIGHT / 2}
+                  x2={FALLBACK_WIDTH / 2}
+                  y2={FALLBACK_HEIGHT / 2}
+                >
+                  <stop offset="0%" stopColor={accent} stopOpacity="0.48" />
+                  <stop offset="100%" stopColor={accent} stopOpacity="0" />
+                </linearGradient>
+              );
+            })}
+          </defs>
+
+          {orderedAgents.map((agent, idx) => {
+            const d = orderedAgents.length > 1 ? 0.16 + (idx / (orderedAgents.length - 1)) * 0.84 : 0.5;
+            const proj = projectDepth(d, FALLBACK_WIDTH, FALLBACK_HEIGHT);
+            const ringOpacity = hoveredId === agent.id ? 0.30 : lerp(0.05, 0.15, d);
+            return (
+              <ellipse
+                key={agent.id}
+                ref={(el) => {
+                  orbitEllipseRefs.current[idx] = el;
+                }}
+                data-orbit-ring={agent.id}
+                cx={FALLBACK_WIDTH / 2}
+                cy={FALLBACK_HEIGHT / 2}
+                rx={proj.rx}
+                ry={proj.ry}
+                fill="none"
+                stroke="#CBD5E1"
+                strokeWidth="1"
+                strokeOpacity={ringOpacity}
+                strokeDasharray={idx % 2 === 0 ? "2 10" : "none"}
+                className="transition-[stroke-opacity] duration-200"
+              />
+            );
+          })}
+
           {orderedAgents.map((agent, idx) => (
-            <ellipse
-              key={agent.id}
+            <path
+              key={`${agent.id}-trail`}
               ref={(el) => {
-                orbitEllipseRefs.current[idx] = el;
+                trailPathRefs.current[idx] = el;
               }}
-              data-orbit-ring={agent.id}
-              cx={FALLBACK_WIDTH / 2}
-              cy={FALLBACK_HEIGHT / 2}
-              rx={340 + idx * 36}
-              ry={240 + idx * 24}
+              data-orbit-trail={agent.id}
+              d={`M ${FALLBACK_WIDTH / 2} ${FALLBACK_HEIGHT / 2}`}
               fill="none"
-              stroke="#CBD5E1"
-              strokeWidth="1"
-              strokeOpacity={hoveredId === agent.id ? 0.34 : 0.11}
-              strokeDasharray={idx % 2 === 0 ? "3 7" : "none"}
-              className="transition-[stroke-opacity] duration-200"
+              stroke={`url(#orbit-trail-grad-${agent.id})`}
+              strokeWidth="1.6"
+              strokeLinecap="round"
+              opacity="0"
             />
           ))}
         </svg>
+
+        {/* Visual-only simultaneous respawn echoes emerging from the center (never duplicate links) */}
+        {orderedAgents.map((agent) => (
+          <div
+            key={`${agent.id}-echo`}
+            ref={(el) => {
+              echoRefs.current[agent.id] = el;
+            }}
+            aria-hidden="true"
+            style={{
+              width: MASCOT_BOX,
+              height: MASCOT_BOX,
+              opacity: 0,
+            }}
+            className="pointer-events-none absolute left-0 top-0 z-10 flex items-center justify-center"
+          >
+            <img
+              src={assetUrl(agent.mascotAsset)}
+              alt=""
+              draggable={false}
+              decoding="async"
+              className="pointer-events-none h-24 w-24 object-contain opacity-90 xl:h-28 xl:w-28"
+            />
+          </div>
+        ))}
 
         {orderedAgents.map((agent, idx) => {
           const meta = AGENT_METADATA[agent.id] || {
@@ -433,10 +615,9 @@ export function FloatingAgentsHero() {
           const isHovered = hoveredId === agent.id;
           const isDragging = draggingId === agent.id;
           const spec = ORBIT_SPECS[idx % ORBIT_SPECS.length];
-          const initRx = 340 + idx * 36;
-          const initRy = 240 + idx * 24;
-          const initX = Math.round(FALLBACK_WIDTH / 2 + Math.cos(spec.angle) * initRx - MASCOT_HALF);
-          const initY = Math.round(FALLBACK_HEIGHT / 2 + Math.sin(spec.angle) * initRy - MASCOT_HALF);
+          const initProj = projectDepth(spec.depth, FALLBACK_WIDTH, FALLBACK_HEIGHT);
+          const initX = Math.round(FALLBACK_WIDTH / 2 + Math.cos(spec.angle) * initProj.rx - MASCOT_HALF);
+          const initY = Math.round(FALLBACK_HEIGHT / 2 + Math.sin(spec.angle) * initProj.ry - MASCOT_HALF);
 
           return (
             <Link
@@ -459,7 +640,8 @@ export function FloatingAgentsHero() {
               onFocus={() => setHoveredId(agent.id)}
               onBlur={() => setHoveredId(null)}
               style={{
-                transform: `translate3d(${initX}px, ${initY}px, 0)`,
+                transform: `translate3d(${initX}px, ${initY}px, 0) scale(${initProj.scale.toFixed(3)})`,
+                opacity: initProj.opacity,
                 zIndex: isDragging ? 40 : isHovered ? 30 : 20,
                 width: MASCOT_BOX,
                 height: MASCOT_BOX,
@@ -501,7 +683,6 @@ export function FloatingAgentsHero() {
 
       {/* Centered "Sun": AEGIS logo + wordmark + CTAs + metrics */}
       <div
-        ref={centerRef}
         className="pointer-events-none relative z-20 flex max-w-[460px] flex-col items-center text-center"
       >
         <img
@@ -519,8 +700,8 @@ export function FloatingAgentsHero() {
           AEGIS
         </h1>
         <p className="mt-4 max-w-[400px] text-sm leading-relaxed text-[#CBD5E1]/90 md:text-base">
-          Agents orbit the AEGIS core like planets — scroll to accelerate their orbits,
-          hover to magnify, drag to reposition, or click to inspect.
+          Modular skills, isolated subagents, and right-sized workflow lanes for
+          disciplined AI-assisted engineering.
         </p>
 
         <div className="pointer-events-auto mt-6 flex w-full flex-col items-center justify-center gap-3 sm:w-auto sm:flex-row">
@@ -528,7 +709,7 @@ export function FloatingAgentsHero() {
             to="/guide"
             className="hud-label w-full rounded-lg bg-[#F2F1EE] px-5 py-3 text-center font-semibold text-[#0B0B0C] transition-all hover:-translate-y-0.5 hover:opacity-90 sm:w-auto"
           >
-            Start Beginner Guide
+            Open Guide
           </Link>
           <Link
             to="/install"

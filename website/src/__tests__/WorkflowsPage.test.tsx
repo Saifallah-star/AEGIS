@@ -10,25 +10,9 @@ interface RawLane {
   scopeCriteria?: string;
 }
 
-interface RawStage {
-  inputs?: string[];
-  artifacts?: string[];
-  inputsArtifacts?: string[];
-}
-
 function getLaneScope(lane: (typeof lanes)[number]): string {
   const raw = lane as typeof lane & RawLane;
   return raw.scope ?? raw.scopeCriteria ?? "";
-}
-
-function getStageInputs(stage: (typeof lanes)[number]["stages"][number]): string[] {
-  const raw = stage as typeof stage & RawStage;
-  return raw.inputs ?? [];
-}
-
-function getStageArtifacts(stage: (typeof lanes)[number]["stages"][number]): string[] {
-  const raw = stage as typeof stage & RawStage;
-  return raw.artifacts ?? raw.inputsArtifacts ?? [];
 }
 
 function renderWorkflows(initialEntry = "/workflows") {
@@ -44,7 +28,7 @@ describe("Workflows & Adaptive Workflow Lanes Page (#18)", () => {
   const standardLane = lanes.find((l) => l.id === "standard-lane")!;
   const fullLane = lanes.find((l) => l.id === "full-aegis-lane")!;
 
-  it("renders numbered sections 01 / Lanes, 02 / Pipeline, and 03 / Smart Zone with ruler nav", () => {
+  it("renders numbered sections 01 / Lanes and 02 / Pipeline with ruler nav", () => {
     renderWorkflows();
 
     expect(
@@ -54,8 +38,8 @@ describe("Workflows & Adaptive Workflow Lanes Page (#18)", () => {
       screen.getByText((_, el) => el?.tagName === "P" && el.textContent === "02/Pipeline")
     ).toBeInTheDocument();
     expect(
-      screen.getByText((_, el) => el?.tagName === "P" && el.textContent === "03/Smart Zone")
-    ).toBeInTheDocument();
+      screen.queryByText((_, el) => el?.tagName === "P" && el.textContent === "03/Smart Zone")
+    ).not.toBeInTheDocument();
 
     const rulerNav = screen.getByRole("navigation", { name: "Sections" });
     expect(within(rulerNav).getByRole("button", { name: /01\s+Lanes/i })).toBeInTheDocument();
@@ -168,15 +152,10 @@ describe("Workflows & Adaptive Workflow Lanes Page (#18)", () => {
 
     expect(specGateBtn).toHaveAttribute("aria-pressed", "true");
     expect(stageButtons[0]).toHaveAttribute("aria-pressed", "false");
-
-    const gateCallout = screen.getByTestId("goldfish-gate-callout");
-    expect(within(gateCallout).getByText(/\/egm-review/)).toBeInTheDocument();
-    expect(within(gateCallout).getByText(/\/egm-resolve/)).toBeInTheDocument();
-    expect(within(gateCallout).getByText("reviewer", { selector: "code" })).toBeInTheDocument();
-    expect(within(gateCallout).getAllByText(/zero-context/i).length).toBeGreaterThan(0);
+    expect(screen.queryByTestId("stage-detail-panel")).not.toBeInTheDocument();
   });
 
-  it("renders full stage detail panel with deep links to /agents/:id and /catalog?tab=skills#:skillId", async () => {
+  it("renders simplified stage cards with direct deep links to /agents/:id and /catalog?tab=skills#:skillId", async () => {
     const user = userEvent.setup();
     renderWorkflows("/workflows?lane=standard-lane");
 
@@ -187,28 +166,22 @@ describe("Workflows & Adaptive Workflow Lanes Page (#18)", () => {
     });
 
     await user.click(targetBtn);
+    expect(targetBtn).toHaveAttribute("aria-pressed", "true");
+    expect(screen.queryByTestId("stage-detail-panel")).not.toBeInTheDocument();
 
-    const detailPanel = screen.getByTestId("stage-detail-panel");
-    expect(within(detailPanel).getByRole("heading", { name: targetStage.title })).toBeInTheDocument();
-    expect(within(detailPanel).getByText(targetStage.purpose)).toBeInTheDocument();
-    expect(within(detailPanel).getByText(targetStage.exitCriterion)).toBeInTheDocument();
+    const targetCard = targetBtn.closest('[role="group"]') as HTMLElement;
+    expect(within(targetCard).getByText(targetStage.title)).toBeInTheDocument();
+    expect(within(targetCard).getByText(targetStage.purpose)).toBeInTheDocument();
 
-    getStageInputs(targetStage).forEach((item) => {
-      expect(within(detailPanel).getByText(item)).toBeInTheDocument();
-    });
-    getStageArtifacts(targetStage).forEach((item) => {
-      expect(within(detailPanel).getByText(item)).toBeInTheDocument();
-    });
-
-    // Subagent deep link
-    const agentLink = within(detailPanel).getByRole("link", {
+    // Subagent deep link directly on the card
+    const agentLink = within(targetCard).getByRole("link", {
       name: new RegExp(targetStage.assignedSubagent!, "i"),
     });
     expect(agentLink).toHaveAttribute("href", `/agents/${targetStage.assignedSubagent}`);
 
-    // Skill deep links
+    // Skill deep links directly on the card
     targetStage.skills.forEach((skillId) => {
-      const skillLink = within(detailPanel).getByRole("link", {
+      const skillLink = within(targetCard).getByRole("link", {
         name: new RegExp(skillId, "i"),
       });
       expect(skillLink).toHaveAttribute("href", `/catalog?tab=skills#${skillId}`);
@@ -234,24 +207,47 @@ describe("Workflows & Adaptive Workflow Lanes Page (#18)", () => {
     secondBtn.focus();
     await user.keyboard(" ");
     expect(secondBtn).toHaveAttribute("aria-pressed", "true");
-    expect(
-      within(screen.getByTestId("stage-detail-panel")).getByRole("heading", {
-        name: secondStage.title,
-      })
-    ).toBeInTheDocument();
   });
 
-  it("renders Section 03 / Smart Zone callout explaining resets and /compact with whitespace-nowrap link to /#performance", () => {
+  it("renders a compact Smart Zone note explaining /compact with whitespace-nowrap link to /#performance", () => {
     renderWorkflows("/workflows");
 
     const smartZone = screen.getByTestId("smart-zone-section");
-    expect(within(smartZone).getByRole("heading", { name: /Smart Zone/i })).toBeInTheDocument();
+    expect(within(smartZone).getByText(/Smart Zone:/i)).toBeInTheDocument();
     expect(within(smartZone).getAllByText(/\/compact/).length).toBeGreaterThan(0);
+    expect(within(smartZone).queryByRole("heading")).not.toBeInTheDocument();
 
     const perfLink = within(smartZone).getByRole("link", {
       name: /performance|charts|smart zone curve/i,
     });
     expect(perfLink).toHaveAttribute("href", "/#performance");
     expect(perfLink.className).toContain("whitespace-nowrap");
+  });
+
+  it("renders pipeline stages in a serpentine layout with LTR, turn, and RTL arrows", async () => {
+    const user = userEvent.setup();
+    renderWorkflows("/workflows?lane=standard-lane");
+
+    const diagram = screen.getByTestId("pipeline-diagram");
+    expect(diagram).toHaveAttribute("data-flow-layout", "serpentine");
+    expect(diagram.parentElement?.className).not.toContain("overflow-x-auto");
+
+    const arrows = screen.getByTestId("pipeline-arrows");
+    const stdPaths = Array.from(arrows.querySelectorAll("path[data-flow-arrow]"));
+    expect(stdPaths).toHaveLength(standardLane.stages.length - 1);
+
+    const stdDirs = stdPaths.map((p) => p.getAttribute("data-flow-direction"));
+    expect(stdDirs).toEqual(["ltr", "ltr", "turn", "rtl", "rtl"]);
+
+    await user.click(screen.getByRole("tab", { name: /Full AEGIS Lane/i }));
+    const fullArrows = screen.getByTestId("pipeline-arrows");
+    const fullPaths = Array.from(fullArrows.querySelectorAll("path[data-flow-arrow]"));
+    expect(fullPaths).toHaveLength(fullLane.stages.length - 1);
+
+    const fullTurns = fullPaths.filter(
+      (p) => p.getAttribute("data-flow-direction") === "turn"
+    );
+    expect(fullTurns).toHaveLength(2);
+    expect(screen.queryByText(/Nudge cards gently/i)).not.toBeInTheDocument();
   });
 });
