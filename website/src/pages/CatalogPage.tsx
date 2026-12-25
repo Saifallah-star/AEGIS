@@ -135,8 +135,8 @@ function SkillCard({
       data-highlighted={highlighted ? "true" : undefined}
       className={`tactile-card flex flex-col justify-between gap-5 p-6 transition-colors scroll-mt-28 md:p-7 ${
         highlighted
-          ? "bg-[#1A212B] ring-1 ring-inset ring-[#D4A037]"
-          : "bg-[#121316] hover:bg-[#1A212B]"
+          ? "bg-[#161C27]/84 ring-1 ring-inset ring-[#D4A037] backdrop-blur-md"
+          : "bg-[#11151E]/74 backdrop-blur-md hover:bg-[#171E2B]/84"
       }`}
     >
       <div className="flex flex-col gap-3">
@@ -228,8 +228,8 @@ function SubagentCard({ agent, highlighted, idPrefix = "" }: SubagentCardProps) 
       data-highlighted={highlighted ? "true" : undefined}
       className={`tactile-card flex flex-col gap-5 p-7 transition-colors scroll-mt-28 md:p-8 ${
         highlighted
-          ? "bg-[#1A212B] ring-1 ring-inset ring-[#D4A037]"
-          : "bg-[#121316] hover:bg-[#1A212B]"
+          ? "bg-[#161C27]/84 ring-1 ring-inset ring-[#D4A037] backdrop-blur-md"
+          : "bg-[#11151E]/74 backdrop-blur-md hover:bg-[#171E2B]/84"
       }`}
     >
       <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
@@ -542,7 +542,7 @@ export function CatalogContent({ embedded = false }: { embedded?: boolean }) {
           />
         )}
 
-        <div className="border-b border-[#3B4656] bg-[#121316] px-6 py-12 md:px-14 md:py-16">
+        <div className="border-b border-[#3B4656]/70 bg-[#0D1017]/65 px-6 py-12 backdrop-blur-md md:px-14 md:py-16">
           <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
             <div className="max-w-[720px]">
               <HeadingTag className="font-display text-3xl font-bold text-[#F2F1EE] sm:text-4xl">

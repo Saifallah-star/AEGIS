@@ -321,7 +321,7 @@ export function BeginnerGuideContent({ embedded = false }: { embedded?: boolean 
   return (
     <>
       {/* Page Intro Banner */}
-      <header className="border-b border-[#3B4656] bg-[#121316] px-6 py-12 md:px-14 md:py-16">
+      <header className="border-b border-[#3B4656]/70 bg-[#0D1017]/65 px-6 py-12 backdrop-blur-md md:px-14 md:py-16">
         <p className="hud-label text-[#D4A037]">First 10 Minutes</p>
         <div className="mt-2 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div>
@@ -360,7 +360,7 @@ export function BeginnerGuideContent({ embedded = false }: { embedded?: boolean 
 
         <div className="grid w-full grid-cols-1 gap-px bg-[#3B4656] md:grid-cols-3">
           {/* Skill Card */}
-          <article className="tactile-card flex flex-col gap-5 bg-[#1A212B] p-7 hover:bg-[#202835] md:p-9">
+          <article className="tactile-card flex flex-col gap-5 bg-[#161C27]/78 p-7 backdrop-blur-md hover:bg-[#1E2634]/88 md:p-9">
             <div className="flex items-center justify-between gap-2">
               <span className="hud-label inline-flex items-center gap-2 text-[#1F9D8B]">
                 <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
@@ -396,7 +396,7 @@ export function BeginnerGuideContent({ embedded = false }: { embedded?: boolean 
           </article>
 
           {/* Subagent Card */}
-          <article className="tactile-card flex flex-col gap-5 bg-[#1A212B] p-7 hover:bg-[#202835] md:p-9">
+          <article className="tactile-card flex flex-col gap-5 bg-[#161C27]/78 p-7 backdrop-blur-md hover:bg-[#1E2634]/88 md:p-9">
             <div className="flex items-center justify-between gap-2">
               <span className="hud-label inline-flex items-center gap-2 text-[#D4A037]">
                 <Users className="h-3.5 w-3.5" aria-hidden="true" />
@@ -431,7 +431,7 @@ export function BeginnerGuideContent({ embedded = false }: { embedded?: boolean 
           </article>
 
           {/* Adaptive Workflow Lane Card */}
-          <article className="tactile-card flex flex-col gap-5 bg-[#1A212B] p-7 hover:bg-[#202835] md:p-9">
+          <article className="tactile-card flex flex-col gap-5 bg-[#161C27]/78 p-7 backdrop-blur-md hover:bg-[#1E2634]/88 md:p-9">
             <div className="flex items-center justify-between gap-2">
               <span className="hud-label inline-flex items-center gap-2 text-[#60A5FA]">
                 <Route className="h-3.5 w-3.5" aria-hidden="true" />

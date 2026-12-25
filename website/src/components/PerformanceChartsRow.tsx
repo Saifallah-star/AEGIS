@@ -60,7 +60,7 @@ export function PerformanceChartsRow() {
       className="grid w-full grid-cols-1 gap-px bg-[#3B4656] md:grid-cols-2 min-[1200px]:grid-cols-3"
     >
       {/* Chart 1: Smart Zone vs. Dumb Zone Curve */}
-      <article className="tactile-card flex flex-col justify-between gap-6 bg-[#121316] p-7 hover:bg-[#161920] md:col-span-2 md:p-8 min-[1200px]:col-span-1">
+      <article className="tactile-card flex flex-col justify-between gap-6 bg-[#11151E]/74 p-7 backdrop-blur-md hover:bg-[#171C28]/84 md:col-span-2 md:p-8 min-[1200px]:col-span-1">
         <div className="flex flex-col gap-2">
           <div className="flex items-start justify-between gap-3">
             <h3 className="font-display text-lg font-bold text-[#F2F1EE]">
@@ -145,7 +145,7 @@ export function PerformanceChartsRow() {
       </article>
 
       {/* Chart 2: Progressive Disclosure Index Token Budget */}
-      <article className="tactile-card flex flex-col justify-between gap-6 bg-[#121316] p-7 hover:bg-[#161920] md:p-8">
+      <article className="tactile-card flex flex-col justify-between gap-6 bg-[#11151E]/74 p-7 backdrop-blur-md hover:bg-[#171C28]/84 md:p-8">
         <div className="flex flex-col gap-2">
           <div className="flex items-start justify-between gap-3">
             <h3 className="font-display text-lg font-bold text-[#F2F1EE]">
@@ -209,7 +209,7 @@ export function PerformanceChartsRow() {
       </article>
 
       {/* Chart 3: Single Agent vs. AEGIS Gated Pipeline */}
-      <article className="tactile-card flex flex-col justify-between gap-6 bg-[#121316] p-7 hover:bg-[#161920] md:p-8">
+      <article className="tactile-card flex flex-col justify-between gap-6 bg-[#11151E]/74 p-7 backdrop-blur-md hover:bg-[#171C28]/84 md:p-8">
         <div className="flex flex-col gap-2">
           <div className="flex items-start justify-between gap-3">
             <h3 className="font-display text-lg font-bold text-[#F2F1EE]">

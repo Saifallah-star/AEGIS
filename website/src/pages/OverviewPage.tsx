@@ -51,12 +51,7 @@ export function OverviewPage() {
 
   return (
     <WorkbenchShell sections={OVERVIEW_SECTIONS}>
-      {/* 01 / Agents */}
-      <SectionEyebrow
-        number="01"
-        title="Agents"
-        meta="Hover to magnify · Drag & toss · Click to inspect"
-      />
+      {/* 01 / Agents — clean full-bleed hero with no top bar */}
       <FloatingAgentsHero />
 
       {/* 02 / Performance */}
@@ -66,8 +61,8 @@ export function OverviewPage() {
           title="Performance"
           meta="Evidence-labeled metrics & models"
         />
-        <section className="bg-[#121316]">
-          <div className="flex flex-col gap-3 px-6 py-12 md:flex-row md:items-end md:justify-between md:px-14 md:py-16">
+        <section className="bg-transparent">
+          <div className="flex flex-col gap-3 border-b border-[#3B4656]/60 bg-[#0D1017]/65 px-6 py-12 backdrop-blur-md md:flex-row md:items-end md:justify-between md:px-14 md:py-16">
             <div>
               <h2 className="font-display text-3xl font-bold text-[#F2F1EE] md:text-4xl">
                 Why skills and subagents outperform one giant chat

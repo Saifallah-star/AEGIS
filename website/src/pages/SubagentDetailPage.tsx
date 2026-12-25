@@ -84,15 +84,15 @@ export function SubagentDetailPage() {
           title={agent.name}
           meta={`Subagent · ${boundSkillEntries.length} skills · ${agent.tools.length} tools`}
         />
-        <div className="grid w-full grid-cols-1 gap-px bg-[#3B4656] md:grid-cols-3">
-          <div className="flex items-center justify-center bg-[#121316] p-10 md:p-14">
+        <div className="grid w-full grid-cols-1 gap-px bg-[#3B4656]/70 md:grid-cols-3">
+          <div className="flex items-center justify-center bg-[#0D1017]/55 p-10 backdrop-blur-sm md:p-14">
             <img
               src={assetUrl(agent.mascotAsset)}
               alt={`${agent.name} mascot`}
               className="agent-float-a h-56 w-56 object-contain drop-shadow-[0_14px_30px_rgba(0,0,0,0.5)]"
             />
           </div>
-          <div className="flex flex-col justify-center gap-5 bg-[#121316] px-6 py-12 md:col-span-2 md:px-14 md:py-16">
+          <div className="flex flex-col justify-center gap-5 bg-[#11151E]/72 px-6 py-12 backdrop-blur-md md:col-span-2 md:px-14 md:py-16">
             <div className="flex flex-wrap items-center gap-3">
               <h1 className="font-display text-4xl font-bold text-[#F2F1EE]">
                 {agent.name}
@@ -137,7 +137,7 @@ export function SubagentDetailPage() {
               color: "text-[#F2F1EE]",
             };
             return (
-              <div key={tool} className="tactile-card flex flex-col gap-1.5 bg-[#1A212B] p-6 hover:bg-[#222B37] md:p-7">
+              <div key={tool} className="tactile-card flex flex-col gap-1.5 bg-[#161C27]/78 p-6 backdrop-blur-md hover:bg-[#1E2634]/88 md:p-7">
                 <span className={`font-mono-code text-xs font-semibold ${info.color}`}>
                   {tool}
                 </span>
@@ -161,7 +161,7 @@ export function SubagentDetailPage() {
             return (
               <div
                 key={skill.id}
-                className="tactile-card flex flex-col justify-between gap-4 bg-[#121316] p-6 transition-colors hover:bg-[#1A212B] md:p-7"
+                className="tactile-card flex flex-col justify-between gap-4 bg-[#11151E]/74 p-6 backdrop-blur-md transition-colors hover:bg-[#181E2B]/84 md:p-7"
               >
                 <div className="flex flex-col gap-1.5">
                   <div className="flex items-center justify-between gap-2">
@@ -222,7 +222,7 @@ export function SubagentDetailPage() {
               <Link
                 key={`${laneId}-${stage.id}`}
                 to={`/workflows?lane=${laneId}`}
-                className="tactile-card flex flex-col gap-2 bg-[#1A212B] p-6 transition-colors hover:bg-[#2B3440] md:p-7"
+                className="tactile-card flex flex-col gap-2 bg-[#161C27]/78 p-6 backdrop-blur-md transition-colors hover:bg-[#212A3A]/88 md:p-7"
               >
                 <span className="hud-label text-[9px] text-[#D4A037]">
                   {laneName}

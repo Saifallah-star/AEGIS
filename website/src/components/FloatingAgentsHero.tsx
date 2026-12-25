@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { AGENT_METADATA, assetUrl, catalog, lanes } from "../lib/catalog";
 
@@ -9,6 +9,13 @@ interface RoamBody {
   vx: number;
   vy: number;
   dragging: boolean;
+}
+
+interface Box {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
 }
 
 interface DragState {
@@ -33,20 +40,22 @@ const ORDERED_IDS = [
   "reviewer",
 ];
 
-// Normalized initial anchors around the perimeter (away from centered logo/CTAs)
+// Normalized initial anchors strictly along left/right outer edges
 const INITIAL_ANCHORS: Array<{ fx: number; fy: number; vx: number; vy: number }> = [
-  { fx: 0.08, fy: 0.16, vx: 26, vy: 18 },
-  { fx: 0.14, fy: 0.48, vx: -22, vy: 24 },
-  { fx: 0.09, fy: 0.78, vx: 28, vy: -20 },
-  { fx: 0.84, fy: 0.17, vx: -24, vy: 20 },
-  { fx: 0.80, fy: 0.50, vx: 20, vy: -26 },
-  { fx: 0.85, fy: 0.79, vx: -28, vy: -18 },
+  { fx: 0.04, fy: 0.14, vx: 24, vy: 18 },
+  { fx: 0.06, fy: 0.44, vx: -20, vy: 22 },
+  { fx: 0.04, fy: 0.74, vx: 26, vy: -18 },
+  { fx: 0.85, fy: 0.14, vx: -24, vy: 18 },
+  { fx: 0.83, fy: 0.44, vx: 20, vy: -24 },
+  { fx: 0.85, fy: 0.74, vx: -26, vy: -18 },
 ];
 
 const MASCOT_BOX = 132;
 const MASCOT_HALF = MASCOT_BOX / 2;
 const FALLBACK_WIDTH = 1120;
 const FALLBACK_HEIGHT = 720;
+const CENTER_PAD = 32;
+const PRE_REPEL_BAND = 26;
 const DRAG_THRESHOLD_PX = 6;
 const MIN_CRUISE_SPEED = 20;
 const MAX_CRUISE_SPEED = 42;
@@ -64,266 +73,101 @@ function prefersReducedMotion(): boolean {
   );
 }
 
-interface StarDef {
-  x: number;
-  y: number;
-  size: number;
-  color: string;
-  minOp: number;
-  maxOp: number;
-  dur: number;
-  delay: number;
-  sparkle?: boolean;
+function fallbackCenterBox(w: number, h: number): Box {
+  return {
+    left: w * 0.26,
+    right: w * 0.74,
+    top: h * 0.14,
+    bottom: h * 0.86,
+  };
 }
 
-// Deterministic pseudo-random starfield so renders are stable across SSR/tests
-const STARFIELD: StarDef[] = Array.from({ length: 56 }, (_, i) => {
-  const seedA = ((i * 37 + 13) % 97) / 97;
-  const seedB = ((i * 53 + 29) % 89) / 89;
-  const seedC = ((i * 19 + 7) % 31) / 31;
-  const palette = ["#F2F1EE", "#F2F1EE", "#CBD5E1", "#60A5FA", "#D4A037", "#1F9D8B"];
-  const color = palette[i % palette.length];
-  const isSparkle = i === 6 || i === 23 || i === 44;
-  return {
-    x: Number((3 + seedA * 94).toFixed(2)),
-    y: Number((4 + seedB * 92).toFixed(2)),
-    size: isSparkle ? 8 : Number((1.1 + seedC * 1.7).toFixed(2)),
-    color,
-    minOp: Number((0.18 + (i % 4) * 0.06).toFixed(2)),
-    maxOp: Number((0.68 + (i % 5) * 0.07).toFixed(2)),
-    dur: Number((3.1 + (i % 7) * 0.65).toFixed(2)),
-    delay: Number(((i * 0.43) % 5.5).toFixed(2)),
-    sparkle: isSparkle,
-  };
-});
+/**
+ * Push a mascot AABB strictly outside the padded center exclusion box and
+ * reflect velocity along the shallowest penetration axis.
+ */
+function resolveCenterExclusion(
+  body: RoamBody,
+  zone: Box,
+  bounds: { minX: number; maxX: number; minY: number; maxY: number },
+  reflectVelocity: boolean
+) {
+  const exLeft = zone.left - CENTER_PAD;
+  const exRight = zone.right + CENTER_PAD;
+  const exTop = zone.top - CENTER_PAD;
+  const exBottom = zone.bottom + CENTER_PAD;
 
-function SpaceBackdrop() {
-  return (
-    <div
-      aria-hidden="true"
-      data-testid="space-backdrop"
-      className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
-    >
-      {/* Deep-space nebula & atmospheric radial glows */}
-      <div
-        className="absolute inset-0"
-        style={{
-          background: [
-            "radial-gradient(ellipse 60% 50% at 50% 48%, rgba(26, 33, 56, 0.55) 0%, transparent 65%)",
-            "radial-gradient(circle at 18% 72%, rgba(31, 157, 139, 0.14) 0%, transparent 38%)",
-            "radial-gradient(circle at 82% 22%, rgba(212, 160, 55, 0.13) 0%, transparent 36%)",
-            "radial-gradient(circle at 72% 78%, rgba(96, 165, 250, 0.10) 0%, transparent 34%)",
-            "radial-gradient(circle at 22% 18%, rgba(96, 165, 250, 0.09) 0%, transparent 30%)",
-            "linear-gradient(180deg, #090a10 0%, #101219 52%, #121316 100%)",
-          ].join(", "),
-        }}
-      />
+  const bLeft = body.x;
+  const bRight = body.x + MASCOT_BOX;
+  const bTop = body.y;
+  const bBottom = body.y + MASCOT_BOX;
 
-      {/* Subtle concentric dashed orbital rings centered behind AEGIS emblem */}
-      <svg
-        viewBox="0 0 1200 800"
-        preserveAspectRatio="xMidYMid slice"
-        className="absolute inset-0 h-full w-full"
-      >
-        <g fill="none" stroke="#94A3B8" strokeDasharray="3 10">
-          <ellipse cx="600" cy="400" rx="260" ry="190" strokeOpacity="0.09" strokeWidth="1" />
-          <ellipse cx="600" cy="400" rx="400" ry="270" strokeOpacity="0.07" strokeWidth="1" />
-          <ellipse
-            cx="600"
-            cy="400"
-            rx="540"
-            ry="335"
-            strokeOpacity="0.05"
-            strokeWidth="1"
-            transform="rotate(-8 600 400)"
-          />
-        </g>
-      </svg>
+  const overlapX = Math.min(bRight, exRight) - Math.max(bLeft, exLeft);
+  const overlapY = Math.min(bBottom, exBottom) - Math.max(bTop, exTop);
 
-      {/* Twinkling starfield */}
-      {STARFIELD.map((star, idx) => {
-        const style = {
-          left: `${star.x}%`,
-          top: `${star.y}%`,
-          "--star-min-op": String(star.minOp),
-          "--star-max-op": String(star.maxOp),
-          "--twinkle-dur": `${star.dur}s`,
-          "--twinkle-delay": `${star.delay}s`,
-        } as CSSProperties;
+  if (overlapX > 0 && overlapY > 0) {
+    const pushLeftDist = bRight - exLeft;
+    const pushRightDist = exRight - bLeft;
+    const pushUpDist = bBottom - exTop;
+    const pushDownDist = exBottom - bTop;
 
-        if (star.sparkle) {
-          return (
-            <svg
-              key={idx}
-              viewBox="0 0 16 16"
-              width={star.size}
-              height={star.size}
-              style={style}
-              className="space-star absolute"
-            >
-              <path
-                d="M8 0 L9.4 6.6 L16 8 L9.4 9.4 L8 16 L6.6 9.4 L0 8 L6.6 6.6 Z"
-                fill={star.color}
-              />
-            </svg>
-          );
-        }
+    // Pick only push directions that fit inside the arena bounds when possible
+    const candidates: Array<{ axis: "x" | "y"; dir: number; dist: number; nextX: number; nextY: number }> = [
+      { axis: "x", dir: -1, dist: pushLeftDist, nextX: exLeft - MASCOT_BOX, nextY: body.y },
+      { axis: "x", dir: 1, dist: pushRightDist, nextX: exRight, nextY: body.y },
+      { axis: "y", dir: -1, dist: pushUpDist, nextX: body.x, nextY: exTop - MASCOT_BOX },
+      { axis: "y", dir: 1, dist: pushDownDist, nextX: body.x, nextY: exBottom },
+    ];
 
-        return (
-          <span
-            key={idx}
-            style={{
-              ...style,
-              width: `${star.size}px`,
-              height: `${star.size}px`,
-              backgroundColor: star.color,
-              boxShadow: star.size > 2.2 ? `0 0 6px ${star.color}88` : undefined,
-            }}
-            className="space-star absolute rounded-full"
-          />
-        );
-      })}
+    const valid = candidates.filter(
+      (c) =>
+        c.nextX >= bounds.minX - 4 &&
+        c.nextX <= bounds.maxX + 4 &&
+        c.nextY >= bounds.minY - 4 &&
+        c.nextY <= bounds.maxY + 4
+    );
 
-      {/* Subtle occasional shooting stars */}
-      <span
-        style={
-          {
-            top: "18%",
-            left: "70%",
-            "--shoot-dur": "12s",
-            "--shoot-delay": "1.5s",
-          } as CSSProperties
-        }
-        className="space-shooting-star absolute h-px w-24 bg-gradient-to-l from-transparent via-[#F2F1EE]/60 to-[#F2F1EE]"
-      />
-      <span
-        style={
-          {
-            top: "34%",
-            left: "44%",
-            "--shoot-dur": "16s",
-            "--shoot-delay": "7s",
-          } as CSSProperties
-        }
-        className="space-shooting-star absolute h-px w-20 bg-gradient-to-l from-transparent via-[#60A5FA]/50 to-[#F2F1EE]"
-      />
+    const pool = valid.length > 0 ? valid : candidates;
+    pool.sort((a, b) => a.dist - b.dist);
+    const best = pool[0];
 
-      {/* Planet 1: Ringed gas giant (upper-right quadrant) */}
-      <div
-        style={{ "--planet-dur": "22s", "--planet-delay": "0s" } as CSSProperties}
-        className="space-planet absolute right-[5%] top-[9%] opacity-75 sm:right-[7%] sm:top-[11%]"
-      >
-        <svg width="168" height="112" viewBox="0 0 168 112" className="overflow-visible">
-          <defs>
-            <radialGradient id="aegis-saturn-body" cx="35%" cy="30%" r="70%">
-              <stop offset="0%" stopColor="#F2D28B" stopOpacity="0.85" />
-              <stop offset="38%" stopColor="#B88730" stopOpacity="0.65" />
-              <stop offset="75%" stopColor="#262936" stopOpacity="0.92" />
-              <stop offset="100%" stopColor="#0E1017" stopOpacity="0.98" />
-            </radialGradient>
-            <linearGradient id="aegis-saturn-ring" x1="0%" y1="50%" x2="100%" y2="50%">
-              <stop offset="0%" stopColor="#D4A037" stopOpacity="0.06" />
-              <stop offset="30%" stopColor="#F2D28B" stopOpacity="0.45" />
-              <stop offset="68%" stopColor="#94A3B8" stopOpacity="0.28" />
-              <stop offset="100%" stopColor="#D4A037" stopOpacity="0.04" />
-            </linearGradient>
-          </defs>
-          {/* Back ring arc */}
-          <ellipse
-            cx="84"
-            cy="56"
-            rx="74"
-            ry="18"
-            fill="none"
-            stroke="url(#aegis-saturn-ring)"
-            strokeWidth="7"
-            transform="rotate(-18 84 56)"
-            strokeDasharray="240 260"
-            strokeDashoffset="240"
-          />
-          <circle cx="84" cy="56" r="32" fill="url(#aegis-saturn-body)" />
-          {/* Atmospheric bands */}
-          <ellipse cx="84" cy="48" rx="30" ry="5" fill="#F2F1EE" fillOpacity="0.06" />
-          <ellipse cx="84" cy="61" rx="31" ry="6" fill="#0B0B0C" fillOpacity="0.25" />
-          {/* Front ring arc */}
-          <path
-            d="M 12 79 A 74 18 -18 0 0 156 33"
-            fill="none"
-            stroke="url(#aegis-saturn-ring)"
-            strokeWidth="7"
-            strokeLinecap="round"
-          />
-          <path
-            d="M 22 76 A 64 13 -18 0 0 146 36"
-            fill="none"
-            stroke="#F2F1EE"
-            strokeOpacity="0.16"
-            strokeWidth="1.2"
-          />
-        </svg>
-      </div>
+    body.x = clamp(best.nextX, bounds.minX, bounds.maxX);
+    body.y = clamp(best.nextY, bounds.minY, bounds.maxY);
 
-      {/* Planet 2: Teal-lit ice/crescent planet with faint orbital arc (lower-left quadrant) */}
-      <div
-        style={{ "--planet-dur": "19s", "--planet-delay": "-5s" } as CSSProperties}
-        className="space-planet absolute bottom-[7%] left-[4%] opacity-75 sm:bottom-[9%] sm:left-[6%]"
-      >
-        <svg width="128" height="128" viewBox="0 0 128 128" className="overflow-visible">
-          <defs>
-            <radialGradient id="aegis-ice-planet" cx="28%" cy="26%" r="72%">
-              <stop offset="0%" stopColor="#6CE5D1" stopOpacity="0.72" />
-              <stop offset="40%" stopColor="#1F9D8B" stopOpacity="0.5" />
-              <stop offset="78%" stopColor="#15212E" stopOpacity="0.92" />
-              <stop offset="100%" stopColor="#090C12" stopOpacity="0.98" />
-            </radialGradient>
-            <radialGradient id="aegis-ice-halo" cx="50%" cy="50%" r="50%">
-              <stop offset="68%" stopColor="#1F9D8B" stopOpacity="0.18" />
-              <stop offset="100%" stopColor="#1F9D8B" stopOpacity="0" />
-            </radialGradient>
-          </defs>
-          <circle cx="64" cy="64" r="56" fill="url(#aegis-ice-halo)" />
-          <ellipse
-            cx="64"
-            cy="64"
-            rx="54"
-            ry="20"
-            fill="none"
-            stroke="#1F9D8B"
-            strokeOpacity="0.18"
-            strokeWidth="1"
-            strokeDasharray="4 6"
-            transform="rotate(24 64 64)"
-          />
-          <circle cx="64" cy="64" r="34" fill="url(#aegis-ice-planet)" />
-          {/* Orbiting tiny moon */}
-          <circle cx="111" cy="78" r="3.5" fill="#CBD5E1" fillOpacity="0.75" />
-        </svg>
-      </div>
+    if (reflectVelocity) {
+      if (best.axis === "x") {
+        body.vx = best.dir < 0 ? -Math.abs(body.vx || 24) : Math.abs(body.vx || 24);
+      } else {
+        body.vy = best.dir < 0 ? -Math.abs(body.vy || 24) : Math.abs(body.vy || 24);
+      }
+    }
+    return;
+  }
 
-      {/* Planet 3: Small distant slate-blue moon/planet (upper-left quadrant) */}
-      <div
-        style={{ "--planet-dur": "24s", "--planet-delay": "-9s" } as CSSProperties}
-        className="space-planet absolute left-[12%] top-[13%] opacity-65 sm:left-[16%] sm:top-[15%]"
-      >
-        <svg width="52" height="52" viewBox="0 0 52 52">
-          <defs>
-            <radialGradient id="aegis-blue-moon" cx="32%" cy="28%" r="70%">
-              <stop offset="0%" stopColor="#93C5FD" stopOpacity="0.82" />
-              <stop offset="48%" stopColor="#3B5B8C" stopOpacity="0.58" />
-              <stop offset="100%" stopColor="#111521" stopOpacity="0.96" />
-            </radialGradient>
-          </defs>
-          <circle cx="26" cy="26" r="18" fill="url(#aegis-blue-moon)" />
-          <circle cx="20" cy="22" r="2.2" fill="#0B0F1A" fillOpacity="0.28" />
-          <circle cx="31" cy="29" r="3" fill="#0B0F1A" fillOpacity="0.22" />
-        </svg>
-      </div>
-    </div>
-  );
+  if (!reflectVelocity) return;
+
+  // Soft pre-repulsion band just outside the padded center zone so motion feels smooth
+  const nearX = bRight > exLeft - PRE_REPEL_BAND && bLeft < exRight + PRE_REPEL_BAND;
+  const nearY = bBottom > exTop - PRE_REPEL_BAND && bTop < exBottom + PRE_REPEL_BAND;
+  if (nearX && nearY) {
+    const cx = (exLeft + exRight) / 2;
+    const cy = (exTop + exBottom) / 2;
+    const dx = body.x + MASCOT_HALF - cx;
+    const dy = body.y + MASCOT_HALF - cy;
+    const dist = Math.hypot(dx, dy);
+    if (dist > 0) {
+      if (Math.abs(dx) / Math.max(1, exRight - exLeft) >= Math.abs(dy) / Math.max(1, exBottom - exTop)) {
+        body.vx += Math.sign(dx) * 4.5;
+      } else {
+        body.vy += Math.sign(dy) * 4.5;
+      }
+    }
+  }
 }
 
 export function FloatingAgentsHero() {
   const arenaRef = useRef<HTMLDivElement | null>(null);
+  const centerRef = useRef<HTMLDivElement | null>(null);
   const elRefs = useRef<Record<string, HTMLAnchorElement | null>>({});
   const bodiesRef = useRef<RoamBody[]>([]);
   const hoveredIdRef = useRef<string | null>(null);
@@ -333,6 +177,7 @@ export function FloatingAgentsHero() {
     w: FALLBACK_WIDTH,
     h: FALLBACK_HEIGHT,
   });
+  const centerZoneRef = useRef<Box>(fallbackCenterBox(FALLBACK_WIDTH, FALLBACK_HEIGHT));
 
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [draggingId, setDraggingId] = useState<string | null>(null);
@@ -341,7 +186,6 @@ export function FloatingAgentsHero() {
   const orderedAgents = ORDERED_IDS.map((id) => byId.get(id)).filter(
     (a): a is NonNullable<typeof a> => Boolean(a)
   );
-  // Include any extra subagent defensively
   for (const agent of catalog.subagents) {
     if (!orderedAgents.some((a) => a.id === agent.id)) {
       orderedAgents.push(agent);
@@ -364,31 +208,48 @@ export function FloatingAgentsHero() {
   }, [hoveredId]);
 
   useEffect(() => {
-    const arena = arenaRef.current;
     const measure = () => {
-      if (!arena) return { w: FALLBACK_WIDTH, h: FALLBACK_HEIGHT };
-      const rect = arena.getBoundingClientRect();
-      return {
-        w: rect.width > 120 ? rect.width : FALLBACK_WIDTH,
-        h: rect.height > 120 ? rect.height : FALLBACK_HEIGHT,
-      };
+      const arena = arenaRef.current;
+      const arenaRect = arena?.getBoundingClientRect();
+      const w = arenaRect && arenaRect.width > 120 ? arenaRect.width : FALLBACK_WIDTH;
+      const h = arenaRect && arenaRect.height > 120 ? arenaRect.height : FALLBACK_HEIGHT;
+      arenaSizeRef.current = { w, h };
+
+      const center = centerRef.current;
+      const centerRect = center?.getBoundingClientRect();
+      if (arenaRect && centerRect && centerRect.width > 40 && centerRect.height > 40 && arenaRect.width > 120) {
+        centerZoneRef.current = {
+          left: centerRect.left - arenaRect.left,
+          right: centerRect.right - arenaRect.left,
+          top: centerRect.top - arenaRect.top,
+          bottom: centerRect.bottom - arenaRect.top,
+        };
+      } else {
+        centerZoneRef.current = fallbackCenterBox(w, h);
+      }
+      return { w, h };
     };
 
     const initialSize = measure();
-    arenaSizeRef.current = initialSize;
+    const initBounds = {
+      minX: 12,
+      maxX: Math.max(12, initialSize.w - MASCOT_BOX - 12),
+      minY: 20,
+      maxY: Math.max(20, initialSize.h - MASCOT_BOX - 20),
+    };
 
     bodiesRef.current = orderedAgents.map((agent, idx) => {
       const anchor = INITIAL_ANCHORS[idx % INITIAL_ANCHORS.length];
-      const x = clamp(anchor.fx * initialSize.w - MASCOT_HALF * 0.4, 16, Math.max(16, initialSize.w - MASCOT_BOX - 16));
-      const y = clamp(anchor.fy * initialSize.h - MASCOT_HALF * 0.4, 16, Math.max(16, initialSize.h - MASCOT_BOX - 16));
-      return {
+      const body: RoamBody = {
         id: agent.id,
-        x,
-        y,
+        x: clamp(anchor.fx * initialSize.w, initBounds.minX, initBounds.maxX),
+        y: clamp(anchor.fy * initialSize.h, initBounds.minY, initBounds.maxY),
         vx: anchor.vx,
         vy: anchor.vy,
         dragging: false,
       };
+      resolveCenterExclusion(body, centerZoneRef.current, initBounds, false);
+      return body;
     });
 
     for (const body of bodiesRef.current) {
@@ -397,12 +258,16 @@ export function FloatingAgentsHero() {
 
     const handleResize = () => {
       const next = measure();
-      arenaSizeRef.current = next;
-      const maxX = Math.max(16, next.w - MASCOT_BOX - 16);
-      const maxY = Math.max(16, next.h - MASCOT_BOX - 16);
+      const bounds = {
+        minX: 12,
+        maxX: Math.max(12, next.w - MASCOT_BOX - 12),
+        minY: 20,
+        maxY: Math.max(20, next.h - MASCOT_BOX - 20),
+      };
       for (const body of bodiesRef.current) {
-        body.x = clamp(body.x, 16, maxX);
-        body.y = clamp(body.y, 16, maxY);
+        body.x = clamp(body.x, bounds.minX, bounds.maxX);
+        body.y = clamp(body.y, bounds.minY, bounds.maxY);
+        resolveCenterExclusion(body, centerZoneRef.current, bounds, false);
         applyTransform(body);
       }
     };
@@ -423,16 +288,12 @@ export function FloatingAgentsHero() {
       lastTs = ts;
 
       const { w, h } = arenaSizeRef.current;
-      const minX = 12;
-      const minY = 20;
-      const maxX = Math.max(minX, w - MASCOT_BOX - 12);
-      const maxY = Math.max(minY, h - MASCOT_BOX - 20);
-
-      // Soft exclusion ellipse around center wordmark/logo/CTAs
-      const cx = w / 2;
-      const cy = h / 2;
-      const rx = Math.min(280, w * 0.25);
-      const ry = Math.min(220, h * 0.30);
+      const bounds = {
+        minX: 12,
+        minY: 20,
+        maxX: Math.max(12, w - MASCOT_BOX - 12),
+        maxY: Math.max(20, h - MASCOT_BOX - 20),
+      };
 
       const bodies = bodiesRef.current;
 
@@ -442,39 +303,31 @@ export function FloatingAgentsHero() {
           continue;
         }
 
-        // Advance position
         b.x += b.vx * dt;
         b.y += b.vy * dt;
 
-        // Soft wall bounces
-        if (b.x <= minX) {
-          b.x = minX;
+        // Hard wall bounces
+        if (b.x <= bounds.minX) {
+          b.x = bounds.minX;
           b.vx = Math.abs(b.vx);
-        } else if (b.x >= maxX) {
-          b.x = maxX;
+        } else if (b.x >= bounds.maxX) {
+          b.x = bounds.maxX;
           b.vx = -Math.abs(b.vx);
         }
-        if (b.y <= minY) {
-          b.y = minY;
+        if (b.y <= bounds.minY) {
+          b.y = bounds.minY;
           b.vy = Math.abs(b.vy);
-        } else if (b.y >= maxY) {
-          b.y = maxY;
+        } else if (b.y >= bounds.maxY) {
+          b.y = bounds.maxY;
           b.vy = -Math.abs(b.vy);
         }
 
-        // Gentle repulsion from centered AEGIS title zone
+        // Strict exclusion around centered AEGIS logo, title, CTAs & metrics
+        resolveCenterExclusion(b, centerZoneRef.current, bounds, true);
+
+        // Soft mascot-to-mascot separation so they don't overlap
         const bcx = b.x + MASCOT_HALF;
         const bcy = b.y + MASCOT_HALF;
-        const nx = (bcx - cx) / Math.max(1, rx);
-        const ny = (bcy - cy) / Math.max(1, ry);
-        const ellipseDist = Math.hypot(nx, ny);
-        if (ellipseDist > 0 && ellipseDist < 1.15) {
-          const push = (1.15 - ellipseDist) * 110 * dt;
-          b.vx += (nx / ellipseDist) * push;
-          b.vy += (ny / ellipseDist) * push;
-        }
-
-        // Soft mascot-to-mascot separation so they don't pile up
         for (let j = i + 1; j < bodies.length; j++) {
           const other = bodies[j];
           const dx = bcx - (other.x + MASCOT_HALF);
@@ -569,10 +422,14 @@ export function FloatingAgentsHero() {
     if (!body) return;
 
     const { w, h } = arenaSizeRef.current;
-    const maxX = Math.max(12, w - MASCOT_BOX - 12);
-    const maxY = Math.max(16, h - MASCOT_BOX - 16);
-    body.x = clamp(drag.originX + dx, 12, maxX);
-    body.y = clamp(drag.originY + dy, 16, maxY);
+    const bounds = {
+      minX: 12,
+      minY: 20,
+      maxX: Math.max(12, w - MASCOT_BOX - 12),
+      maxY: Math.max(20, h - MASCOT_BOX - 20),
+    };
+    body.x = clamp(drag.originX + dx, bounds.minX, bounds.maxX);
+    body.y = clamp(drag.originY + dy, bounds.minY, bounds.maxY);
 
     const now = performance.now();
     const dt = Math.max(0.008, (now - drag.lastTime) / 1000);
@@ -596,6 +453,15 @@ export function FloatingAgentsHero() {
     const body = bodiesRef.current.find((b) => b.id === agentId);
     if (body) {
       body.dragging = false;
+      const { w, h } = arenaSizeRef.current;
+      const bounds = {
+        minX: 12,
+        minY: 20,
+        maxX: Math.max(12, w - MASCOT_BOX - 12),
+        maxY: Math.max(20, h - MASCOT_BOX - 20),
+      };
+      resolveCenterExclusion(body, centerZoneRef.current, bounds, true);
+      applyTransform(body);
     }
     if (drag.moved) {
       suppressClickIdRef.current = agentId;
@@ -618,11 +484,8 @@ export function FloatingAgentsHero() {
   return (
     <section
       id="agents"
-      className="relative flex min-h-[92svh] w-full flex-col items-center justify-center overflow-hidden bg-[#121316] px-6 py-16 md:px-14"
+      className="relative flex min-h-[calc(100svh-3rem)] w-full flex-col items-center justify-center overflow-hidden bg-transparent px-6 py-16 md:px-14"
     >
-      {/* Deep-space backdrop: stars, nebula glows, orbital rings & planets */}
-      <SpaceBackdrop />
-
       {/* Desktop roaming & draggable mascot arena */}
       <div
         ref={arenaRef}
@@ -640,8 +503,8 @@ export function FloatingAgentsHero() {
           const isHovered = hoveredId === agent.id;
           const isDragging = draggingId === agent.id;
           const anchor = INITIAL_ANCHORS[idx % INITIAL_ANCHORS.length];
-          const initX = Math.round(anchor.fx * FALLBACK_WIDTH - MASCOT_HALF * 0.4);
-          const initY = Math.round(anchor.fy * FALLBACK_HEIGHT - MASCOT_HALF * 0.4);
+          const initX = Math.round(anchor.fx * FALLBACK_WIDTH);
+          const initY = Math.round(anchor.fy * FALLBACK_HEIGHT);
 
           return (
             <Link
@@ -687,8 +550,8 @@ export function FloatingAgentsHero() {
                 style={{
                   filter:
                     isHovered || isDragging
-                      ? `drop-shadow(0 18px 28px rgba(0, 0, 0, 0.6)) drop-shadow(0 0 22px ${meta.accent}55)`
-                      : "drop-shadow(0 10px 18px rgba(0, 0, 0, 0.35))",
+                      ? `drop-shadow(0 18px 28px rgba(0, 0, 0, 0.65)) drop-shadow(0 0 22px ${meta.accent}44)`
+                      : "drop-shadow(0 10px 20px rgba(0, 0, 0, 0.45))",
                 }}
                 className={`mascot-roam-img pointer-events-none h-28 w-28 object-contain xl:h-32 xl:w-32 ${
                   isDragging
@@ -704,20 +567,23 @@ export function FloatingAgentsHero() {
       </div>
 
       {/* Center main AEGIS logo + wordmark + CTAs + stats */}
-      <div className="pointer-events-none relative z-20 flex max-w-[520px] flex-col items-center text-center">
+      <div
+        ref={centerRef}
+        className="pointer-events-none relative z-20 flex max-w-[520px] flex-col items-center text-center"
+      >
         <img
           src={assetUrl("AEGIS.png")}
           alt="AEGIS main emblem"
-          className="mb-5 h-32 w-32 object-contain drop-shadow-[0_12px_32px_rgba(0,0,0,0.5)] md:h-36 md:w-36"
+          className="mb-5 h-32 w-32 object-contain drop-shadow-[0_12px_32px_rgba(0,0,0,0.55)] md:h-36 md:w-36"
         />
-        <p className="hud-label mb-4 border border-[#3B4656] bg-[#1A212B]/90 px-3.5 py-1.5 text-[#1F9D8B] backdrop-blur-sm">
+        <p className="hud-label mb-4 border border-[#3B4656]/80 bg-[#12161F]/78 px-3.5 py-1.5 text-[#1F9D8B] backdrop-blur-md">
           {catalog.totals.skillCount} Skills · {catalog.totals.subagentCount} Subagents ·{" "}
           {lanes.length} Lanes
         </p>
         <h1 className="font-display text-6xl font-bold tracking-[0.06em] text-[#F2F1EE] md:text-8xl">
           AEGIS
         </h1>
-        <p className="mt-5 max-w-[440px] text-base leading-relaxed text-[#94A3B8] md:text-lg">
+        <p className="mt-5 max-w-[440px] text-base leading-relaxed text-[#CBD5E1]/90 md:text-lg">
           Drag or toss any roaming agent mascot. Hover to magnify and reveal its name.
           Click to inspect its role, permissions, and bound skills.
         </p>
@@ -731,7 +597,7 @@ export function FloatingAgentsHero() {
           </Link>
           <Link
             to="/install"
-            className="hud-label w-full border border-[#3B4656] bg-[#1A212B] px-6 py-3.5 text-center text-[#F2F1EE] transition-all hover:-translate-y-0.5 hover:border-[#D4A037] sm:w-auto"
+            className="hud-label w-full border border-[#3B4656]/90 bg-[#12161F]/78 px-6 py-3.5 text-center text-[#F2F1EE] backdrop-blur-md transition-all hover:-translate-y-0.5 hover:border-[#D4A037] sm:w-auto"
           >
             Install AEGIS
           </Link>
@@ -739,27 +605,27 @@ export function FloatingAgentsHero() {
 
         <div
           aria-label="Repository summary metrics"
-          className="pointer-events-auto mt-10 grid w-full grid-cols-2 gap-px border border-[#3B4656] bg-[#3B4656] sm:grid-cols-4"
+          className="pointer-events-auto mt-10 grid w-full grid-cols-2 gap-px border border-[#3B4656]/80 bg-[#3B4656]/70 backdrop-blur-md sm:grid-cols-4"
         >
-          <div className="bg-[#1A212B]/95 px-4 py-3.5 backdrop-blur-sm">
+          <div className="bg-[#12161F]/80 px-4 py-3.5">
             <p className="font-display text-xl font-bold text-[#F2F1EE]">
               {catalog.totals.skillCount}
             </p>
             <p className="hud-label text-[9px] text-[#94A3B8]">Skills</p>
           </div>
-          <div className="bg-[#1A212B]/95 px-4 py-3.5 backdrop-blur-sm">
+          <div className="bg-[#12161F]/80 px-4 py-3.5">
             <p className="font-display text-xl font-bold text-[#F2F1EE]">
               {catalog.totals.subagentCount}
             </p>
             <p className="hud-label text-[9px] text-[#94A3B8]">Subagents</p>
           </div>
-          <div className="bg-[#1A212B]/95 px-4 py-3.5 backdrop-blur-sm">
+          <div className="bg-[#12161F]/80 px-4 py-3.5">
             <p className="font-display text-xl font-bold text-[#F2F1EE]">
               {lanes.length}
             </p>
             <p className="hud-label text-[9px] text-[#94A3B8]">Lanes</p>
           </div>
-          <div className="bg-[#1A212B]/95 px-4 py-3.5 backdrop-blur-sm">
+          <div className="bg-[#12161F]/80 px-4 py-3.5">
             <p className="font-mono-code text-xl font-bold text-[#1F9D8B]">
               ~{catalog.totals.indexTokenTotal.toLocaleString()}
             </p>

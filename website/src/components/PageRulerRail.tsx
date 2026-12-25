@@ -14,7 +14,8 @@ const RAIL_WIDTH = 76;
 const EDGE_PAD = 56;
 const MAJOR_STEP = 5;
 const TOTAL_TICKS = 100;
-const WAVE_SIGMA = 52;
+const WAVE_SIGMA = 82;
+const PROXIMITY_RADIUS = 240;
 const FALLBACK_RAIL_HEIGHT = 800;
 
 function clamp01(n: number) {
@@ -28,11 +29,13 @@ function fallbackSectionPct(index: number, total: number): number {
 
 export function PageRulerRail({ sections }: PageRulerRailProps) {
   const railRef = useRef<HTMLDivElement>(null);
+  const navRef = useRef<HTMLElement>(null);
   const draggingRef = useRef(false);
 
   const [progress, setProgress] = useState(0);
   const [hoverPct, setHoverPct] = useState<number | null>(null);
   const [hoverY, setHoverY] = useState<number | null>(null);
+  const [hoverStrength, setHoverStrength] = useState<number>(0);
   const [railHeight, setRailHeight] = useState<number>(FALLBACK_RAIL_HEIGHT);
   const [activeIndex, setActiveIndex] = useState(0);
   const [sectionPositions, setSectionPositions] = useState<number[]>(() =>
@@ -41,7 +44,8 @@ export function PageRulerRail({ sections }: PageRulerRailProps) {
 
   const measureRailHeight = useCallback(() => {
     const rect = railRef.current?.getBoundingClientRect();
-    const measured = rect && rect.height > 0 ? rect.height : window.innerHeight || FALLBACK_RAIL_HEIGHT;
+    const measured =
+      rect && rect.height > 0 ? rect.height : window.innerHeight || FALLBACK_RAIL_HEIGHT;
     setRailHeight(measured);
     return measured;
   }, []);
@@ -98,6 +102,51 @@ export function PageRulerRail({ sections }: PageRulerRailProps) {
     };
   }, [updateScrollState]);
 
+  // Wide passive proximity trigger zone extending 240px from the right edge
+  useEffect(() => {
+    const handleWindowPointerMove = (e: PointerEvent | MouseEvent) => {
+      if (draggingRef.current) return;
+      const target = e.target as Node | null;
+      if (target && (railRef.current?.contains(target) || navRef.current?.contains(target))) {
+        return;
+      }
+      const vw = window.innerWidth;
+      if (!vw || vw < 1024) return;
+      const distFromRight = vw - e.clientX;
+      if (distFromRight <= PROXIMITY_RADIUS && distFromRight >= -16) {
+        const prox = clamp01(
+          1 - Math.max(0, distFromRight - RAIL_WIDTH) / (PROXIMITY_RADIUS - RAIL_WIDTH)
+        );
+        const rect = railRef.current?.getBoundingClientRect();
+        const top = rect ? rect.top : 0;
+        const h = rect && rect.height > 0 ? rect.height : window.innerHeight || FALLBACK_RAIL_HEIGHT;
+        const relY = e.clientY - top;
+        setHoverY(relY);
+        setHoverStrength(prox);
+        setHoverPct(distFromRight <= RAIL_WIDTH ? clamp01((relY - EDGE_PAD) / Math.max(1, h - EDGE_PAD * 2)) : null);
+      } else {
+        setHoverStrength(0);
+        setHoverY(null);
+        setHoverPct(null);
+      }
+    };
+
+    const handleWindowPointerLeave = () => {
+      if (!draggingRef.current) {
+        setHoverStrength(0);
+        setHoverY(null);
+        setHoverPct(null);
+      }
+    };
+
+    window.addEventListener("pointermove", handleWindowPointerMove, { passive: true });
+    document.addEventListener("pointerleave", handleWindowPointerLeave);
+    return () => {
+      window.removeEventListener("pointermove", handleWindowPointerMove);
+      document.removeEventListener("pointerleave", handleWindowPointerLeave);
+    };
+  }, []);
+
   const getRelativeY = useCallback(
     (clientY: number) => {
       const rect = railRef.current?.getBoundingClientRect();
@@ -125,6 +174,7 @@ export function PageRulerRail({ sections }: PageRulerRailProps) {
     e.currentTarget.setPointerCapture?.(e.pointerId);
     const { relY, height } = getRelativeY(e.clientY);
     setHoverY(relY);
+    setHoverStrength(1);
     setHoverPct(clamp01((relY - EDGE_PAD) / Math.max(1, height - EDGE_PAD * 2)));
     scrubToClientY(e.clientY);
   };
@@ -134,6 +184,7 @@ export function PageRulerRail({ sections }: PageRulerRailProps) {
     const span = Math.max(1, height - EDGE_PAD * 2);
     const pct = clamp01((relY - EDGE_PAD) / span);
     setHoverY(relY);
+    setHoverStrength(1);
     setHoverPct(pct);
     if (height !== railHeight) {
       setRailHeight(height);
@@ -178,6 +229,7 @@ export function PageRulerRail({ sections }: PageRulerRailProps) {
     if (!draggingRef.current) {
       setHoverPct(null);
       setHoverY(null);
+      setHoverStrength(0);
     }
   };
 
@@ -187,17 +239,19 @@ export function PageRulerRail({ sections }: PageRulerRailProps) {
   return (
     <div className="pointer-events-none fixed inset-y-0 right-0 z-40 hidden lg:block">
       {/* Crisp white section checkpoint words aligned beside their ruler ticks */}
-      <nav aria-label="Sections">
+      <nav ref={navRef} aria-label="Sections">
         {sections.map((sec, idx) => {
           const pct = sectionPositions[idx] ?? fallbackSectionPct(idx, sections.length);
           const checkpointY = EDGE_PAD + spanPx * pct;
-          const influence =
+          const rawInfluence =
             hoverY !== null
               ? Math.exp(-Math.pow((checkpointY - hoverY) / WAVE_SIGMA, 2))
               : 0;
-          const scale = 1 + 0.45 * influence;
+          const influence = rawInfluence * hoverStrength;
+          const scale = 1 + 0.65 * influence;
+          const shiftX = -(influence * 14);
           const isActive = idx === activeIndex;
-          const highlighted = isActive || influence > 0.35;
+          const highlighted = isActive || influence > 0.25;
 
           return (
             <button
@@ -210,23 +264,26 @@ export function PageRulerRail({ sections }: PageRulerRailProps) {
               onClick={() => jumpToSection(sec.id, idx)}
               onPointerEnter={() => {
                 setHoverY(checkpointY);
+                setHoverStrength(1);
                 setHoverPct(pct);
               }}
               onPointerMove={() => {
                 setHoverY(checkpointY);
+                setHoverStrength(1);
                 setHoverPct(pct);
               }}
               onPointerLeave={clearHover}
               onFocus={() => {
                 setHoverY(checkpointY);
+                setHoverStrength(1);
                 setHoverPct(pct);
               }}
               onBlur={clearHover}
               style={{
                 top: `calc(${EDGE_PAD}px + (100% - ${EDGE_PAD * 2}px) * ${pct})`,
-                transform: `translateY(-50%) scale(${scale.toFixed(3)})`,
+                transform: `translate3d(${shiftX.toFixed(1)}px, -50%, 0) scale(${scale.toFixed(3)})`,
               }}
-              className="wave-checkpoint pointer-events-auto fixed right-[86px] flex cursor-pointer items-center gap-2 bg-[#121316]/75 px-2 py-0.5 text-right backdrop-blur-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4A037]"
+              className="wave-checkpoint pointer-events-auto fixed right-[86px] flex cursor-pointer items-center gap-2 bg-[#0B0D13]/65 px-2 py-0.5 text-right backdrop-blur-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4A037]"
             >
               <span
                 className={`hud-label whitespace-nowrap text-[10px] tracking-[0.14em] text-[#F2F1EE] ${
@@ -246,7 +303,7 @@ export function PageRulerRail({ sections }: PageRulerRailProps) {
         })}
       </nav>
 
-      {/* Interactive 76px right-edge macOS Dock wave-magnification ruler */}
+      {/* Borderless interactive right-edge macOS Dock wave-magnification ruler */}
       <div
         ref={railRef}
         role="slider"
@@ -261,7 +318,7 @@ export function PageRulerRail({ sections }: PageRulerRailProps) {
         onPointerLeave={clearHover}
         onKeyDown={handleKeyDown}
         style={{ width: RAIL_WIDTH }}
-        className="pointer-events-auto fixed inset-y-0 right-0 flex cursor-crosshair flex-col justify-between border-l border-[#3B4656] bg-[#121316]/90 select-none backdrop-blur-sm focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#D4A037]"
+        className="pointer-events-auto fixed inset-y-0 right-0 flex cursor-crosshair flex-col justify-between bg-transparent select-none focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#D4A037]"
       >
         <div className="relative h-full w-full">
           {Array.from({ length: TOTAL_TICKS + 1 }, (_, i) => {
@@ -269,23 +326,24 @@ export function PageRulerRail({ sections }: PageRulerRailProps) {
             const isTen = i % 10 === 0;
             const tickPct = i / TOTAL_TICKS;
             const tickY = EDGE_PAD + spanPx * tickPct;
-            const influence =
+            const rawInfluence =
               hoverY !== null
                 ? Math.exp(-Math.pow((tickY - hoverY) / WAVE_SIGMA, 2))
                 : 0;
+            const influence = rawInfluence * hoverStrength;
             const baseWidth = isMajor ? 14 : 7;
-            const widthPx = baseWidth + influence * 24;
-            const heightPx = 1 + influence * 1.6;
+            const widthPx = baseWidth + influence * 46;
+            const heightPx = 1 + influence * 2.2;
             const bgColor =
-              influence > 0.85
+              influence > 0.78
                 ? "#D4A037"
-                : influence > 0.45
+                : influence > 0.35
                   ? "#F2F1EE"
-                  : influence > 0.18
+                  : influence > 0.14
                     ? "#CBD5E1"
                     : isMajor
-                      ? "rgba(148, 163, 184, 0.65)"
-                      : "#3B4656";
+                      ? "rgba(203, 213, 225, 0.58)"
+                      : "rgba(148, 163, 184, 0.32)";
             const topStyle = `calc(${EDGE_PAD}px + (100% - ${EDGE_PAD * 2}px) * ${tickPct})`;
 
             return (
@@ -297,7 +355,7 @@ export function PageRulerRail({ sections }: PageRulerRailProps) {
                 {isTen && (
                   <span
                     className={`font-mono-code mr-1.5 text-[9px] transition-colors ${
-                      influence > 0.45 ? "font-bold text-[#F2F1EE]" : "text-[#94A3B8]"
+                      influence > 0.35 ? "font-bold text-[#F2F1EE]" : "text-[#94A3B8]/80"
                     }`}
                   >
                     {String(i).padStart(2, "0")}
@@ -318,7 +376,7 @@ export function PageRulerRail({ sections }: PageRulerRailProps) {
           })}
 
           {/* Hover ghost cursor */}
-          {hoverPct !== null && (
+          {hoverPct !== null && hoverStrength > 0.5 && (
             <div
               style={{
                 top: `calc(${EDGE_PAD}px + (100% - ${EDGE_PAD * 2}px) * ${hoverPct})`,
