@@ -2,20 +2,15 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { AGENT_METADATA, assetUrl, catalog, lanes } from "../lib/catalog";
 
-interface RoamBody {
+interface OrbitBody {
   id: string;
+  angle: number;
+  baseSpeed: number; // rad/s (inner planets orbit faster than outer Pluto-like orbit)
+  rx: number;
+  ry: number;
   x: number;
   y: number;
-  vx: number;
-  vy: number;
   dragging: boolean;
-}
-
-interface Box {
-  left: number;
-  right: number;
-  top: number;
-  bottom: number;
 }
 
 interface DragState {
@@ -25,9 +20,6 @@ interface DragState {
   startClientY: number;
   originX: number;
   originY: number;
-  lastClientX: number;
-  lastClientY: number;
-  lastTime: number;
   moved: boolean;
 }
 
@@ -40,26 +32,23 @@ const ORDERED_IDS = [
   "reviewer",
 ];
 
-// Normalized initial anchors strictly along left/right outer edges
-const INITIAL_ANCHORS: Array<{ fx: number; fy: number; vx: number; vy: number }> = [
-  { fx: 0.04, fy: 0.14, vx: 24, vy: 18 },
-  { fx: 0.06, fy: 0.44, vx: -20, vy: 22 },
-  { fx: 0.04, fy: 0.74, vx: 26, vy: -18 },
-  { fx: 0.85, fy: 0.14, vx: -24, vy: 18 },
-  { fx: 0.83, fy: 0.44, vx: 20, vy: -24 },
-  { fx: 0.85, fy: 0.74, vx: -26, vy: -18 },
+// Inner (faster) to outer (majestic Pluto-like) planetary orbital speeds & starting angles
+const ORBIT_SPECS: Array<{ angle: number; speed: number; label: string }> = [
+  { angle: -2.4, speed: 0.34, label: "Orbit 1" },
+  { angle: -0.7, speed: 0.28, label: "Orbit 2" },
+  { angle: 0.45, speed: 0.23, label: "Orbit 3" },
+  { angle: 2.15, speed: 0.19, label: "Orbit 4" },
+  { angle: 3.05, speed: 0.16, label: "Orbit 5" },
+  { angle: -1.55, speed: 0.13, label: "Orbit 6" },
 ];
 
-const MASCOT_BOX = 132;
+const MASCOT_BOX = 120;
 const MASCOT_HALF = MASCOT_BOX / 2;
-const FALLBACK_WIDTH = 1120;
-const FALLBACK_HEIGHT = 720;
-const CENTER_PAD = 32;
-const PRE_REPEL_BAND = 26;
+const FALLBACK_WIDTH = 1200;
+const FALLBACK_HEIGHT = 780;
 const DRAG_THRESHOLD_PX = 6;
-const MIN_CRUISE_SPEED = 20;
-const MAX_CRUISE_SPEED = 42;
-const MAX_TOSS_SPEED = 260;
+const MAX_SCROLL_BOOST = 6.5;
+const SCROLL_DECAY_RATE = 3.6;
 
 function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
@@ -73,112 +62,23 @@ function prefersReducedMotion(): boolean {
   );
 }
 
-function fallbackCenterBox(w: number, h: number): Box {
-  return {
-    left: w * 0.26,
-    right: w * 0.74,
-    top: h * 0.14,
-    bottom: h * 0.86,
-  };
-}
-
-/**
- * Push a mascot AABB strictly outside the padded center exclusion box and
- * reflect velocity along the shallowest penetration axis.
- */
-function resolveCenterExclusion(
-  body: RoamBody,
-  zone: Box,
-  bounds: { minX: number; maxX: number; minY: number; maxY: number },
-  reflectVelocity: boolean
-) {
-  const exLeft = zone.left - CENTER_PAD;
-  const exRight = zone.right + CENTER_PAD;
-  const exTop = zone.top - CENTER_PAD;
-  const exBottom = zone.bottom + CENTER_PAD;
-
-  const bLeft = body.x;
-  const bRight = body.x + MASCOT_BOX;
-  const bTop = body.y;
-  const bBottom = body.y + MASCOT_BOX;
-
-  const overlapX = Math.min(bRight, exRight) - Math.max(bLeft, exLeft);
-  const overlapY = Math.min(bBottom, exBottom) - Math.max(bTop, exTop);
-
-  if (overlapX > 0 && overlapY > 0) {
-    const pushLeftDist = bRight - exLeft;
-    const pushRightDist = exRight - bLeft;
-    const pushUpDist = bBottom - exTop;
-    const pushDownDist = exBottom - bTop;
-
-    // Pick only push directions that fit inside the arena bounds when possible
-    const candidates: Array<{ axis: "x" | "y"; dir: number; dist: number; nextX: number; nextY: number }> = [
-      { axis: "x", dir: -1, dist: pushLeftDist, nextX: exLeft - MASCOT_BOX, nextY: body.y },
-      { axis: "x", dir: 1, dist: pushRightDist, nextX: exRight, nextY: body.y },
-      { axis: "y", dir: -1, dist: pushUpDist, nextX: body.x, nextY: exTop - MASCOT_BOX },
-      { axis: "y", dir: 1, dist: pushDownDist, nextX: body.x, nextY: exBottom },
-    ];
-
-    const valid = candidates.filter(
-      (c) =>
-        c.nextX >= bounds.minX - 4 &&
-        c.nextX <= bounds.maxX + 4 &&
-        c.nextY >= bounds.minY - 4 &&
-        c.nextY <= bounds.maxY + 4
-    );
-
-    const pool = valid.length > 0 ? valid : candidates;
-    pool.sort((a, b) => a.dist - b.dist);
-    const best = pool[0];
-
-    body.x = clamp(best.nextX, bounds.minX, bounds.maxX);
-    body.y = clamp(best.nextY, bounds.minY, bounds.maxY);
-
-    if (reflectVelocity) {
-      if (best.axis === "x") {
-        body.vx = best.dir < 0 ? -Math.abs(body.vx || 24) : Math.abs(body.vx || 24);
-      } else {
-        body.vy = best.dir < 0 ? -Math.abs(body.vy || 24) : Math.abs(body.vy || 24);
-      }
-    }
-    return;
-  }
-
-  if (!reflectVelocity) return;
-
-  // Soft pre-repulsion band just outside the padded center zone so motion feels smooth
-  const nearX = bRight > exLeft - PRE_REPEL_BAND && bLeft < exRight + PRE_REPEL_BAND;
-  const nearY = bBottom > exTop - PRE_REPEL_BAND && bTop < exBottom + PRE_REPEL_BAND;
-  if (nearX && nearY) {
-    const cx = (exLeft + exRight) / 2;
-    const cy = (exTop + exBottom) / 2;
-    const dx = body.x + MASCOT_HALF - cx;
-    const dy = body.y + MASCOT_HALF - cy;
-    const dist = Math.hypot(dx, dy);
-    if (dist > 0) {
-      if (Math.abs(dx) / Math.max(1, exRight - exLeft) >= Math.abs(dy) / Math.max(1, exBottom - exTop)) {
-        body.vx += Math.sign(dx) * 4.5;
-      } else {
-        body.vy += Math.sign(dy) * 4.5;
-      }
-    }
-  }
-}
-
 export function FloatingAgentsHero() {
   const sectionRef = useRef<HTMLElement | null>(null);
   const arenaRef = useRef<HTMLDivElement | null>(null);
   const centerRef = useRef<HTMLDivElement | null>(null);
+  const orbitSvgRef = useRef<SVGSVGElement | null>(null);
+  const orbitEllipseRefs = useRef<(SVGEllipseElement | null)[]>([]);
   const elRefs = useRef<Record<string, HTMLAnchorElement | null>>({});
-  const bodiesRef = useRef<RoamBody[]>([]);
+  const bodiesRef = useRef<OrbitBody[]>([]);
   const hoveredIdRef = useRef<string | null>(null);
   const dragRef = useRef<DragState | null>(null);
   const suppressClickIdRef = useRef<string | null>(null);
+  const scrollBoostRef = useRef<number>(0);
+  const lastScrollYRef = useRef<number>(0);
   const arenaSizeRef = useRef<{ w: number; h: number }>({
     w: FALLBACK_WIDTH,
     h: FALLBACK_HEIGHT,
   });
-  const centerZoneRef = useRef<Box>(fallbackCenterBox(FALLBACK_WIDTH, FALLBACK_HEIGHT));
 
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [draggingId, setDraggingId] = useState<string | null>(null);
@@ -198,10 +98,15 @@ export function FloatingAgentsHero() {
     100
   ).toFixed(2);
 
-  const applyTransform = (body: RoamBody) => {
+  const applyTransform = (body: OrbitBody) => {
     const el = elRefs.current[body.id];
     if (!el) return;
     el.style.transform = `translate3d(${body.x.toFixed(1)}px, ${body.y.toFixed(1)}px, 0)`;
+  };
+
+  const placeOnOrbit = (body: OrbitBody, cx: number, cy: number) => {
+    body.x = cx + Math.cos(body.angle) * body.rx - MASCOT_HALF;
+    body.y = cy + Math.sin(body.angle) * body.ry - MASCOT_HALF;
   };
 
   useEffect(() => {
@@ -209,47 +114,68 @@ export function FloatingAgentsHero() {
   }, [hoveredId]);
 
   useEffect(() => {
-    const measure = () => {
-      const arena = arenaRef.current;
-      const arenaRect = arena?.getBoundingClientRect();
+    lastScrollYRef.current = typeof window !== "undefined" ? window.scrollY : 0;
+
+    const computeOrbits = () => {
+      const arenaRect = arenaRef.current?.getBoundingClientRect();
       const w = arenaRect && arenaRect.width > 120 ? arenaRect.width : FALLBACK_WIDTH;
       const h = arenaRect && arenaRect.height > 120 ? arenaRect.height : FALLBACK_HEIGHT;
       arenaSizeRef.current = { w, h };
 
-      const center = centerRef.current;
-      const centerRect = center?.getBoundingClientRect();
-      if (arenaRect && centerRect && centerRect.width > 40 && centerRect.height > 40 && arenaRect.width > 120) {
-        centerZoneRef.current = {
-          left: centerRect.left - arenaRect.left,
-          right: centerRect.right - arenaRect.left,
-          top: centerRect.top - arenaRect.top,
-          bottom: centerRect.bottom - arenaRect.top,
-        };
-      } else {
-        centerZoneRef.current = fallbackCenterBox(w, h);
+      const cx = w / 2;
+      const cy = h / 2;
+
+      const centerRect = centerRef.current?.getBoundingClientRect();
+      const coreHalfW =
+        centerRect && centerRect.width > 60 ? centerRect.width / 2 : 240;
+      const coreHalfH =
+        centerRect && centerRect.height > 60 ? centerRect.height / 2 : 210;
+
+      // Keep every orbit strictly outside the centered AEGIS sun block
+      const minRx = Math.min(w * 0.44, coreHalfW + MASCOT_HALF + 16);
+      const maxRx = Math.max(minRx + 40, w * 0.46 - MASCOT_HALF * 0.25);
+      const minRy = Math.min(h * 0.40, coreHalfH + 18);
+      const maxRy = Math.max(minRy + 28, h * 0.44);
+
+      const count = Math.max(1, orderedAgents.length);
+      const stepRx = count > 1 ? (maxRx - minRx) / (count - 1) : 0;
+      const stepRy = count > 1 ? (maxRy - minRy) / (count - 1) : 0;
+
+      if (orbitSvgRef.current) {
+        orbitSvgRef.current.setAttribute("viewBox", `0 0 ${w} ${h}`);
       }
-      return { w, h };
+
+      const radii = orderedAgents.map((_, idx) => {
+        const rx = minRx + stepRx * idx;
+        const ry = minRy + stepRy * idx;
+        const ellipse = orbitEllipseRefs.current[idx];
+        if (ellipse) {
+          ellipse.setAttribute("cx", cx.toFixed(1));
+          ellipse.setAttribute("cy", cy.toFixed(1));
+          ellipse.setAttribute("rx", rx.toFixed(1));
+          ellipse.setAttribute("ry", ry.toFixed(1));
+        }
+        return { rx, ry };
+      });
+
+      return { w, h, cx, cy, radii };
     };
 
-    const initialSize = measure();
-    const initBounds = {
-      minX: 12,
-      maxX: Math.max(12, initialSize.w - MASCOT_BOX - 12),
-      minY: 20,
-      maxY: Math.max(20, initialSize.h - MASCOT_BOX - 20),
-    };
-
+    const initial = computeOrbits();
     bodiesRef.current = orderedAgents.map((agent, idx) => {
-      const anchor = INITIAL_ANCHORS[idx % INITIAL_ANCHORS.length];
-      const body: RoamBody = {
+      const spec = ORBIT_SPECS[idx % ORBIT_SPECS.length];
+      const { rx, ry } = initial.radii[idx];
+      const body: OrbitBody = {
         id: agent.id,
-        x: clamp(anchor.fx * initialSize.w, initBounds.minX, initBounds.maxX),
-        y: clamp(anchor.fy * initialSize.h, initBounds.minY, initBounds.maxY),
-        vx: anchor.vx,
-        vy: anchor.vy,
+        angle: spec.angle,
+        baseSpeed: spec.speed,
+        rx,
+        ry,
+        x: 0,
+        y: 0,
         dragging: false,
       };
-      resolveCenterExclusion(body, centerZoneRef.current, initBounds, false);
+      placeOnOrbit(body, initial.cx, initial.cy);
       return body;
     });
 
@@ -258,26 +184,37 @@ export function FloatingAgentsHero() {
     }
 
     const handleResize = () => {
-      const next = measure();
-      const bounds = {
-        minX: 12,
-        maxX: Math.max(12, next.w - MASCOT_BOX - 12),
-        minY: 20,
-        maxY: Math.max(20, next.h - MASCOT_BOX - 20),
-      };
-      for (const body of bodiesRef.current) {
-        body.x = clamp(body.x, bounds.minX, bounds.maxX);
-        body.y = clamp(body.y, bounds.minY, bounds.maxY);
-        resolveCenterExclusion(body, centerZoneRef.current, bounds, false);
-        applyTransform(body);
+      const next = computeOrbits();
+      bodiesRef.current.forEach((body, idx) => {
+        body.rx = next.radii[idx].rx;
+        body.ry = next.radii[idx].ry;
+        if (!body.dragging) {
+          placeOnOrbit(body, next.cx, next.cy);
+          applyTransform(body);
+        }
+      });
+    };
+
+    const handleScroll = () => {
+      const currentY = window.scrollY;
+      const delta = Math.abs(currentY - lastScrollYRef.current);
+      lastScrollYRef.current = currentY;
+      if (delta > 0) {
+        // Accelerate planetary orbits smoothly while scrolling
+        scrollBoostRef.current = Math.min(
+          MAX_SCROLL_BOOST,
+          scrollBoostRef.current + delta * 0.045
+        );
       }
     };
 
     window.addEventListener("resize", handleResize);
+    window.addEventListener("scroll", handleScroll, { passive: true });
 
     if (prefersReducedMotion()) {
       return () => {
         window.removeEventListener("resize", handleResize);
+        window.removeEventListener("scroll", handleScroll);
       };
     }
 
@@ -291,80 +228,20 @@ export function FloatingAgentsHero() {
       const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
       lastTs = ts;
 
+      // Decay scroll acceleration back to normal planetary cruise (1×)
+      scrollBoostRef.current *= Math.exp(-SCROLL_DECAY_RATE * dt);
+      if (scrollBoostRef.current < 0.01) scrollBoostRef.current = 0;
+      const speedMultiplier = 1 + scrollBoostRef.current;
+
       const { w, h } = arenaSizeRef.current;
-      const bounds = {
-        minX: 12,
-        minY: 20,
-        maxX: Math.max(12, w - MASCOT_BOX - 12),
-        maxY: Math.max(20, h - MASCOT_BOX - 20),
-      };
+      const cx = w / 2;
+      const cy = h / 2;
 
-      const bodies = bodiesRef.current;
-
-      for (let i = 0; i < bodies.length; i++) {
-        const b = bodies[i];
-        if (b.dragging || hoveredIdRef.current === b.id) {
-          continue;
-        }
-
-        b.x += b.vx * dt;
-        b.y += b.vy * dt;
-
-        // Hard wall bounces
-        if (b.x <= bounds.minX) {
-          b.x = bounds.minX;
-          b.vx = Math.abs(b.vx);
-        } else if (b.x >= bounds.maxX) {
-          b.x = bounds.maxX;
-          b.vx = -Math.abs(b.vx);
-        }
-        if (b.y <= bounds.minY) {
-          b.y = bounds.minY;
-          b.vy = Math.abs(b.vy);
-        } else if (b.y >= bounds.maxY) {
-          b.y = bounds.maxY;
-          b.vy = -Math.abs(b.vy);
-        }
-
-        // Strict exclusion around centered AEGIS logo, title, CTAs & metrics
-        resolveCenterExclusion(b, centerZoneRef.current, bounds, true);
-
-        // Soft mascot-to-mascot separation so they don't overlap
-        const bcx = b.x + MASCOT_HALF;
-        const bcy = b.y + MASCOT_HALF;
-        for (let j = i + 1; j < bodies.length; j++) {
-          const other = bodies[j];
-          const dx = bcx - (other.x + MASCOT_HALF);
-          const dy = bcy - (other.y + MASCOT_HALF);
-          const dist = Math.hypot(dx, dy);
-          if (dist > 0 && dist < 156) {
-            const force = ((156 - dist) / 156) * 85 * dt;
-            const ux = dx / dist;
-            const uy = dy / dist;
-            if (!b.dragging && hoveredIdRef.current !== b.id) {
-              b.vx += ux * force;
-              b.vy += uy * force;
-            }
-            if (!other.dragging && hoveredIdRef.current !== other.id) {
-              other.vx -= ux * force;
-              other.vy -= uy * force;
-            }
-          }
-        }
-
-        // Ease toss speed back down to gentle cruising speed
-        const speed = Math.hypot(b.vx, b.vy);
-        if (speed > MAX_CRUISE_SPEED) {
-          const damp = 1 - Math.min(0.9, 1.4 * dt);
-          b.vx *= damp;
-          b.vy *= damp;
-        } else if (speed > 0 && speed < MIN_CRUISE_SPEED) {
-          const boost = MIN_CRUISE_SPEED / speed;
-          b.vx *= boost;
-          b.vy *= boost;
-        }
-
-        applyTransform(b);
+      for (const body of bodiesRef.current) {
+        if (body.dragging || hoveredIdRef.current === body.id) continue;
+        body.angle += body.baseSpeed * speedMultiplier * dt;
+        placeOnOrbit(body, cx, cy);
+        applyTransform(body);
       }
 
       rafId = window.requestAnimationFrame(step);
@@ -407,6 +284,7 @@ export function FloatingAgentsHero() {
 
     return () => {
       window.removeEventListener("resize", handleResize);
+      window.removeEventListener("scroll", handleScroll);
       document.removeEventListener("visibilitychange", onVisibility);
       io?.disconnect();
       stopLoop();
@@ -431,9 +309,6 @@ export function FloatingAgentsHero() {
       startClientY: e.clientY,
       originX: body.x,
       originY: body.y,
-      lastClientX: e.clientX,
-      lastClientY: e.clientY,
-      lastTime: performance.now(),
       moved: false,
     };
     suppressClickIdRef.current = null;
@@ -461,23 +336,8 @@ export function FloatingAgentsHero() {
     if (!body) return;
 
     const { w, h } = arenaSizeRef.current;
-    const bounds = {
-      minX: 12,
-      minY: 20,
-      maxX: Math.max(12, w - MASCOT_BOX - 12),
-      maxY: Math.max(20, h - MASCOT_BOX - 20),
-    };
-    body.x = clamp(drag.originX + dx, bounds.minX, bounds.maxX);
-    body.y = clamp(drag.originY + dy, bounds.minY, bounds.maxY);
-
-    const now = performance.now();
-    const dt = Math.max(0.008, (now - drag.lastTime) / 1000);
-    body.vx = clamp((e.clientX - drag.lastClientX) / dt, -MAX_TOSS_SPEED, MAX_TOSS_SPEED);
-    body.vy = clamp((e.clientY - drag.lastClientY) / dt, -MAX_TOSS_SPEED, MAX_TOSS_SPEED);
-    drag.lastClientX = e.clientX;
-    drag.lastClientY = e.clientY;
-    drag.lastTime = now;
-
+    body.x = clamp(drag.originX + dx, 8, Math.max(8, w - MASCOT_BOX - 8));
+    body.y = clamp(drag.originY + dy, 8, Math.max(8, h - MASCOT_BOX - 8));
     applyTransform(body);
   };
 
@@ -492,15 +352,16 @@ export function FloatingAgentsHero() {
     const body = bodiesRef.current.find((b) => b.id === agentId);
     if (body) {
       body.dragging = false;
-      const { w, h } = arenaSizeRef.current;
-      const bounds = {
-        minX: 12,
-        minY: 20,
-        maxX: Math.max(12, w - MASCOT_BOX - 12),
-        maxY: Math.max(20, h - MASCOT_BOX - 20),
-      };
-      resolveCenterExclusion(body, centerZoneRef.current, bounds, true);
-      applyTransform(body);
+      if (drag.moved) {
+        // Snap orbital angle to the closest point on its planetary track
+        const { w, h } = arenaSizeRef.current;
+        const cx = w / 2;
+        const cy = h / 2;
+        body.angle = Math.atan2(
+          (body.y + MASCOT_HALF - cy) / Math.max(1, body.ry),
+          (body.x + MASCOT_HALF - cx) / Math.max(1, body.rx)
+        );
+      }
     }
     if (drag.moved) {
       suppressClickIdRef.current = agentId;
@@ -524,14 +385,43 @@ export function FloatingAgentsHero() {
     <section
       ref={sectionRef}
       id="agents"
-      className="relative flex min-h-[calc(100svh-3rem)] w-full flex-col items-center justify-center overflow-hidden bg-transparent px-6 py-16 md:px-14"
+      className="relative flex min-h-[calc(100svh-3rem)] w-full flex-col items-center justify-center overflow-hidden bg-transparent px-6 py-16 md:min-h-[820px] md:px-14"
     >
-      {/* Desktop roaming & draggable mascot arena */}
+      {/* Desktop solar-system orbit arena */}
       <div
         ref={arenaRef}
         data-testid="roaming-mascot-arena"
         className="pointer-events-none absolute inset-0 z-10 hidden md:block"
       >
+        {/* Concentric planetary orbit tracks around the centered AEGIS sun */}
+        <svg
+          ref={orbitSvgRef}
+          data-testid="solar-orbit-tracks"
+          aria-hidden="true"
+          viewBox={`0 0 ${FALLBACK_WIDTH} ${FALLBACK_HEIGHT}`}
+          className="pointer-events-none absolute inset-0 h-full w-full"
+        >
+          {orderedAgents.map((agent, idx) => (
+            <ellipse
+              key={agent.id}
+              ref={(el) => {
+                orbitEllipseRefs.current[idx] = el;
+              }}
+              data-orbit-ring={agent.id}
+              cx={FALLBACK_WIDTH / 2}
+              cy={FALLBACK_HEIGHT / 2}
+              rx={340 + idx * 36}
+              ry={240 + idx * 24}
+              fill="none"
+              stroke="#CBD5E1"
+              strokeWidth="1"
+              strokeOpacity={hoveredId === agent.id ? 0.34 : 0.11}
+              strokeDasharray={idx % 2 === 0 ? "3 7" : "none"}
+              className="transition-[stroke-opacity] duration-200"
+            />
+          ))}
+        </svg>
+
         {orderedAgents.map((agent, idx) => {
           const meta = AGENT_METADATA[agent.id] || {
             accent: "#D4A037",
@@ -542,9 +432,11 @@ export function FloatingAgentsHero() {
           };
           const isHovered = hoveredId === agent.id;
           const isDragging = draggingId === agent.id;
-          const anchor = INITIAL_ANCHORS[idx % INITIAL_ANCHORS.length];
-          const initX = Math.round(anchor.fx * FALLBACK_WIDTH);
-          const initY = Math.round(anchor.fy * FALLBACK_HEIGHT);
+          const spec = ORBIT_SPECS[idx % ORBIT_SPECS.length];
+          const initRx = 340 + idx * 36;
+          const initRy = 240 + idx * 24;
+          const initX = Math.round(FALLBACK_WIDTH / 2 + Math.cos(spec.angle) * initRx - MASCOT_HALF);
+          const initY = Math.round(FALLBACK_HEIGHT / 2 + Math.sin(spec.angle) * initRy - MASCOT_HALF);
 
           return (
             <Link
@@ -594,7 +486,7 @@ export function FloatingAgentsHero() {
                       ? `drop-shadow(0 18px 28px rgba(0, 0, 0, 0.65)) drop-shadow(0 0 22px ${meta.accent}44)`
                       : "drop-shadow(0 10px 20px rgba(0, 0, 0, 0.45))",
                 }}
-                className={`mascot-roam-img pointer-events-none h-28 w-28 object-contain xl:h-32 xl:w-32 ${
+                className={`mascot-roam-img pointer-events-none h-24 w-24 object-contain xl:h-28 xl:w-28 ${
                   isDragging
                     ? "scale-130"
                     : isHovered
@@ -607,40 +499,40 @@ export function FloatingAgentsHero() {
         })}
       </div>
 
-      {/* Center main AEGIS logo + wordmark + CTAs + stats */}
+      {/* Centered "Sun": AEGIS logo + wordmark + CTAs + metrics */}
       <div
         ref={centerRef}
-        className="pointer-events-none relative z-20 flex max-w-[520px] flex-col items-center text-center"
+        className="pointer-events-none relative z-20 flex max-w-[460px] flex-col items-center text-center"
       >
         <img
           src={assetUrl("AEGIS.png")}
           alt="AEGIS main emblem"
           fetchPriority="high"
           decoding="async"
-          className="mb-5 h-32 w-32 object-contain drop-shadow-[0_12px_32px_rgba(0,0,0,0.55)] md:h-36 md:w-36"
+          className="mb-4 h-28 w-28 object-contain drop-shadow-[0_12px_36px_rgba(242,241,238,0.16)] md:h-32 md:w-32"
         />
-        <p className="hud-label mb-4 border border-[#3B4656]/80 bg-[#12161F]/92 px-3.5 py-1.5 text-[#1F9D8B]">
+        <p className="hud-label mb-3 rounded-full border border-[#3B4656]/80 bg-[#12161F]/92 px-3.5 py-1.5 text-[#1F9D8B]">
           {catalog.totals.skillCount} Skills · {catalog.totals.subagentCount} Subagents ·{" "}
           {lanes.length} Lanes
         </p>
-        <h1 className="font-display text-6xl font-bold tracking-[0.06em] text-[#F2F1EE] md:text-8xl">
+        <h1 className="font-display text-6xl font-bold tracking-[0.06em] text-[#F2F1EE] md:text-7xl">
           AEGIS
         </h1>
-        <p className="mt-5 max-w-[440px] text-base leading-relaxed text-[#CBD5E1]/90 md:text-lg">
-          Drag or toss any roaming agent mascot. Hover to magnify and reveal its name.
-          Click to inspect its role, permissions, and bound skills.
+        <p className="mt-4 max-w-[400px] text-sm leading-relaxed text-[#CBD5E1]/90 md:text-base">
+          Agents orbit the AEGIS core like planets — scroll to accelerate their orbits,
+          hover to magnify, drag to reposition, or click to inspect.
         </p>
 
-        <div className="pointer-events-auto mt-8 flex w-full flex-col items-center justify-center gap-3.5 sm:w-auto sm:flex-row">
+        <div className="pointer-events-auto mt-6 flex w-full flex-col items-center justify-center gap-3 sm:w-auto sm:flex-row">
           <Link
             to="/guide"
-            className="hud-label w-full bg-[#F2F1EE] px-6 py-3.5 text-center font-semibold text-[#0B0B0C] transition-all hover:-translate-y-0.5 hover:opacity-90 sm:w-auto"
+            className="hud-label w-full rounded-lg bg-[#F2F1EE] px-5 py-3 text-center font-semibold text-[#0B0B0C] transition-all hover:-translate-y-0.5 hover:opacity-90 sm:w-auto"
           >
             Start Beginner Guide
           </Link>
           <Link
             to="/install"
-            className="hud-label w-full border border-[#3B4656]/90 bg-[#12161F]/92 px-6 py-3.5 text-center text-[#F2F1EE] transition-all hover:-translate-y-0.5 hover:border-[#D4A037] sm:w-auto"
+            className="hud-label w-full rounded-lg border border-[#3B4656]/90 bg-[#12161F]/92 px-5 py-3 text-center text-[#F2F1EE] transition-all hover:-translate-y-0.5 hover:border-[#D4A037] sm:w-auto"
           >
             Install AEGIS
           </Link>
@@ -648,28 +540,28 @@ export function FloatingAgentsHero() {
 
         <div
           aria-label="Repository summary metrics"
-          className="pointer-events-auto mt-10 grid w-full grid-cols-2 gap-px border border-[#3B4656]/80 bg-[#3B4656]/70 sm:grid-cols-4"
+          className="pointer-events-auto mt-7 grid w-full grid-cols-2 gap-2 sm:grid-cols-4"
         >
-          <div className="bg-[#12161F]/80 px-4 py-3.5">
-            <p className="font-display text-xl font-bold text-[#F2F1EE]">
+          <div className="rounded-xl border border-[#2A3446] bg-[#12161F]/90 px-3 py-3">
+            <p className="font-display text-lg font-bold text-[#F2F1EE]">
               {catalog.totals.skillCount}
             </p>
             <p className="hud-label text-[9px] text-[#94A3B8]">Skills</p>
           </div>
-          <div className="bg-[#12161F]/80 px-4 py-3.5">
-            <p className="font-display text-xl font-bold text-[#F2F1EE]">
+          <div className="rounded-xl border border-[#2A3446] bg-[#12161F]/90 px-3 py-3">
+            <p className="font-display text-lg font-bold text-[#F2F1EE]">
               {catalog.totals.subagentCount}
             </p>
             <p className="hud-label text-[9px] text-[#94A3B8]">Subagents</p>
           </div>
-          <div className="bg-[#12161F]/80 px-4 py-3.5">
-            <p className="font-display text-xl font-bold text-[#F2F1EE]">
+          <div className="rounded-xl border border-[#2A3446] bg-[#12161F]/90 px-3 py-3">
+            <p className="font-display text-lg font-bold text-[#F2F1EE]">
               {lanes.length}
             </p>
             <p className="hud-label text-[9px] text-[#94A3B8]">Lanes</p>
           </div>
-          <div className="bg-[#12161F]/80 px-4 py-3.5">
-            <p className="font-mono-code text-xl font-bold text-[#1F9D8B]">
+          <div className="rounded-xl border border-[#2A3446] bg-[#12161F]/90 px-3 py-3">
+            <p className="font-mono-code text-lg font-bold text-[#1F9D8B]">
               ~{catalog.totals.indexTokenTotal.toLocaleString()}
             </p>
             <p className="hud-label text-[9px] text-[#94A3B8]">{indexPct}% of 128k</p>

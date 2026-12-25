@@ -44,10 +44,10 @@ function LaneOverviewGrid({ lane }: { lane: AdaptiveLane }) {
   const gateCount = lane.stages.filter((s) => s.goldfishGate).length;
 
   return (
-    <div className="mt-6 rounded-2xl border border-[#2E384A] bg-[#0C1018]/92 p-5 md:p-7">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-[#252E3E] pb-3">
-        <p className="hud-label text-[10px] text-[#D4A037]">
-          {lane.name} · Specification
+    <div className="lane-spec-reveal border-t border-[#D4A037]/25 px-5 pb-5 pt-4 md:px-6 md:pb-6">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <p className="hud-label text-[9px] text-[#D4A037]">
+          Specification · {lane.name}
         </p>
         <span className="font-mono-code text-[11px] text-[#94A3B8]">
           {lane.stages.length} stages · {gateCount} Goldfish Gate{gateCount === 1 ? "" : "s"}
@@ -56,16 +56,16 @@ function LaneOverviewGrid({ lane }: { lane: AdaptiveLane }) {
 
       <div
         data-testid="lane-overview"
-        className="grid w-full grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4"
+        className="grid w-full grid-cols-1 gap-3 sm:grid-cols-2"
       >
-        <div className="rounded-xl border border-[#252E3E] bg-[#141A26]/95 p-4">
+        <div className="rounded-xl border border-[#252E3E] bg-[#0B0E16]/90 p-3.5">
           <span className="hud-label text-[9px] text-[#94A3B8]">Scope Criteria</span>
-          <p className="mt-2 text-xs leading-relaxed text-[#F2F1EE]">{lane.scope}</p>
+          <p className="mt-1.5 text-xs leading-relaxed text-[#F2F1EE]">{lane.scope}</p>
         </div>
 
-        <div className="rounded-xl border border-[#252E3E] bg-[#141A26]/95 p-4">
+        <div className="rounded-xl border border-[#252E3E] bg-[#0B0E16]/90 p-3.5">
           <span className="hud-label text-[9px] text-[#94A3B8]">Typical Effort</span>
-          <p className="font-mono-code mt-2 text-sm font-semibold text-[#D4A037]">
+          <p className="font-mono-code mt-1.5 text-sm font-semibold text-[#D4A037]">
             {lane.typicalEffort}
           </p>
           <p className="mt-1 text-[11px] text-[#94A3B8]">
@@ -74,20 +74,20 @@ function LaneOverviewGrid({ lane }: { lane: AdaptiveLane }) {
           </p>
         </div>
 
-        <div className="rounded-xl border border-[#1F9D8B]/30 bg-[#111E20]/90 p-4">
+        <div className="rounded-xl border border-[#1F9D8B]/30 bg-[#0F1B1D]/90 p-3.5">
           <span className="hud-label inline-flex items-center gap-1.5 text-[9px] text-[#1F9D8B]">
             <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
             When to Use
           </span>
-          <p className="mt-2 text-xs leading-relaxed text-[#CBD5E1]">{lane.whenToUse}</p>
+          <p className="mt-1.5 text-xs leading-relaxed text-[#CBD5E1]">{lane.whenToUse}</p>
         </div>
 
-        <div className="rounded-xl border border-[#E06C75]/30 bg-[#1E1418]/90 p-4">
+        <div className="rounded-xl border border-[#E06C75]/30 bg-[#1B1216]/90 p-3.5">
           <span className="hud-label inline-flex items-center gap-1.5 text-[9px] text-[#E06C75]">
             <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
             When to Avoid
           </span>
-          <p className="mt-2 text-xs leading-relaxed text-[#CBD5E1]">{lane.whenToAvoid}</p>
+          <p className="mt-1.5 text-xs leading-relaxed text-[#CBD5E1]">{lane.whenToAvoid}</p>
         </div>
       </div>
     </div>
@@ -416,71 +416,84 @@ export function WorkflowsContent({ embedded = false }: { embedded?: boolean }) {
         </div>
 
         <div className="px-6 py-8 md:px-14 md:py-10">
-          {/* Tier 1: Prominent Main Lane Selector Cards */}
+          {/* Compact-to-Expanded Accordion Lane Cards */}
           <div
             role="tablist"
             aria-label="Adaptive Workflow Lanes"
-            className="grid w-full grid-cols-1 gap-5 md:grid-cols-3"
+            className="flex w-full flex-col gap-4 md:flex-row md:items-start"
           >
             {lanes.map((lane, index) => {
               const isSelected = lane.id === activeLane.id;
               const gateCount = lane.stages.filter((s) => s.goldfishGate).length;
               return (
-                <button
+                <div
                   key={lane.id}
-                  type="button"
-                  role="tab"
-                  id={`${p}tab-${lane.id}`}
-                  aria-selected={isSelected}
-                  aria-controls={`${p}pipeline-panel`}
-                  onClick={() => handleSelectLane(lane.id)}
-                  className={`tactile-card flex flex-col justify-between gap-4 rounded-2xl border-2 p-7 text-left transition-all focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4A037] ${
+                  className={`overflow-hidden rounded-2xl transition-all duration-300 ease-out ${
                     isSelected
-                      ? "border-[#D4A037] bg-[#1A2130]/95 shadow-[0_12px_32px_rgba(0,0,0,0.45)]"
-                      : "border-[#2A3446] bg-[#10141E]/88 hover:border-[#475569] hover:bg-[#151B28]/92"
+                      ? "border-2 border-[#D4A037] bg-[#161D2C]/96 shadow-[0_16px_40px_rgba(0,0,0,0.5)] md:flex-[2.5]"
+                      : "border border-[#2A3446] bg-[#10141E]/85 opacity-80 hover:border-[#475569] hover:opacity-100 md:flex-1"
                   }`}
                 >
-                  <div className="flex w-full items-center justify-between gap-2">
-                    <span
-                      className={`hud-label text-[10px] ${
-                        isSelected ? "text-[#D4A037]" : "text-[#94A3B8]"
-                      }`}
-                    >
-                      Lane {formatIndex(index)}
-                    </span>
-                    {isSelected ? (
-                      <span className="hud-label rounded-full border border-[#D4A037] bg-[#3B2E12] px-2.5 py-0.5 text-[9px] text-[#D4A037]">
-                        Active Lane
+                  <button
+                    type="button"
+                    role="tab"
+                    id={`${p}tab-${lane.id}`}
+                    aria-selected={isSelected}
+                    aria-controls={`${p}pipeline-panel`}
+                    onClick={() => handleSelectLane(lane.id)}
+                    className={`flex w-full flex-col justify-between gap-2 text-left focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#D4A037] ${
+                      isSelected ? "px-5 pt-5 pb-3 md:px-6 md:pt-6" : "p-4 md:p-5"
+                    }`}
+                  >
+                    <div className="flex w-full items-center justify-between gap-2">
+                      <span
+                        className={`hud-label text-[10px] ${
+                          isSelected ? "text-[#D4A037]" : "text-[#94A3B8]"
+                        }`}
+                      >
+                        Lane {formatIndex(index)}
                       </span>
-                    ) : (
-                      <span className="font-mono-code text-[11px] text-[#94A3B8]">
-                        {lane.stages.length} stages
+                      {isSelected ? (
+                        <span className="hud-label rounded-full border border-[#D4A037] bg-[#3B2E12] px-2.5 py-0.5 text-[9px] text-[#D4A037]">
+                          Active Lane
+                        </span>
+                      ) : (
+                        <span className="font-mono-code text-[10px] text-[#94A3B8]">
+                          {lane.stages.length} stg
+                        </span>
+                      )}
+                    </div>
+
+                    <div>
+                      <span
+                        className={`font-display block font-bold text-[#F2F1EE] ${
+                          isSelected ? "text-xl md:text-2xl" : "text-base md:text-lg"
+                        }`}
+                      >
+                        {lane.name}
                       </span>
+                      <span
+                        className={`mt-1 block text-[#94A3B8] ${
+                          isSelected ? "text-sm" : "text-xs"
+                        }`}
+                      >
+                        {lane.typicalEffort}
+                      </span>
+                    </div>
+
+                    {!isSelected && (
+                      <div className="mt-1 flex items-center justify-between border-t border-[#252E3E] pt-2.5 font-mono-code text-[10px] text-[#94A3B8]">
+                        <span>{gateCount} gate{gateCount === 1 ? "" : "s"}</span>
+                        <span className="text-[#D4A037]">Expand →</span>
+                      </div>
                     )}
-                  </div>
+                  </button>
 
-                  <div>
-                    <span className="font-display block text-xl font-bold text-[#F2F1EE] md:text-2xl">
-                      {lane.name}
-                    </span>
-                    <span className="mt-1.5 block text-sm text-[#94A3B8]">
-                      {lane.typicalEffort}
-                    </span>
-                  </div>
-
-                  <div className="flex items-center justify-between border-t border-[#252E3E] pt-3 font-mono-code text-[11px] text-[#94A3B8]">
-                    <span>{lane.stages.length} stages</span>
-                    <span>
-                      {gateCount} Goldfish Gate{gateCount === 1 ? "" : "s"}
-                    </span>
-                  </div>
-                </button>
+                  {isSelected && <LaneOverviewGrid key={lane.id} lane={lane} />}
+                </div>
               );
             })}
           </div>
-
-          {/* Tier 2: Nested Selected-Lane Specification Panel with compact sub-cards */}
-          <LaneOverviewGrid lane={activeLane} />
         </div>
       </section>
 

@@ -121,6 +121,9 @@ describe("Wave 2: App Shell, Overview, Floating Mascots, Ruler & Subagent Detail
     renderRoute("/");
 
     const arena = screen.getByTestId("roaming-mascot-arena");
+    const orbitTracks = screen.getByTestId("solar-orbit-tracks");
+    expect(orbitTracks.querySelectorAll("[data-orbit-ring]")).toHaveLength(6);
+
     const mascot = arena.querySelector('[data-roam-id="architect"]') as HTMLElement;
     expect(mascot).not.toBeNull();
 

@@ -57,13 +57,16 @@ interface SectionEyebrowProps {
 
 export function SectionEyebrow({ number, title, meta }: SectionEyebrowProps) {
   return (
-    <div className="sticky top-12 z-30 border-y border-[#3B4656]/80 bg-[#0B0D13]/94">
-      <div className="flex items-center justify-between gap-4 px-6 py-4 md:px-14">
-        <p className="font-display text-lg font-bold tracking-tight text-[#F2F1EE] md:text-2xl">
-          <span className="font-mono-code text-sm font-semibold text-[#D4A037] md:text-base">
+    <div className="sticky top-12 z-30 border-y border-[#3B4656]/85 border-b-[#D4A037]/25 bg-[#0B0D13]/95">
+      <div className="flex items-center justify-between gap-4 px-6 py-4 md:px-14 md:py-5">
+        <p className="font-display text-2xl font-extrabold tracking-tight text-[#F2F1EE] md:text-4xl">
+          <span className="font-mono-code text-lg font-bold text-[#D4A037] md:text-2xl">
             {number}
           </span>
-          <span aria-hidden="true" className="mx-2 font-mono-code text-sm font-normal text-[#475569] md:text-base">
+          <span
+            aria-hidden="true"
+            className="mx-2.5 font-mono-code text-lg font-light text-[#475569] md:text-2xl"
+          >
             /
           </span>
           {title}
