@@ -103,7 +103,7 @@ describe("BeginnerGuidePage (Obsidian Graph + Lane Picker)", () => {
       expect(within(inspector).getByText(/Goldfish Gate/i)).toBeInTheDocument();
     });
 
-    it("supports filtering lanes on the graph", async () => {
+    it("removes non-matching lanes when filtered and restores all nodes on All", async () => {
       const user = userEvent.setup();
       renderGuide();
 
@@ -113,8 +113,13 @@ describe("BeginnerGuidePage (Obsidian Graph + Lane Picker)", () => {
       expect(fastBtn).toHaveAttribute("aria-pressed", "true");
 
       const graph = screen.getByTestId("obsidian-guide-graph");
-      expect(graph.querySelector('[data-node-id="fast-diag"]')).toHaveAttribute("opacity", "1");
-      expect(graph.querySelector('[data-node-id="full-drift"]')).toHaveAttribute("opacity", "0.18");
+      expect(graph.querySelector('[data-node-id="fast-diag"]')).not.toBeNull();
+      expect(graph.querySelector('[data-node-id="full-drift"]')).toBeNull();
+      expect(graph.querySelector('[data-node-id="std-impl"]')).toBeNull();
+
+      await user.click(within(filterGroup).getByRole("button", { name: "All" }));
+      expect(graph.querySelector('[data-node-id="full-drift"]')).not.toBeNull();
+      expect(graph.querySelector('[data-node-id="std-impl"]')).not.toBeNull();
     });
   });
 

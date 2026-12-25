@@ -133,10 +133,10 @@ function SkillCard({
     <article
       id={`${idPrefix}${skill.id}`}
       data-highlighted={highlighted ? "true" : undefined}
-      className={`tactile-card flex flex-col justify-between gap-5 p-6 transition-colors scroll-mt-28 md:p-7 ${
+      className={`tactile-card flex flex-col justify-between gap-4 rounded-xl border p-5 transition-colors scroll-mt-28 md:p-6 ${
         highlighted
-          ? "bg-[#161C27]/95 ring-1 ring-inset ring-[#D4A037]"
-          : "bg-[#11151E]/90 hover:bg-[#171E2B]/95"
+          ? "border-[#D4A037] bg-[#161C27]/95 ring-1 ring-[#D4A037]/50"
+          : "border-[#2A3446] bg-[#11151E]/90 hover:border-[#475569] hover:bg-[#171E2B]/95"
       }`}
     >
       <div className="flex flex-col gap-3">
@@ -226,10 +226,10 @@ function SubagentCard({ agent, highlighted, idPrefix = "" }: SubagentCardProps) 
     <article
       id={`${idPrefix}${agent.id}`}
       data-highlighted={highlighted ? "true" : undefined}
-      className={`tactile-card flex flex-col gap-5 p-7 transition-colors scroll-mt-28 md:p-8 ${
+      className={`tactile-card flex flex-col gap-5 rounded-2xl border p-6 transition-colors scroll-mt-28 md:p-7 ${
         highlighted
-          ? "bg-[#161C27]/95 ring-1 ring-inset ring-[#D4A037]"
-          : "bg-[#11151E]/90 hover:bg-[#171E2B]/95"
+          ? "border-[#D4A037] bg-[#161C27]/95 ring-1 ring-[#D4A037]/50"
+          : "border-[#2E384A] bg-[#11151E]/90 hover:border-[#475569] hover:bg-[#171E2B]/95"
       }`}
     >
       <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
@@ -324,7 +324,8 @@ interface PermissionMatrixProps {
 
 function PermissionMatrix({ subagents, tools }: PermissionMatrixProps) {
   return (
-    <div className="overflow-x-auto border-b border-[#3B4656] bg-[#121316]">
+    <div className="px-6 pb-10 md:px-14">
+      <div className="overflow-x-auto rounded-2xl border border-[#2E384A] bg-[#10141D]/92">
       <table
         aria-label="Tool permission matrix"
         className="w-full min-w-[720px] border-collapse text-left"
@@ -399,6 +400,7 @@ function PermissionMatrix({ subagents, tools }: PermissionMatrixProps) {
           })}
         </tbody>
       </table>
+      </div>
     </div>
   );
 }
@@ -653,7 +655,8 @@ export function CatalogContent({ embedded = false }: { embedded?: boolean }) {
               />
             )}
 
-            <div className="flex flex-col gap-5 border-b border-[#3B4656] bg-[#1A212B] px-6 py-7 md:px-14">
+            <div className="flex flex-col gap-5 px-6 py-8 md:px-14">
+              <div className="flex flex-col gap-5 rounded-2xl border border-[#2E384A] bg-[#10141D]/92 p-5 md:p-6">
               <div className="grid grid-cols-1 gap-4 md:grid-cols-[1fr_240px]">
                 <div className="flex flex-col gap-1.5">
                   <label htmlFor={`${p}catalog-search`} className="hud-label text-[9px] text-[#94A3B8]">
@@ -762,22 +765,25 @@ export function CatalogContent({ embedded = false }: { embedded?: boolean }) {
                 </div>
               </div>
             </div>
+            </div>
 
             {filteredSkills.length > 0 ? (
-              <div className="grid w-full grid-cols-1 gap-px bg-[#3B4656] md:grid-cols-2 xl:grid-cols-3">
-                {filteredSkills.map((skill) => (
-                  <SkillCard
-                    key={skill.id}
-                    skill={skill}
-                    idPrefix={p}
-                    highlighted={hashId === skill.id}
-                    isCopied={copiedKey === skill.id}
-                    isFallback={fallbackKey === skill.id}
-                    onCopy={(entry, el) => {
-                      void copy(entry.command, entry.id, el);
-                    }}
-                  />
-                ))}
+              <div className="px-6 pb-10 md:px-14">
+                <div className="grid w-full grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+                  {filteredSkills.map((skill) => (
+                    <SkillCard
+                      key={skill.id}
+                      skill={skill}
+                      idPrefix={p}
+                      highlighted={hashId === skill.id}
+                      isCopied={copiedKey === skill.id}
+                      isFallback={fallbackKey === skill.id}
+                      onCopy={(entry, el) => {
+                        void copy(entry.command, entry.id, el);
+                      }}
+                    />
+                  ))}
+                </div>
               </div>
             ) : (
               <div className="flex flex-col items-center justify-center gap-4 border-b border-[#3B4656] bg-[#121316] px-6 py-16 text-center">
@@ -816,15 +822,17 @@ export function CatalogContent({ embedded = false }: { embedded?: boolean }) {
                 meta="Least-privilege tool boundaries"
               />
             )}
-            <div className="grid w-full grid-cols-1 gap-px bg-[#3B4656] lg:grid-cols-2">
-              {catalog.subagents.map((agent) => (
-                <SubagentCard
-                  key={agent.id}
-                  agent={agent}
-                  idPrefix={p}
-                  highlighted={hashId === agent.id}
-                />
-              ))}
+            <div className="px-6 py-8 md:px-14">
+              <div className="grid w-full grid-cols-1 gap-6 lg:grid-cols-2">
+                {catalog.subagents.map((agent) => (
+                  <SubagentCard
+                    key={agent.id}
+                    agent={agent}
+                    idPrefix={p}
+                    highlighted={hashId === agent.id}
+                  />
+                ))}
+              </div>
             </div>
           </div>
 

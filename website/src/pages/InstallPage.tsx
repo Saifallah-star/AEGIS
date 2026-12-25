@@ -246,56 +246,59 @@ export function InstallContent({ embedded = false }: { embedded?: boolean }) {
           </div>
         </div>
 
-        <div
-          role="tablist"
-          aria-label="Installation mode"
-          className="grid w-full grid-cols-1 gap-px border-t border-[#3B4656] bg-[#3B4656] sm:grid-cols-2"
-        >
-          {INSTALL_OPTIONS.map((option, index) => {
-            const isSelected = option.id === activeMode;
-            return (
-              <button
-                key={option.id}
-                ref={(el) => {
-                  tabRefs.current[option.id] = el;
-                }}
-                id={`${p}tab-${option.id}`}
-                type="button"
-                role="tab"
-                aria-selected={isSelected}
-                aria-controls={`${p}panel-${option.id}`}
-                tabIndex={isSelected ? 0 : -1}
-                onClick={() => selectMode(option.id)}
-                onKeyDown={(event) => handleTabKeyDown(event, index)}
-                className={`tactile-card flex items-center justify-between gap-3 px-6 py-5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#D4A037] md:px-14 ${
-                  isSelected
-                    ? "bg-[#1A212B] text-[#F2F1EE] shadow-[inset_0_-2px_0_0_#D4A037]"
-                    : "bg-[#121316] text-[#94A3B8] hover:bg-[#1A212B]/60 hover:text-[#F2F1EE]"
-                }`}
-              >
-                <span className="font-display text-sm font-bold md:text-base">
-                  {option.label}
-                </span>
-                <span
-                  className={`hud-label shrink-0 border px-2 py-0.5 text-[10px] ${
+        <div className="px-6 py-8 md:px-14 md:py-10">
+          {/* Tier 1: Prominent Mode Selector Cards */}
+          <div
+            role="tablist"
+            aria-label="Installation mode"
+            className="grid w-full grid-cols-1 gap-5 sm:grid-cols-2"
+          >
+            {INSTALL_OPTIONS.map((option, index) => {
+              const isSelected = option.id === activeMode;
+              return (
+                <button
+                  key={option.id}
+                  ref={(el) => {
+                    tabRefs.current[option.id] = el;
+                  }}
+                  id={`${p}tab-${option.id}`}
+                  type="button"
+                  role="tab"
+                  aria-selected={isSelected}
+                  aria-controls={`${p}panel-${option.id}`}
+                  tabIndex={isSelected ? 0 : -1}
+                  onClick={() => selectMode(option.id)}
+                  onKeyDown={(event) => handleTabKeyDown(event, index)}
+                  className={`tactile-card flex items-center justify-between gap-3 rounded-2xl border-2 px-6 py-6 text-left transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4A037] md:px-8 ${
                     isSelected
-                      ? "border-[#D4A037] bg-[#3B2E12] text-[#D4A037]"
-                      : "border-[#3B4656] text-[#94A3B8]"
+                      ? "border-[#D4A037] bg-[#1A2130]/95 text-[#F2F1EE] shadow-[0_12px_28px_rgba(0,0,0,0.4)]"
+                      : "border-[#2A3446] bg-[#10141E]/88 text-[#94A3B8] hover:border-[#475569] hover:bg-[#151B28]/92 hover:text-[#F2F1EE]"
                   }`}
                 >
-                  {option.badge}
-                </span>
-              </button>
-            );
-          })}
-        </div>
+                  <span className="font-display text-base font-bold md:text-lg">
+                    {option.label}
+                  </span>
+                  <span
+                    className={`hud-label shrink-0 rounded-full border px-2.5 py-0.5 text-[10px] ${
+                      isSelected
+                        ? "border-[#D4A037] bg-[#3B2E12] text-[#D4A037]"
+                        : "border-[#3B4656] text-[#94A3B8]"
+                    }`}
+                  >
+                    {option.badge}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
 
-        <div
-          id={`${p}panel-${activeOption.id}`}
-          role="tabpanel"
-          aria-labelledby={`${p}tab-${activeOption.id}`}
-          className="border-t border-[#3B4656]/70 bg-[#161C27]/92 px-6 py-10 md:px-14 md:py-12"
-        >
+          {/* Tier 2: Framed Nested Setup Panel */}
+          <div
+            id={`${p}panel-${activeOption.id}`}
+            role="tabpanel"
+            aria-labelledby={`${p}tab-${activeOption.id}`}
+            className="mt-6 rounded-2xl border border-[#2E384A] bg-[#10141D]/92 p-6 md:p-8"
+          >
           <p className="max-w-[760px] text-sm leading-relaxed text-[#94A3B8]">
             {activeOption.summary}
           </p>
@@ -404,6 +407,7 @@ export function InstallContent({ embedded = false }: { embedded?: boolean }) {
             )}
           </div>
         </div>
+        </div>
       </section>
 
       <section id={embedded ? "home-optional-verify" : "optional-verify"}>
@@ -415,8 +419,9 @@ export function InstallContent({ embedded = false }: { embedded?: boolean }) {
           />
         )}
 
-        <div className="grid w-full grid-cols-1 gap-px bg-[#3B4656] lg:grid-cols-2">
-          <div className="tactile-card flex flex-col gap-5 bg-[#161C27]/92 p-7 md:p-10">
+        <div className="px-6 py-8 md:px-14 md:py-10">
+          <div className="grid w-full grid-cols-1 gap-6 lg:grid-cols-2">
+            <div className="tactile-card flex flex-col gap-5 rounded-2xl border border-[#2E384A] bg-[#11151E]/92 p-7 md:p-8">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-display text-xl font-bold text-[#F2F1EE]">
                 Optional: Google EGM Plugin
@@ -459,7 +464,7 @@ export function InstallContent({ embedded = false }: { embedded?: boolean }) {
             </div>
           </div>
 
-          <div className="tactile-card flex flex-col gap-5 bg-[#161C27]/92 p-7 md:p-10">
+          <div className="tactile-card flex flex-col gap-5 rounded-2xl border border-[#2E384A] bg-[#11151E]/92 p-7 md:p-8">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <ShieldCheck
@@ -541,6 +546,7 @@ export function InstallContent({ embedded = false }: { embedded?: boolean }) {
               </Link>
             </div>
           </div>
+        </div>
         </div>
       </section>
     </>

@@ -565,32 +565,64 @@ export function ObsidianGuideGraph({
   }, []);
 
   const nodeMap = useMemo(() => new Map(nodes.map((n) => [n.id, n])), [nodes]);
-  const selectedNode = nodeMap.get(selectedId) ?? nodes[0];
+
+  // Filter strictly REMOVES non-matching nodes and edges (except hub)
+  const visibleNodes = useMemo(() => {
+    if (filter === "all") return nodes;
+    return nodes.filter((n) => n.kind === "hub" || n.groups.includes(filter));
+  }, [filter, nodes]);
+
+  const visibleNodeIds = useMemo(
+    () => new Set(visibleNodes.map((n) => n.id)),
+    [visibleNodes]
+  );
+
+  const visibleEdges = useMemo(() => {
+    return edges.filter((edge) => {
+      const endpointsVisible =
+        visibleNodeIds.has(edge.from) && visibleNodeIds.has(edge.to);
+      if (!endpointsVisible) return false;
+      return filter === "all" || edge.groups.includes(filter);
+    });
+  }, [edges, filter, visibleNodeIds]);
+
+  // Ensure selected node is always currently visible
+  useEffect(() => {
+    if (!visibleNodeIds.has(selectedId)) {
+      const fallback = visibleNodes.find((n) => n.kind !== "hub") ?? visibleNodes[0];
+      if (fallback) setSelectedId(fallback.id);
+    }
+  }, [selectedId, visibleNodeIds, visibleNodes]);
+
+  const selectedNode =
+    (visibleNodeIds.has(selectedId) ? nodeMap.get(selectedId) : undefined) ??
+    visibleNodes.find((n) => n.kind !== "hub") ??
+    nodes[0];
 
   // Focus neighborhood (hovered takes preview precedence; otherwise selected)
-  const focusId = hoveredId ?? selectedId;
+  const focusId = hoveredId && visibleNodeIds.has(hoveredId) ? hoveredId : selectedNode.id;
   const neighborIds = useMemo(() => {
     const set = new Set<string>([focusId]);
-    for (const edge of edges) {
+    for (const edge of visibleEdges) {
       if (edge.from === focusId) set.add(edge.to);
       if (edge.to === focusId) set.add(edge.from);
     }
     return set;
-  }, [edges, focusId]);
+  }, [visibleEdges, focusId]);
 
   const outgoingSteps = useMemo(() => {
-    return edges
+    return visibleEdges
       .filter((edge) => edge.directed && edge.from === selectedNode.id)
       .map((edge) => nodeMap.get(edge.to))
       .filter((n): n is GuideNode => Boolean(n));
-  }, [edges, nodeMap, selectedNode.id]);
+  }, [visibleEdges, nodeMap, selectedNode.id]);
 
   const incomingSteps = useMemo(() => {
-    return edges
+    return visibleEdges
       .filter((edge) => edge.directed && edge.to === selectedNode.id)
       .map((edge) => nodeMap.get(edge.from))
       .filter((n): n is GuideNode => Boolean(n));
-  }, [edges, nodeMap, selectedNode.id]);
+  }, [visibleEdges, nodeMap, selectedNode.id]);
 
   const clientToSvg = (clientX: number, clientY: number) => {
     const svg = svgRef.current;
@@ -717,219 +749,211 @@ export function ObsidianGuideGraph({
       </div>
 
       {/* Main Obsidian-style graph canvas + single docked inspector */}
-      <div className="grid w-full grid-cols-1 gap-px bg-[#3B4656]/70 lg:grid-cols-[1fr_360px]">
-        {/* Interactive SVG Graph Canvas */}
-        <div className="relative min-h-[420px] overflow-hidden bg-[#090B11]/88 sm:min-h-[540px]">
-          <svg
-            ref={svgRef}
-            data-testid="obsidian-guide-graph"
-            viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}
-            preserveAspectRatio="xMidYMid meet"
-            role="img"
-            aria-label="Interactive AEGIS concept and workflow graph"
-            className="h-full min-h-[420px] w-full select-none sm:min-h-[540px]"
-          >
-            <defs>
-              <marker
-                id="graph-arrow"
-                viewBox="0 0 10 10"
-                refX="19"
-                refY="5"
-                markerWidth="5"
-                markerHeight="5"
-                orient="auto-start-reverse"
-              >
-                <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#94A3B8" fillOpacity="0.65" />
-              </marker>
-              <marker
-                id="graph-arrow-active"
-                viewBox="0 0 10 10"
-                refX="19"
-                refY="5"
-                markerWidth="6"
-                markerHeight="6"
-                orient="auto-start-reverse"
-              >
-                <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#F2F1EE" />
-              </marker>
-            </defs>
+      <div className="px-6 py-8 md:px-14 md:py-10">
+        <div className="grid w-full grid-cols-1 gap-6 lg:grid-cols-[1fr_360px]">
+          {/* Interactive SVG Graph Canvas */}
+          <div className="relative min-h-[420px] overflow-hidden rounded-2xl border border-[#2E384A] bg-[#090B11]/92 sm:min-h-[540px]">
+            <svg
+              ref={svgRef}
+              data-testid="obsidian-guide-graph"
+              viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}
+              preserveAspectRatio="xMidYMid meet"
+              role="img"
+              aria-label="Interactive AEGIS concept and workflow graph"
+              className="h-full min-h-[420px] w-full select-none sm:min-h-[540px]"
+            >
+              <defs>
+                <marker
+                  id="graph-arrow"
+                  viewBox="0 0 10 10"
+                  refX="19"
+                  refY="5"
+                  markerWidth="5"
+                  markerHeight="5"
+                  orient="auto-start-reverse"
+                >
+                  <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#94A3B8" fillOpacity="0.65" />
+                </marker>
+                <marker
+                  id="graph-arrow-active"
+                  viewBox="0 0 10 10"
+                  refX="19"
+                  refY="5"
+                  markerWidth="6"
+                  markerHeight="6"
+                  orient="auto-start-reverse"
+                >
+                  <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#F2F1EE" />
+                </marker>
+              </defs>
 
-            {/* Subtle background track labels */}
-            <g className="pointer-events-none" opacity={filter === "all" ? 0.55 : 0.25}>
-              <text x="455" y="64" fill="#1F9D8B" fontSize="10" fontFamily="IBM Plex Mono, monospace" letterSpacing="2">
-                FAST LANE · SMALL BUG
-              </text>
-              <text x="430" y="210" fill="#D4A037" fontSize="10" fontFamily="IBM Plex Mono, monospace" letterSpacing="2">
-                STANDARD LANE · SCOPED FEATURE
-              </text>
-              <text x="430" y="505" fill="#60A5FA" fontSize="10" fontFamily="IBM Plex Mono, monospace" letterSpacing="2">
-                FULL AEGIS LANE · EPIC / HIGH RISK
-              </text>
-            </g>
+              {/* Show only matching background track labels */}
+              <g className="pointer-events-none">
+                {(filter === "all" || filter === "fast-lane") && (
+                  <text x="455" y="64" fill="#1F9D8B" fontSize="10" fontFamily="IBM Plex Mono, monospace" letterSpacing="2" opacity="0.72">
+                    FAST LANE · SMALL BUG
+                  </text>
+                )}
+                {(filter === "all" || filter === "standard-lane") && (
+                  <text x="430" y="210" fill="#D4A037" fontSize="10" fontFamily="IBM Plex Mono, monospace" letterSpacing="2" opacity="0.72">
+                    STANDARD LANE · SCOPED FEATURE
+                  </text>
+                )}
+                {(filter === "all" || filter === "full-aegis-lane") && (
+                  <text x="430" y="505" fill="#60A5FA" fontSize="10" fontFamily="IBM Plex Mono, monospace" letterSpacing="2" opacity="0.72">
+                    FULL AEGIS LANE · EPIC / HIGH RISK
+                  </text>
+                )}
+              </g>
 
-            {/* Edges */}
-            <g>
-              {edges.map((edge) => {
-                const a = posRef.current[edge.from];
-                const b = posRef.current[edge.to];
-                const matchesFilter = filter === "all" || edge.groups.includes(filter);
-                const isFocused = edge.from === focusId || edge.to === focusId;
-                const opacity = !matchesFilter ? 0.08 : isFocused ? 0.92 : hoveredId ? 0.14 : 0.34;
+              {/* Visible Edges */}
+              <g>
+                {visibleEdges.map((edge) => {
+                  const a = posRef.current[edge.from];
+                  const b = posRef.current[edge.to];
+                  const isFocused = edge.from === focusId || edge.to === focusId;
+                  const opacity = isFocused ? 0.92 : hoveredId ? 0.16 : 0.42;
 
-                return (
-                  <line
-                    key={edge.id}
-                    ref={(el) => {
-                      edgeLineRefs.current[edge.id] = el;
-                    }}
-                    data-edge-id={edge.id}
-                    x1={a.x}
-                    y1={a.y}
-                    x2={b.x}
-                    y2={b.y}
-                    stroke={isFocused ? "#F2F1EE" : "#64748B"}
-                    strokeWidth={isFocused ? 2 : 1.25}
-                    strokeOpacity={opacity}
-                    markerEnd={
-                      edge.directed
-                        ? isFocused
-                          ? "url(#graph-arrow-active)"
-                          : "url(#graph-arrow)"
-                        : undefined
-                    }
-                    className="transition-opacity duration-200"
-                  />
-                );
-              })}
-            </g>
-
-            {/* Nodes */}
-            <g>
-              {nodes.map((node) => {
-                const p = posRef.current[node.id];
-                const matchesFilter =
-                  filter === "all" ||
-                  node.kind === "hub" ||
-                  node.groups.includes(filter);
-                const isSelected = node.id === selectedId;
-                const isHovered = node.id === hoveredId;
-                const isNeighbor = neighborIds.has(node.id);
-                const opacity = !matchesFilter
-                  ? 0.18
-                  : isSelected || isHovered || isNeighbor
-                    ? 1
-                    : hoveredId
-                      ? 0.25
-                      : 0.88;
-
-                return (
-                  <g
-                    key={node.id}
-                    ref={(el) => {
-                      nodeGroupRefs.current[node.id] = el;
-                    }}
-                    transform={`translate(${p.x} ${p.y})`}
-                    role="button"
-                    tabIndex={0}
-                    data-node-id={node.id}
-                    aria-label={`${node.label}: ${node.title}`}
-                    aria-pressed={isSelected}
-                    opacity={opacity}
-                    onPointerDown={(e) => handleNodePointerDown(e, node.id)}
-                    onPointerMove={(e) => handleNodePointerMove(e, node.id)}
-                    onPointerUp={(e) => handleNodePointerUp(e, node.id)}
-                    onMouseEnter={() => setHoveredId(node.id)}
-                    onMouseLeave={() => setHoveredId(null)}
-                    onFocus={() => setHoveredId(node.id)}
-                    onBlur={() => setHoveredId(null)}
-                    onClick={() => handleNodeClick(node.id)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" || e.key === " ") {
-                        e.preventDefault();
-                        setSelectedId(node.id);
+                  return (
+                    <line
+                      key={edge.id}
+                      ref={(el) => {
+                        edgeLineRefs.current[edge.id] = el;
+                      }}
+                      data-edge-id={edge.id}
+                      x1={a.x}
+                      y1={a.y}
+                      x2={b.x}
+                      y2={b.y}
+                      stroke={isFocused ? "#F2F1EE" : "#64748B"}
+                      strokeWidth={isFocused ? 2 : 1.35}
+                      strokeOpacity={opacity}
+                      markerEnd={
+                        edge.directed
+                          ? isFocused
+                            ? "url(#graph-arrow-active)"
+                            : "url(#graph-arrow)"
+                          : undefined
                       }
-                    }}
-                    className="cursor-pointer focus:outline-none"
-                  >
-                    {/* Outer halo ring when selected/hovered */}
-                    {(isSelected || isHovered) && (
-                      <circle
-                        r={node.radius + 9}
-                        fill="none"
-                        stroke={node.color}
-                        strokeWidth="1.5"
-                        strokeOpacity="0.65"
-                      />
-                    )}
-
-                    {/* Node circle */}
-                    <circle
-                      r={node.radius}
-                      fill={isSelected ? node.color : "#11151E"}
-                      stroke={node.color}
-                      strokeWidth={node.kind === "hub" ? 2.5 : isSelected ? 2 : 1.75}
+                      className="transition-opacity duration-200"
                     />
+                  );
+                })}
+              </g>
 
-                    {/* Subtle Goldfish Gate inner ring */}
-                    {node.goldfishGate && !isSelected && (
-                      <circle
-                        r={node.radius - 5}
-                        fill="none"
-                        stroke="#D4A037"
-                        strokeWidth="1"
-                        strokeDasharray="2 2"
-                      />
-                    )}
+              {/* Visible Nodes */}
+              <g>
+                {visibleNodes.map((node) => {
+                  const p = posRef.current[node.id];
+                  const isSelected = node.id === selectedNode.id;
+                  const isHovered = node.id === hoveredId;
+                  const isNeighbor = neighborIds.has(node.id);
+                  const opacity =
+                    isSelected || isHovered || isNeighbor ? 1 : hoveredId ? 0.28 : 0.92;
 
-                    {/* Center dot on unselected hub/concept */}
-                    {!isSelected && (
-                      <circle
-                        r={node.kind === "hub" ? 6 : 3.5}
-                        fill={node.color}
-                      />
-                    )}
-
-                    {/* Crisp node label */}
-                    <text
-                      y={node.radius + 16}
-                      textAnchor="middle"
-                      fill={isSelected || isHovered ? "#F2F1EE" : "#CBD5E1"}
-                      fontSize={node.kind === "hub" ? 13 : 11}
-                      fontWeight={node.kind === "hub" || isSelected ? 700 : 500}
-                      fontFamily={
-                        node.kind === "step"
-                          ? "IBM Plex Mono, monospace"
-                          : "Plus Jakarta Sans, Inter, sans-serif"
-                      }
+                  return (
+                    <g
+                      key={node.id}
+                      ref={(el) => {
+                        nodeGroupRefs.current[node.id] = el;
+                      }}
+                      transform={`translate(${p.x} ${p.y})`}
+                      role="button"
+                      tabIndex={0}
+                      data-node-id={node.id}
+                      aria-label={`${node.label}: ${node.title}`}
+                      aria-pressed={isSelected}
+                      opacity={opacity}
+                      onPointerDown={(e) => handleNodePointerDown(e, node.id)}
+                      onPointerMove={(e) => handleNodePointerMove(e, node.id)}
+                      onPointerUp={(e) => handleNodePointerUp(e, node.id)}
+                      onMouseEnter={() => setHoveredId(node.id)}
+                      onMouseLeave={() => setHoveredId(null)}
+                      onFocus={() => setHoveredId(node.id)}
+                      onBlur={() => setHoveredId(null)}
+                      onClick={() => handleNodeClick(node.id)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          setSelectedId(node.id);
+                        }
+                      }}
+                      className="cursor-pointer focus:outline-none"
                     >
-                      {node.label}
-                    </text>
+                      {(isSelected || isHovered) && (
+                        <circle
+                          r={node.radius + 9}
+                          fill="none"
+                          stroke={node.color}
+                          strokeWidth="1.5"
+                          strokeOpacity="0.65"
+                        />
+                      )}
 
-                    {node.shortTag && (
+                      <circle
+                        r={node.radius}
+                        fill={isSelected ? node.color : "#11151E"}
+                        stroke={node.color}
+                        strokeWidth={node.kind === "hub" ? 2.5 : isSelected ? 2 : 1.75}
+                      />
+
+                      {node.goldfishGate && !isSelected && (
+                        <circle
+                          r={node.radius - 5}
+                          fill="none"
+                          stroke="#D4A037"
+                          strokeWidth="1"
+                          strokeDasharray="2 2"
+                        />
+                      )}
+
+                      {!isSelected && (
+                        <circle
+                          r={node.kind === "hub" ? 6 : 3.5}
+                          fill={node.color}
+                        />
+                      )}
+
                       <text
-                        y={-(node.radius + 8)}
+                        y={node.radius + 16}
                         textAnchor="middle"
-                        fill="#94A3B8"
-                        fontSize="9"
-                        fontFamily="IBM Plex Mono, monospace"
-                        letterSpacing="0.8"
+                        fill={isSelected || isHovered ? "#F2F1EE" : "#CBD5E1"}
+                        fontSize={node.kind === "hub" ? 13 : 11}
+                        fontWeight={node.kind === "hub" || isSelected ? 700 : 500}
+                        fontFamily={
+                          node.kind === "step"
+                            ? "IBM Plex Mono, monospace"
+                            : "Plus Jakarta Sans, Inter, sans-serif"
+                        }
                       >
-                        {node.shortTag.toUpperCase()}
+                        {node.label}
                       </text>
-                    )}
-                  </g>
-                );
-              })}
-            </g>
-          </svg>
-        </div>
 
-        {/* Single clean docked Inspector Panel (zero wall of cards) */}
-        <aside
-          data-testid="guide-node-inspector"
-          aria-live="polite"
-          className="flex flex-col gap-5 bg-[#10141D]/95 p-7 md:p-8"
-        >
+                      {node.shortTag && (
+                        <text
+                          y={-(node.radius + 8)}
+                          textAnchor="middle"
+                          fill="#94A3B8"
+                          fontSize="9"
+                          fontFamily="IBM Plex Mono, monospace"
+                          letterSpacing="0.8"
+                        >
+                          {node.shortTag.toUpperCase()}
+                        </text>
+                      )}
+                    </g>
+                  );
+                })}
+              </g>
+            </svg>
+          </div>
+
+          {/* Single clean docked Inspector Panel */}
+          <aside
+            data-testid="guide-node-inspector"
+            aria-live="polite"
+            className="flex flex-col gap-5 rounded-2xl border border-[#2E384A] bg-[#10141D]/95 p-7 md:p-8"
+          >
           <div className="flex flex-col gap-2 border-b border-[#3B4656]/70 pb-5">
             <div className="flex flex-wrap items-center gap-2">
               <span
@@ -1095,6 +1119,7 @@ export function ObsidianGuideGraph({
             </Link>
           )}
         </aside>
+        </div>
       </div>
     </div>
   );

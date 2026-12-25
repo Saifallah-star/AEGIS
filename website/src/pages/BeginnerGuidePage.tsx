@@ -237,139 +237,140 @@ export function BeginnerGuideContent({ embedded = false }: { embedded?: boolean 
           Lane &amp; Prompt Picker
         </h2>
 
-        <div className="grid w-full grid-cols-1 gap-px bg-[#3B4656]/70 lg:grid-cols-12">
-          {/* Controls */}
-          <div className="flex flex-col gap-6 bg-[#10141D]/92 p-7 md:p-10 lg:col-span-5">
-            <div>
-              <h3 className="font-display text-xl font-bold text-[#F2F1EE]">
-                Not sure where to start?
-              </h3>
-              <p className="mt-1 text-sm text-[#94A3B8]">
-                Pick Scope, Clarity, and Risk to highlight your path on the map and copy a
-                starter prompt.
-              </p>
+        <div className="px-6 py-8 md:px-14 md:py-10">
+          <div className="grid w-full grid-cols-1 gap-6 lg:grid-cols-12">
+            {/* Controls */}
+            <div className="flex flex-col gap-6 rounded-2xl border border-[#2E384A] bg-[#10141D]/92 p-7 md:p-8 lg:col-span-5">
+              <div>
+                <h3 className="font-display text-xl font-bold text-[#F2F1EE]">
+                  Not sure where to start?
+                </h3>
+                <p className="mt-1 text-sm text-[#94A3B8]">
+                  Pick Scope, Clarity, and Risk to highlight your path on the map and copy a
+                  starter prompt.
+                </p>
+              </div>
+
+              <fieldset className="flex flex-col gap-2">
+                <legend className="hud-label mb-1 text-[#94A3B8]">Scope</legend>
+                <div className="grid grid-cols-3 gap-2">
+                  {SCOPE_OPTIONS.map((option) => {
+                    const selected = scope === option.value;
+                    return (
+                      <label
+                        key={option.value}
+                        className={`relative flex cursor-pointer flex-col gap-0.5 rounded-lg border p-3 transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-[-2px] has-[:focus-visible]:outline-[#D4A037] ${
+                          selected
+                            ? "border-[#F2F1EE] bg-[#F2F1EE] text-[#0B0B0C]"
+                            : "border-[#2A3446] bg-[#0B0D13] text-[#F2F1EE] hover:border-[#475569] hover:bg-[#1E2634]"
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name={`${p}picker-scope`}
+                          value={option.value}
+                          checked={selected}
+                          onChange={() => handleSelectPicker(option.value, clarity, risk)}
+                          className="sr-only"
+                        />
+                        <span className="font-display text-sm font-bold">
+                          {option.value}
+                        </span>
+                        <span
+                          className={`text-[11px] ${
+                            selected ? "text-[#3B4656]" : "text-[#94A3B8]"
+                          }`}
+                        >
+                          {option.detail}
+                        </span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </fieldset>
+
+              <fieldset className="flex flex-col gap-2">
+                <legend className="hud-label mb-1 text-[#94A3B8]">Clarity</legend>
+                <div className="grid grid-cols-2 gap-2">
+                  {CLARITY_OPTIONS.map((option) => {
+                    const selected = clarity === option.value;
+                    return (
+                      <label
+                        key={option.value}
+                        className={`relative flex cursor-pointer flex-col gap-0.5 rounded-lg border p-3 transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-[-2px] has-[:focus-visible]:outline-[#D4A037] ${
+                          selected
+                            ? "border-[#F2F1EE] bg-[#F2F1EE] text-[#0B0B0C]"
+                            : "border-[#2A3446] bg-[#0B0D13] text-[#F2F1EE] hover:border-[#475569] hover:bg-[#1E2634]"
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name={`${p}picker-clarity`}
+                          value={option.value}
+                          checked={selected}
+                          onChange={() => handleSelectPicker(scope, option.value, risk)}
+                          className="sr-only"
+                        />
+                        <span className="font-display text-sm font-bold">
+                          {option.value}
+                        </span>
+                        <span
+                          className={`text-[11px] ${
+                            selected ? "text-[#3B4656]" : "text-[#94A3B8]"
+                          }`}
+                        >
+                          {option.detail}
+                        </span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </fieldset>
+
+              <fieldset className="flex flex-col gap-2">
+                <legend className="hud-label mb-1 text-[#94A3B8]">Risk</legend>
+                <div className="grid grid-cols-2 gap-2">
+                  {RISK_OPTIONS.map((option) => {
+                    const selected = risk === option.value;
+                    return (
+                      <label
+                        key={option.value}
+                        className={`relative flex cursor-pointer flex-col gap-0.5 rounded-lg border p-3 transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-[-2px] has-[:focus-visible]:outline-[#D4A037] ${
+                          selected
+                            ? "border-[#F2F1EE] bg-[#F2F1EE] text-[#0B0B0C]"
+                            : "border-[#2A3446] bg-[#0B0D13] text-[#F2F1EE] hover:border-[#475569] hover:bg-[#1E2634]"
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name={`${p}picker-risk`}
+                          value={option.value}
+                          checked={selected}
+                          onChange={() => handleSelectPicker(scope, clarity, option.value)}
+                          className="sr-only"
+                        />
+                        <span className="font-display text-sm font-bold">
+                          {option.value}
+                        </span>
+                        <span
+                          className={`text-[11px] ${
+                            selected ? "text-[#3B4656]" : "text-[#94A3B8]"
+                          }`}
+                        >
+                          {option.detail}
+                        </span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </fieldset>
             </div>
 
-            <fieldset className="flex flex-col gap-2">
-              <legend className="hud-label mb-1 text-[#94A3B8]">Scope</legend>
-              <div className="grid grid-cols-3 gap-px bg-[#3B4656]">
-                {SCOPE_OPTIONS.map((option) => {
-                  const selected = scope === option.value;
-                  return (
-                    <label
-                      key={option.value}
-                      className={`relative flex cursor-pointer flex-col gap-0.5 p-3 transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-[-2px] has-[:focus-visible]:outline-[#D4A037] ${
-                        selected
-                          ? "bg-[#F2F1EE] text-[#0B0B0C]"
-                          : "bg-[#0B0D13] text-[#F2F1EE] hover:bg-[#1E2634]"
-                      }`}
-                    >
-                      <input
-                        type="radio"
-                        name={`${p}picker-scope`}
-                        value={option.value}
-                        checked={selected}
-                        onChange={() => handleSelectPicker(option.value, clarity, risk)}
-                        className="sr-only"
-                      />
-                      <span className="font-display text-sm font-bold">
-                        {option.value}
-                      </span>
-                      <span
-                        className={`text-[11px] ${
-                          selected ? "text-[#3B4656]" : "text-[#94A3B8]"
-                        }`}
-                      >
-                        {option.detail}
-                      </span>
-                    </label>
-                  );
-                })}
-              </div>
-            </fieldset>
-
-            <fieldset className="flex flex-col gap-2">
-              <legend className="hud-label mb-1 text-[#94A3B8]">Clarity</legend>
-              <div className="grid grid-cols-2 gap-px bg-[#3B4656]">
-                {CLARITY_OPTIONS.map((option) => {
-                  const selected = clarity === option.value;
-                  return (
-                    <label
-                      key={option.value}
-                      className={`relative flex cursor-pointer flex-col gap-0.5 p-3 transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-[-2px] has-[:focus-visible]:outline-[#D4A037] ${
-                        selected
-                          ? "bg-[#F2F1EE] text-[#0B0B0C]"
-                          : "bg-[#0B0D13] text-[#F2F1EE] hover:bg-[#1E2634]"
-                      }`}
-                    >
-                      <input
-                        type="radio"
-                        name={`${p}picker-clarity`}
-                        value={option.value}
-                        checked={selected}
-                        onChange={() => handleSelectPicker(scope, option.value, risk)}
-                        className="sr-only"
-                      />
-                      <span className="font-display text-sm font-bold">
-                        {option.value}
-                      </span>
-                      <span
-                        className={`text-[11px] ${
-                          selected ? "text-[#3B4656]" : "text-[#94A3B8]"
-                        }`}
-                      >
-                        {option.detail}
-                      </span>
-                    </label>
-                  );
-                })}
-              </div>
-            </fieldset>
-
-            <fieldset className="flex flex-col gap-2">
-              <legend className="hud-label mb-1 text-[#94A3B8]">Risk</legend>
-              <div className="grid grid-cols-2 gap-px bg-[#3B4656]">
-                {RISK_OPTIONS.map((option) => {
-                  const selected = risk === option.value;
-                  return (
-                    <label
-                      key={option.value}
-                      className={`relative flex cursor-pointer flex-col gap-0.5 p-3 transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-[-2px] has-[:focus-visible]:outline-[#D4A037] ${
-                        selected
-                          ? "bg-[#F2F1EE] text-[#0B0B0C]"
-                          : "bg-[#0B0D13] text-[#F2F1EE] hover:bg-[#1E2634]"
-                      }`}
-                    >
-                      <input
-                        type="radio"
-                        name={`${p}picker-risk`}
-                        value={option.value}
-                        checked={selected}
-                        onChange={() => handleSelectPicker(scope, clarity, option.value)}
-                        className="sr-only"
-                      />
-                      <span className="font-display text-sm font-bold">
-                        {option.value}
-                      </span>
-                      <span
-                        className={`text-[11px] ${
-                          selected ? "text-[#3B4656]" : "text-[#94A3B8]"
-                        }`}
-                      >
-                        {option.detail}
-                      </span>
-                    </label>
-                  );
-                })}
-              </div>
-            </fieldset>
-          </div>
-
-          {/* Recommendation Output */}
-          <div
-            data-testid="picker-recommendation"
-            className="flex flex-col gap-5 bg-[#0D1017]/92 p-7 md:p-10 lg:col-span-7"
-          >
+            {/* Recommendation Output */}
+            <div
+              data-testid="picker-recommendation"
+              className="flex flex-col gap-5 rounded-2xl border border-[#2E384A] bg-[#0D1017]/92 p-7 md:p-8 lg:col-span-7"
+            >
             <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#3B4656]/70 pb-4">
               <div>
                 <span
@@ -463,6 +464,7 @@ export function BeginnerGuideContent({ embedded = false }: { embedded?: boolean 
                 </p>
               )}
             </div>
+          </div>
           </div>
         </div>
       </section>

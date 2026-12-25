@@ -57,7 +57,9 @@ describe("Wave 2: App Shell, Overview, Floating Mascots, Ruler & Subagent Detail
 
     expect(within(row).getAllByText("Conceptual Model")).toHaveLength(2);
     expect(within(row).getAllByText("Measured Repo Metric")).toHaveLength(1);
-    expect(within(row).getByText(/smaller/i)).toBeInTheDocument();
+    expect(within(row).getAllByText(/smaller/i).length).toBeGreaterThanOrEqual(1);
+    expect(within(row).getByText(/Loading Strategy/i)).toBeInTheDocument();
+    expect(within(row).getByText(/Token Cost at Session Start/i)).toBeInTheDocument();
   });
 
   it("shows floating mascot links navigating to dedicated /agents/:agentId pages", async () => {

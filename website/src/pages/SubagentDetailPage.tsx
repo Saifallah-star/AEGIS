@@ -84,16 +84,17 @@ export function SubagentDetailPage() {
           title={agent.name}
           meta={`Subagent · ${boundSkillEntries.length} skills · ${agent.tools.length} tools`}
         />
-        <div className="grid w-full grid-cols-1 gap-px bg-[#3B4656]/70 md:grid-cols-3">
-          <div className="flex items-center justify-center bg-[#0D1017]/82 p-10 md:p-14">
-            <img
-              src={assetUrl(agent.mascotAsset)}
-              alt={`${agent.name} mascot`}
-              decoding="async"
-              className="agent-float-a h-56 w-56 object-contain drop-shadow-[0_14px_30px_rgba(0,0,0,0.5)]"
-            />
-          </div>
-          <div className="flex flex-col justify-center gap-5 bg-[#11151E]/90 px-6 py-12 md:col-span-2 md:px-14 md:py-16">
+        <div className="px-6 py-8 md:px-14 md:py-10">
+          <div className="grid w-full grid-cols-1 gap-6 overflow-hidden rounded-2xl border border-[#2E384A] bg-[#10141D]/92 p-6 md:grid-cols-3 md:p-10">
+            <div className="flex items-center justify-center rounded-xl border border-[#252E3E] bg-[#0B0E16] p-8 md:p-10">
+              <img
+                src={assetUrl(agent.mascotAsset)}
+                alt={`${agent.name} mascot`}
+                decoding="async"
+                className="agent-float-a h-52 w-52 object-contain drop-shadow-[0_14px_30px_rgba(0,0,0,0.5)]"
+              />
+            </div>
+            <div className="flex flex-col justify-center gap-5 md:col-span-2 md:pl-4">
             <div className="flex flex-wrap items-center gap-3">
               <h1 className="font-display text-4xl font-bold text-[#F2F1EE]">
                 {agent.name}
@@ -112,13 +113,14 @@ export function SubagentDetailPage() {
               {agent.roleSummary}
             </p>
             <div className="flex flex-wrap gap-3 pt-1">
-              <span className="font-mono-code border border-[#3B4656] bg-[#1A212B] px-3 py-1.5 text-xs text-[#1F9D8B]">
+              <span className="font-mono-code rounded-lg border border-[#1F9D8B]/40 bg-[#111E20] px-3 py-1.5 text-xs text-[#1F9D8B]">
                 Use for: {meta.useFor}
               </span>
-              <span className="font-mono-code border border-[#3B4656] bg-[#1A212B] px-3 py-1.5 text-xs text-[#E06C75]">
+              <span className="font-mono-code rounded-lg border border-[#E06C75]/40 bg-[#1E1418] px-3 py-1.5 text-xs text-[#E06C75]">
                 Avoid: {meta.avoid}
               </span>
             </div>
+          </div>
           </div>
         </div>
       </section>
@@ -129,23 +131,26 @@ export function SubagentDetailPage() {
           title="Permissions & Tools"
           meta="Explicit tool boundary"
         />
-        <div
-          className="grid w-full grid-cols-1 gap-px bg-[#3B4656] sm:grid-cols-2 lg:grid-cols-5"
-        >
-          {agent.tools.map((tool) => {
-            const info = TOOL_DESCRIPTIONS[tool] || {
-              label: "Declared subagent tool",
-              color: "text-[#F2F1EE]",
-            };
-            return (
-              <div key={tool} className="tactile-card flex flex-col gap-1.5 bg-[#161C27]/92 p-6 hover:bg-[#1E2634]/96 md:p-7">
-                <span className={`font-mono-code text-xs font-semibold ${info.color}`}>
-                  {tool}
-                </span>
-                <span className="text-xs leading-relaxed text-[#94A3B8]">{info.label}</span>
-              </div>
-            );
-          })}
+        <div className="px-6 py-8 md:px-14">
+          <div className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+            {agent.tools.map((tool) => {
+              const info = TOOL_DESCRIPTIONS[tool] || {
+                label: "Declared subagent tool",
+                color: "text-[#F2F1EE]",
+              };
+              return (
+                <div
+                  key={tool}
+                  className="tactile-card flex flex-col gap-1.5 rounded-xl border border-[#2A3446] bg-[#141A26]/92 p-5 hover:border-[#475569]"
+                >
+                  <span className={`font-mono-code text-xs font-semibold ${info.color}`}>
+                    {tool}
+                  </span>
+                  <span className="text-xs leading-relaxed text-[#94A3B8]">{info.label}</span>
+                </div>
+              );
+            })}
+          </div>
         </div>
       </section>
 
@@ -155,15 +160,16 @@ export function SubagentDetailPage() {
           title={`Bound Skills (${boundSkillEntries.length})`}
           meta="Click to copy slash command"
         />
-        <div className="grid w-full grid-cols-1 gap-px bg-[#3B4656] sm:grid-cols-2 lg:grid-cols-4">
-          {boundSkillEntries.map((skill) => {
-            const isCopied = copiedKey === skill.id;
-            const isFallback = fallbackKey === skill.id;
-            return (
-              <div
-                key={skill.id}
-                className="tactile-card flex flex-col justify-between gap-4 bg-[#11151E]/90 p-6 transition-colors hover:bg-[#181E2B]/95 md:p-7"
-              >
+        <div className="px-6 py-8 md:px-14">
+          <div className="grid w-full grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {boundSkillEntries.map((skill) => {
+              const isCopied = copiedKey === skill.id;
+              const isFallback = fallbackKey === skill.id;
+              return (
+                <div
+                  key={skill.id}
+                  className="tactile-card flex flex-col justify-between gap-4 rounded-xl border border-[#2A3446] bg-[#11151E]/90 p-5 transition-colors hover:border-[#475569] hover:bg-[#171E2B]/95"
+                >
                 <div className="flex flex-col gap-1.5">
                   <div className="flex items-center justify-between gap-2">
                     <span
@@ -208,6 +214,7 @@ export function SubagentDetailPage() {
               </div>
             );
           })}
+          </div>
         </div>
       </section>
 
@@ -217,51 +224,54 @@ export function SubagentDetailPage() {
           title="Workflow Participation"
           meta={`${participatingStages.length} assigned stage${participatingStages.length === 1 ? "" : "s"}`}
         />
-        {participatingStages.length > 0 ? (
-          <div className="grid w-full grid-cols-1 gap-px bg-[#3B4656] md:grid-cols-3">
-            {participatingStages.map(({ laneName, laneId, stage }) => (
-              <Link
-                key={`${laneId}-${stage.id}`}
-                to={`/workflows?lane=${laneId}`}
-                className="tactile-card flex flex-col gap-2 bg-[#161C27]/92 p-6 transition-colors hover:bg-[#212A3A]/96 md:p-7"
-              >
-                <span className="hud-label text-[9px] text-[#D4A037]">
-                  {laneName}
-                  {stage.goldfishGate ? " · Goldfish Gate" : ""}
-                </span>
-                <span className="font-display text-sm font-bold text-[#F2F1EE]">
-                  {stage.title}
-                </span>
-                <span className="text-xs text-[#94A3B8]">{stage.purpose}</span>
+        <div className="px-6 py-8 md:px-14">
+          {participatingStages.length > 0 ? (
+            <div className="grid w-full grid-cols-1 gap-5 md:grid-cols-3">
+              {participatingStages.map(({ laneName, laneId, stage }) => (
+                <Link
+                  key={`${laneId}-${stage.id}`}
+                  to={`/workflows?lane=${laneId}`}
+                  className="tactile-card flex flex-col gap-2 rounded-xl border border-[#2A3446] bg-[#141A26]/92 p-5 transition-colors hover:border-[#D4A037] hover:bg-[#1C2433]/95"
+                >
+                  <span className="hud-label text-[9px] text-[#D4A037]">
+                    {laneName}
+                    {stage.goldfishGate ? " · Goldfish Gate" : ""}
+                  </span>
+                  <span className="font-display text-sm font-bold text-[#F2F1EE]">
+                    {stage.title}
+                  </span>
+                  <span className="text-xs text-[#94A3B8]">{stage.purpose}</span>
+                </Link>
+              ))}
+            </div>
+          ) : (
+            <div className="rounded-xl border border-[#2A3446] bg-[#141A26]/92 p-6 text-sm text-[#94A3B8]">
+              Dispatched on demand by the orchestrator when scoped tasks match this role.{" "}
+              <Link to="/workflows" className="text-[#D4A037] hover:underline">
+                Explore all Adaptive Workflow Lanes
               </Link>
-            ))}
-          </div>
-        ) : (
-          <div className="bg-[#1A212B] p-6 text-sm text-[#94A3B8]">
-            Dispatched on demand by the orchestrator when scoped tasks match this role.{" "}
-            <Link to="/workflows" className="text-[#D4A037] hover:underline">
-              Explore all Adaptive Workflow Lanes
-            </Link>
-            .
-          </div>
-        )}
+              .
+            </div>
+          )}
+        </div>
       </section>
 
       <section id="roster">
         <SectionEyebrow number="05" title="The Roster" meta="Switch subagent" />
-        <div className="grid w-full grid-cols-2 gap-px bg-[#3B4656] sm:grid-cols-3 lg:grid-cols-6">
-          {catalog.subagents.map((sibling) => {
-            const isCurrent = sibling.id === agent.id;
-            return (
-              <Link
-                key={sibling.id}
-                to={`/agents/${sibling.id}`}
-                className={`flex items-center gap-2.5 p-3.5 transition-colors ${
-                  isCurrent
-                    ? "border-t-2 border-[#D4A037] bg-[#2B3440]"
-                    : "bg-[#1A212B] hover:bg-[#2B3440]"
-                }`}
-              >
+        <div className="px-6 py-8 md:px-14">
+          <div className="grid w-full grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+            {catalog.subagents.map((sibling) => {
+              const isCurrent = sibling.id === agent.id;
+              return (
+                <Link
+                  key={sibling.id}
+                  to={`/agents/${sibling.id}`}
+                  className={`flex items-center gap-2.5 rounded-xl border p-3.5 transition-colors ${
+                    isCurrent
+                      ? "border-[#D4A037] bg-[#1C2433]/95"
+                      : "border-[#2A3446] bg-[#141A26]/90 hover:border-[#475569] hover:bg-[#1C2433]/95"
+                  }`}
+                >
                 <img
                   src={assetUrl(sibling.mascotAsset)}
                   alt={`${sibling.name} thumbnail`}
@@ -279,6 +289,7 @@ export function SubagentDetailPage() {
               </Link>
             );
           })}
+          </div>
         </div>
       </section>
     </WorkbenchShell>
