@@ -64,7 +64,7 @@ export function OverviewPage() {
           meta="Evidence-labeled metrics & models"
         />
         <section className="bg-transparent">
-          <div className="flex flex-col gap-3 border-b border-[#3B4656]/60 bg-[#0D1017]/90 px-6 py-12 md:flex-row md:items-end md:justify-between md:px-14 md:py-16">
+          <div className="flex flex-col gap-3 bg-[#0C0E14]/90 px-6 py-12 md:flex-row md:items-end md:justify-between md:px-14 md:py-16">
             <div>
               <h2 className="font-display text-3xl font-bold text-[#F2F1EE] md:text-4xl">
                 Why skills and subagents outperform one giant chat

@@ -61,13 +61,13 @@ export function PerformanceChartsRow() {
         className="grid w-full grid-cols-1 gap-6 md:grid-cols-2 min-[1200px]:grid-cols-3"
       >
         {/* Chart 1: Smart Zone vs. Dumb Zone Curve */}
-        <article className="tactile-card flex flex-col justify-between gap-5 rounded-2xl border border-[#2E384A] bg-[#10141E]/92 p-6 hover:border-[#475569] md:col-span-2 md:p-7 min-[1200px]:col-span-1">
+        <article className="tactile-card flex flex-col justify-between gap-5 rounded-2xl bg-[#14171F] p-6 shadow-[0_6px_24px_rgba(0,0,0,0.38)] hover:bg-[#191D27] md:col-span-2 md:p-7 min-[1200px]:col-span-1">
           <div className="flex flex-col gap-2">
             <div className="flex items-start justify-between gap-3">
               <h3 className="font-display text-lg font-bold text-[#F2F1EE]">
                 Smart Zone vs. Dumb Zone Curve
               </h3>
-              <span className="hud-label shrink-0 rounded-full border border-[#60A5FA]/70 bg-[#1E3A5F]/60 px-2.5 py-0.5 text-[9px] text-[#60A5FA]">
+              <span className="hud-label shrink-0 rounded-full bg-[#1F2430] px-2.5 py-0.5 text-[9px] text-[#CBD5E1]">
                 Conceptual Model
               </span>
             </div>
@@ -75,19 +75,19 @@ export function PerformanceChartsRow() {
               Shows how accuracy drops when a single chat fills past ~40% of its memory
               window.
             </p>
-            <div className="flex flex-wrap gap-2 pt-1 text-[11px]">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#133834]/60 px-2.5 py-0.5 text-[#1F9D8B]">
+            <div className="flex flex-wrap gap-3 pt-1 text-[11px] text-[#CBD5E1]">
+              <span className="inline-flex items-center gap-1.5">
                 <span aria-hidden="true" className="h-2 w-2 rounded-full bg-[#1F9D8B]" />
                 AEGIS Subagent Splitting
               </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#3A1E22]/60 px-2.5 py-0.5 text-[#E06C75]">
+              <span className="inline-flex items-center gap-1.5">
                 <span aria-hidden="true" className="h-2 w-2 rounded-full bg-[#E06C75]" />
                 Single Chat Agent
               </span>
             </div>
           </div>
 
-          <div className="h-[268px] w-full rounded-xl border border-[#252E3E] bg-[#0B0E16] p-3">
+          <div className="h-[268px] w-full rounded-xl bg-[#0E1117] p-3">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={DUMB_ZONE_DATA} margin={{ top: 12, right: 14, left: 10, bottom: 24 }}>
                 <CartesianGrid stroke="#252E3E" strokeDasharray="3 3" vertical={false} />
@@ -166,13 +166,13 @@ export function PerformanceChartsRow() {
         </article>
 
         {/* Chart 2: Progressive Disclosure Index Token Budget */}
-        <article className="tactile-card flex flex-col justify-between gap-5 rounded-2xl border border-[#2E384A] bg-[#10141E]/92 p-6 hover:border-[#475569] md:p-7">
+        <article className="tactile-card flex flex-col justify-between gap-5 rounded-2xl bg-[#14171F] p-6 shadow-[0_6px_24px_rgba(0,0,0,0.38)] hover:bg-[#191D27] md:p-7">
           <div className="flex flex-col gap-2">
             <div className="flex items-start justify-between gap-3">
               <h3 className="font-display text-lg font-bold text-[#F2F1EE]">
                 Progressive Disclosure Index Token Budget
               </h3>
-              <span className="hud-label shrink-0 rounded-full border border-[#1F9D8B]/70 bg-[#133834]/60 px-2.5 py-0.5 text-[9px] text-[#1F9D8B]">
+              <span className="hud-label shrink-0 rounded-full bg-[#1F2430] px-2.5 py-0.5 text-[9px] text-[#2DD4BF]">
                 Measured Repo Metric
               </span>
             </div>
@@ -180,19 +180,19 @@ export function PerformanceChartsRow() {
               Compares reading only the index at startup vs. loading all {skillCount}{" "}
               SKILL.md files immediately.
             </p>
-            <div className="flex flex-wrap gap-2 pt-1 text-[11px]">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#133834]/60 px-2.5 py-0.5 text-[#1F9D8B]">
+            <div className="flex flex-wrap gap-3 pt-1 text-[11px] text-[#CBD5E1]">
+              <span className="inline-flex items-center gap-1.5">
                 <span aria-hidden="true" className="h-2 w-2 rounded-full bg-[#1F9D8B]" />
                 Index Only ({ratio}× smaller)
               </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#252E3E] px-2.5 py-0.5 text-[#CBD5E1]">
+              <span className="inline-flex items-center gap-1.5">
                 <span aria-hidden="true" className="h-2 w-2 rounded-full bg-[#64748B]" />
                 Full Load Upfront
               </span>
             </div>
           </div>
 
-          <div className="flex h-[268px] flex-col justify-between rounded-xl border border-[#252E3E] bg-[#0B0E16] p-5">
+          <div className="flex h-[268px] flex-col justify-between rounded-xl bg-[#0E1117] p-5">
             <p className="hud-label text-[9px] text-[#CBD5E1]">
               Y-Axis: Loading Strategy
             </p>
@@ -250,32 +250,32 @@ export function PerformanceChartsRow() {
         </article>
 
         {/* Chart 3: Single Agent vs. AEGIS Gated Pipeline */}
-        <article className="tactile-card flex flex-col justify-between gap-5 rounded-2xl border border-[#2E384A] bg-[#10141E]/92 p-6 hover:border-[#475569] md:p-7">
+        <article className="tactile-card flex flex-col justify-between gap-5 rounded-2xl bg-[#14171F] p-6 shadow-[0_6px_24px_rgba(0,0,0,0.38)] hover:bg-[#191D27] md:p-7">
           <div className="flex flex-col gap-2">
             <div className="flex items-start justify-between gap-3">
               <h3 className="font-display text-lg font-bold text-[#F2F1EE]">
                 Single Agent vs. AEGIS Gated Pipeline
               </h3>
-              <span className="hud-label shrink-0 rounded-full border border-[#60A5FA]/70 bg-[#1E3A5F]/60 px-2.5 py-0.5 text-[9px] text-[#60A5FA]">
+              <span className="hud-label shrink-0 rounded-full bg-[#1F2430] px-2.5 py-0.5 text-[9px] text-[#CBD5E1]">
                 Conceptual Model
               </span>
             </div>
             <p className="text-sm leading-relaxed text-[#94A3B8]">
               Shows how early review gates stop mistakes from compounding toward merge.
             </p>
-            <div className="flex flex-wrap gap-2 pt-1 text-[11px]">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#3A1E22]/60 px-2.5 py-0.5 text-[#E06C75]">
+            <div className="flex flex-wrap gap-3 pt-1 text-[11px] text-[#CBD5E1]">
+              <span className="inline-flex items-center gap-1.5">
                 <span aria-hidden="true" className="h-2 w-2 rounded-full bg-[#E06C75]" />
                 Ungated Single Agent
               </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#133834]/60 px-2.5 py-0.5 text-[#1F9D8B]">
+              <span className="inline-flex items-center gap-1.5">
                 <span aria-hidden="true" className="h-2 w-2 rounded-full bg-[#1F9D8B]" />
                 AEGIS Gated Pipeline
               </span>
             </div>
           </div>
 
-          <div className="h-[268px] w-full rounded-xl border border-[#252E3E] bg-[#0B0E16] p-3">
+          <div className="h-[268px] w-full rounded-xl bg-[#0E1117] p-3">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={PIPELINE_DATA} margin={{ top: 12, right: 10, left: 10, bottom: 24 }}>
                 <CartesianGrid stroke="#252E3E" strokeDasharray="3 3" vertical={false} />

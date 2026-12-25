@@ -85,8 +85,8 @@ export function SubagentDetailPage() {
           meta={`Subagent · ${boundSkillEntries.length} skills · ${agent.tools.length} tools`}
         />
         <div className="px-6 py-8 md:px-14 md:py-10">
-          <div className="grid w-full grid-cols-1 gap-6 overflow-hidden rounded-2xl border border-[#2E384A] bg-[#10141D]/92 p-6 md:grid-cols-3 md:p-10">
-            <div className="flex items-center justify-center rounded-xl border border-[#252E3E] bg-[#0B0E16] p-8 md:p-10">
+          <div className="grid w-full grid-cols-1 gap-6 overflow-hidden rounded-2xl bg-[#14171F] p-6 shadow-[0_8px_28px_rgba(0,0,0,0.42)] md:grid-cols-3 md:p-10">
+            <div className="flex items-center justify-center rounded-xl bg-[#0E1117] p-8 md:p-10">
               <img
                 src={assetUrl(agent.mascotAsset)}
                 alt={`${agent.name} mascot`}
@@ -141,7 +141,7 @@ export function SubagentDetailPage() {
               return (
                 <div
                   key={tool}
-                  className="tactile-card flex flex-col gap-1.5 rounded-xl border border-[#2A3446] bg-[#141A26]/92 p-5 hover:border-[#475569]"
+                  className="tactile-card flex flex-col gap-1.5 rounded-xl bg-[#14171F] p-5 shadow-[0_4px_16px_rgba(0,0,0,0.34)] hover:bg-[#1A1E29]"
                 >
                   <span className={`font-mono-code text-xs font-semibold ${info.color}`}>
                     {tool}
@@ -168,7 +168,7 @@ export function SubagentDetailPage() {
               return (
                 <div
                   key={skill.id}
-                  className="tactile-card flex flex-col justify-between gap-4 rounded-xl border border-[#2A3446] bg-[#11151E]/90 p-5 transition-colors hover:border-[#475569] hover:bg-[#171E2B]/95"
+                  className="tactile-card flex flex-col justify-between gap-4 rounded-xl bg-[#14171F] p-5 shadow-[0_4px_16px_rgba(0,0,0,0.34)] transition-colors hover:bg-[#1A1E29]"
                 >
                 <div className="flex flex-col gap-1.5">
                   <div className="flex items-center justify-between gap-2">
@@ -231,7 +231,7 @@ export function SubagentDetailPage() {
                 <Link
                   key={`${laneId}-${stage.id}`}
                   to={`/workflows?lane=${laneId}`}
-                  className="tactile-card flex flex-col gap-2 rounded-xl border border-[#2A3446] bg-[#141A26]/92 p-5 transition-colors hover:border-[#D4A037] hover:bg-[#1C2433]/95"
+                  className="tactile-card flex flex-col gap-2 rounded-xl bg-[#14171F] p-5 shadow-[0_4px_16px_rgba(0,0,0,0.34)] transition-colors hover:bg-[#1A1E29]"
                 >
                   <span className="hud-label text-[9px] text-[#D4A037]">
                     {laneName}
@@ -245,7 +245,7 @@ export function SubagentDetailPage() {
               ))}
             </div>
           ) : (
-            <div className="rounded-xl border border-[#2A3446] bg-[#141A26]/92 p-6 text-sm text-[#94A3B8]">
+            <div className="rounded-xl bg-[#14171F] p-6 text-sm text-[#94A3B8] shadow-[0_4px_16px_rgba(0,0,0,0.34)]">
               Dispatched on demand by the orchestrator when scoped tasks match this role.{" "}
               <Link to="/workflows" className="text-[#D4A037] hover:underline">
                 Explore all Adaptive Workflow Lanes
@@ -266,10 +266,10 @@ export function SubagentDetailPage() {
                 <Link
                   key={sibling.id}
                   to={`/agents/${sibling.id}`}
-                  className={`flex items-center gap-2.5 rounded-xl border p-3.5 transition-colors ${
+                  className={`flex items-center gap-2.5 rounded-xl p-3.5 transition-colors ${
                     isCurrent
-                      ? "border-[#D4A037] bg-[#1C2433]/95"
-                      : "border-[#2A3446] bg-[#141A26]/90 hover:border-[#475569] hover:bg-[#1C2433]/95"
+                      ? "bg-[#1C212E] shadow-[inset_0_2px_0_0_#2DD4BF]"
+                      : "bg-[#14171F] hover:bg-[#1A1E29]"
                   }`}
                 >
                 <img

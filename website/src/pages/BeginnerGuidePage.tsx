@@ -186,7 +186,7 @@ export function BeginnerGuideContent({ embedded = false }: { embedded?: boolean 
   return (
     <>
       {/* Clean intro header */}
-      <header className="border-b border-[#3B4656]/70 bg-[#0D1017]/90 px-6 py-10 md:px-14 md:py-12">
+      <header className="bg-[#0C0E14]/90 px-6 py-10 md:px-14 md:py-12">
         <p className="hud-label text-[#D4A037]">Interactive Knowledge Graph</p>
         <div className="mt-2 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
           <div>
@@ -240,7 +240,7 @@ export function BeginnerGuideContent({ embedded = false }: { embedded?: boolean 
         <div className="px-6 py-8 md:px-14 md:py-10">
           <div className="grid w-full grid-cols-1 gap-6 lg:grid-cols-12">
             {/* Controls */}
-            <div className="flex flex-col gap-6 rounded-2xl border border-[#2E384A] bg-[#10141D]/92 p-7 md:p-8 lg:col-span-5">
+            <div className="flex flex-col gap-6 rounded-2xl bg-[#14171F] p-7 shadow-[0_8px_28px_rgba(0,0,0,0.42)] md:p-8 lg:col-span-5">
               <div>
                 <h3 className="font-display text-xl font-bold text-[#F2F1EE]">
                   Not sure where to start?
@@ -369,7 +369,7 @@ export function BeginnerGuideContent({ embedded = false }: { embedded?: boolean 
             {/* Recommendation Output */}
             <div
               data-testid="picker-recommendation"
-              className="flex flex-col gap-5 rounded-2xl border border-[#2E384A] bg-[#0D1017]/92 p-7 md:p-8 lg:col-span-7"
+              className="flex flex-col gap-5 rounded-2xl bg-[#14171F] p-7 shadow-[0_8px_28px_rgba(0,0,0,0.42)] md:p-8 lg:col-span-7"
             >
             <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#3B4656]/70 pb-4">
               <div>

@@ -224,7 +224,7 @@ export function InstallContent({ embedded = false }: { embedded?: boolean }) {
           />
         )}
 
-        <div className="bg-[#0D1017]/90 px-6 py-12 md:px-14 md:py-16">
+        <div className="bg-[#0C0E14]/90 px-6 py-12 md:px-14 md:py-16">
           <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
             <div>
               <HeadingTag className="font-display text-3xl font-bold text-[#F2F1EE] md:text-4xl">
@@ -269,10 +269,10 @@ export function InstallContent({ embedded = false }: { embedded?: boolean }) {
                   tabIndex={isSelected ? 0 : -1}
                   onClick={() => selectMode(option.id)}
                   onKeyDown={(event) => handleTabKeyDown(event, index)}
-                  className={`tactile-card flex items-center justify-between gap-3 rounded-2xl border-2 px-6 py-6 text-left transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4A037] md:px-8 ${
+                  className={`tactile-card flex items-center justify-between gap-3 rounded-2xl px-6 py-6 text-left transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2DD4BF] md:px-8 ${
                     isSelected
-                      ? "border-[#D4A037] bg-[#1A2130]/95 text-[#F2F1EE] shadow-[0_12px_28px_rgba(0,0,0,0.4)]"
-                      : "border-[#2A3446] bg-[#10141E]/88 text-[#94A3B8] hover:border-[#475569] hover:bg-[#151B28]/92 hover:text-[#F2F1EE]"
+                      ? "bg-[#191D28] text-[#F2F1EE] shadow-[0_12px_28px_rgba(0,0,0,0.45),inset_0_2px_0_0_#2DD4BF]"
+                      : "bg-[#14171F] text-[#94A3B8] shadow-[0_4px_16px_rgba(0,0,0,0.3)] hover:bg-[#191D28] hover:text-[#F2F1EE]"
                   }`}
                 >
                   <span className="font-display text-base font-bold md:text-lg">
@@ -297,7 +297,7 @@ export function InstallContent({ embedded = false }: { embedded?: boolean }) {
             id={`${p}panel-${activeOption.id}`}
             role="tabpanel"
             aria-labelledby={`${p}tab-${activeOption.id}`}
-            className="mt-6 rounded-2xl border border-[#2E384A] bg-[#10141D]/92 p-6 md:p-8"
+            className="mt-6 rounded-2xl bg-[#14171F] p-6 shadow-[0_8px_28px_rgba(0,0,0,0.42)] md:p-8"
           >
           <p className="max-w-[760px] text-sm leading-relaxed text-[#94A3B8]">
             {activeOption.summary}
@@ -421,7 +421,7 @@ export function InstallContent({ embedded = false }: { embedded?: boolean }) {
 
         <div className="px-6 py-8 md:px-14 md:py-10">
           <div className="grid w-full grid-cols-1 gap-6 lg:grid-cols-2">
-            <div className="tactile-card flex flex-col gap-5 rounded-2xl border border-[#2E384A] bg-[#11151E]/92 p-7 md:p-8">
+            <div className="tactile-card flex flex-col gap-5 rounded-2xl bg-[#14171F] p-7 shadow-[0_6px_24px_rgba(0,0,0,0.38)] md:p-8">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-display text-xl font-bold text-[#F2F1EE]">
                 Optional: Google EGM Plugin
@@ -464,7 +464,7 @@ export function InstallContent({ embedded = false }: { embedded?: boolean }) {
             </div>
           </div>
 
-          <div className="tactile-card flex flex-col gap-5 rounded-2xl border border-[#2E384A] bg-[#11151E]/92 p-7 md:p-8">
+          <div className="tactile-card flex flex-col gap-5 rounded-2xl bg-[#14171F] p-7 shadow-[0_6px_24px_rgba(0,0,0,0.38)] md:p-8">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <ShieldCheck

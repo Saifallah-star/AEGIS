@@ -133,10 +133,10 @@ function SkillCard({
     <article
       id={`${idPrefix}${skill.id}`}
       data-highlighted={highlighted ? "true" : undefined}
-      className={`tactile-card flex flex-col justify-between gap-4 rounded-xl border p-5 transition-colors scroll-mt-28 md:p-6 ${
+      className={`tactile-card flex flex-col justify-between gap-4 rounded-xl p-5 transition-colors scroll-mt-28 md:p-6 ${
         highlighted
-          ? "border-[#D4A037] bg-[#161C27]/95 ring-1 ring-[#D4A037]/50"
-          : "border-[#2A3446] bg-[#11151E]/90 hover:border-[#475569] hover:bg-[#171E2B]/95"
+          ? "bg-[#1C212E] shadow-[0_8px_24px_rgba(0,0,0,0.45),inset_0_2px_0_0_#2DD4BF]"
+          : "bg-[#14171F] shadow-[0_4px_18px_rgba(0,0,0,0.34)] hover:bg-[#1A1E29]"
       }`}
     >
       <div className="flex flex-col gap-3">
@@ -226,10 +226,10 @@ function SubagentCard({ agent, highlighted, idPrefix = "" }: SubagentCardProps) 
     <article
       id={`${idPrefix}${agent.id}`}
       data-highlighted={highlighted ? "true" : undefined}
-      className={`tactile-card flex flex-col gap-5 rounded-2xl border p-6 transition-colors scroll-mt-28 md:p-7 ${
+      className={`tactile-card flex flex-col gap-5 rounded-2xl p-6 transition-colors scroll-mt-28 md:p-7 ${
         highlighted
-          ? "border-[#D4A037] bg-[#161C27]/95 ring-1 ring-[#D4A037]/50"
-          : "border-[#2E384A] bg-[#11151E]/90 hover:border-[#475569] hover:bg-[#171E2B]/95"
+          ? "bg-[#1C212E] shadow-[0_8px_24px_rgba(0,0,0,0.45),inset_0_2px_0_0_#2DD4BF]"
+          : "bg-[#14171F] shadow-[0_4px_18px_rgba(0,0,0,0.34)] hover:bg-[#1A1E29]"
       }`}
     >
       <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
@@ -325,7 +325,7 @@ interface PermissionMatrixProps {
 function PermissionMatrix({ subagents, tools }: PermissionMatrixProps) {
   return (
     <div className="px-6 pb-10 md:px-14">
-      <div className="overflow-x-auto rounded-2xl border border-[#2E384A] bg-[#10141D]/92">
+      <div className="overflow-x-auto rounded-2xl bg-[#14171F] shadow-[0_6px_24px_rgba(0,0,0,0.38)]">
       <table
         aria-label="Tool permission matrix"
         className="w-full min-w-[720px] border-collapse text-left"
@@ -546,7 +546,7 @@ export function CatalogContent({ embedded = false }: { embedded?: boolean }) {
           />
         )}
 
-        <div className="border-b border-[#3B4656]/70 bg-[#0D1017]/90 px-6 py-12 md:px-14 md:py-16">
+        <div className="bg-[#0C0E14]/90 px-6 py-12 md:px-14 md:py-16">
           <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
             <div className="max-w-[720px]">
               <HeadingTag className="font-display text-3xl font-bold text-[#F2F1EE] sm:text-4xl">
@@ -656,7 +656,7 @@ export function CatalogContent({ embedded = false }: { embedded?: boolean }) {
             )}
 
             <div className="flex flex-col gap-5 px-6 py-8 md:px-14">
-              <div className="flex flex-col gap-5 rounded-2xl border border-[#2E384A] bg-[#10141D]/92 p-5 md:p-6">
+              <div className="flex flex-col gap-5 rounded-2xl bg-[#14171F] p-5 shadow-[0_6px_24px_rgba(0,0,0,0.38)] md:p-6">
               <div className="grid grid-cols-1 gap-4 md:grid-cols-[1fr_240px]">
                 <div className="flex flex-col gap-1.5">
                   <label htmlFor={`${p}catalog-search`} className="hud-label text-[9px] text-[#94A3B8]">

@@ -704,7 +704,7 @@ export function ObsidianGuideGraph({
   return (
     <div ref={wrapperRef} className="w-full">
       {/* Minimal filter bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#3B4656]/70 bg-[#0D1017]/90 px-6 py-4 md:px-14">
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-[#0C0E14]/90 px-6 py-4 md:px-14">
         <div role="group" aria-label="Filter guide graph" className="flex flex-wrap items-center gap-2">
           {FILTER_OPTIONS.map((opt) => {
             const active = filter === opt.id;
@@ -752,7 +752,7 @@ export function ObsidianGuideGraph({
       <div className="px-6 py-8 md:px-14 md:py-10">
         <div className="grid w-full grid-cols-1 gap-6 lg:grid-cols-[1fr_360px]">
           {/* Interactive SVG Graph Canvas */}
-          <div className="relative min-h-[420px] overflow-hidden rounded-2xl border border-[#2E384A] bg-[#090B11]/92 sm:min-h-[540px]">
+          <div className="relative min-h-[420px] overflow-hidden rounded-2xl bg-[#11141B] shadow-[0_8px_28px_rgba(0,0,0,0.42)] sm:min-h-[540px]">
             <svg
               ref={svgRef}
               data-testid="obsidian-guide-graph"
@@ -952,7 +952,7 @@ export function ObsidianGuideGraph({
           <aside
             data-testid="guide-node-inspector"
             aria-live="polite"
-            className="flex flex-col gap-5 rounded-2xl border border-[#2E384A] bg-[#10141D]/95 p-7 md:p-8"
+            className="flex flex-col gap-5 rounded-2xl bg-[#14171F] p-7 shadow-[0_8px_28px_rgba(0,0,0,0.42)] md:p-8"
           >
           <div className="flex flex-col gap-2 border-b border-[#3B4656]/70 pb-5">
             <div className="flex flex-wrap items-center gap-2">

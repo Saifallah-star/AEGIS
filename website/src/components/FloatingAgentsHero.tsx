@@ -511,7 +511,7 @@ export function FloatingAgentsHero() {
           decoding="async"
           className="mb-4 h-28 w-28 object-contain drop-shadow-[0_12px_36px_rgba(242,241,238,0.16)] md:h-32 md:w-32"
         />
-        <p className="hud-label mb-3 rounded-full border border-[#3B4656]/80 bg-[#12161F]/92 px-3.5 py-1.5 text-[#1F9D8B]">
+        <p className="hud-label mb-3 rounded-full bg-[#14171F] px-3.5 py-1.5 text-[#2DD4BF] shadow-[0_4px_16px_rgba(0,0,0,0.35)]">
           {catalog.totals.skillCount} Skills · {catalog.totals.subagentCount} Subagents ·{" "}
           {lanes.length} Lanes
         </p>
@@ -532,7 +532,7 @@ export function FloatingAgentsHero() {
           </Link>
           <Link
             to="/install"
-            className="hud-label w-full rounded-lg border border-[#3B4656]/90 bg-[#12161F]/92 px-5 py-3 text-center text-[#F2F1EE] transition-all hover:-translate-y-0.5 hover:border-[#D4A037] sm:w-auto"
+            className="hud-label w-full rounded-lg bg-[#14171F] px-5 py-3 text-center text-[#F2F1EE] shadow-[0_4px_16px_rgba(0,0,0,0.35)] transition-all hover:-translate-y-0.5 hover:bg-[#1E2330] sm:w-auto"
           >
             Install AEGIS
           </Link>
@@ -542,26 +542,26 @@ export function FloatingAgentsHero() {
           aria-label="Repository summary metrics"
           className="pointer-events-auto mt-7 grid w-full grid-cols-2 gap-2 sm:grid-cols-4"
         >
-          <div className="rounded-xl border border-[#2A3446] bg-[#12161F]/90 px-3 py-3">
+          <div className="rounded-xl bg-[#14171F] px-3 py-3 shadow-[0_4px_16px_rgba(0,0,0,0.35)]">
             <p className="font-display text-lg font-bold text-[#F2F1EE]">
               {catalog.totals.skillCount}
             </p>
             <p className="hud-label text-[9px] text-[#94A3B8]">Skills</p>
           </div>
-          <div className="rounded-xl border border-[#2A3446] bg-[#12161F]/90 px-3 py-3">
+          <div className="rounded-xl bg-[#14171F] px-3 py-3 shadow-[0_4px_16px_rgba(0,0,0,0.35)]">
             <p className="font-display text-lg font-bold text-[#F2F1EE]">
               {catalog.totals.subagentCount}
             </p>
             <p className="hud-label text-[9px] text-[#94A3B8]">Subagents</p>
           </div>
-          <div className="rounded-xl border border-[#2A3446] bg-[#12161F]/90 px-3 py-3">
+          <div className="rounded-xl bg-[#14171F] px-3 py-3 shadow-[0_4px_16px_rgba(0,0,0,0.35)]">
             <p className="font-display text-lg font-bold text-[#F2F1EE]">
               {lanes.length}
             </p>
             <p className="hud-label text-[9px] text-[#94A3B8]">Lanes</p>
           </div>
-          <div className="rounded-xl border border-[#2A3446] bg-[#12161F]/90 px-3 py-3">
-            <p className="font-mono-code text-lg font-bold text-[#1F9D8B]">
+          <div className="rounded-xl bg-[#14171F] px-3 py-3 shadow-[0_4px_16px_rgba(0,0,0,0.35)]">
+            <p className="font-mono-code text-lg font-bold text-[#2DD4BF]">
               ~{catalog.totals.indexTokenTotal.toLocaleString()}
             </p>
             <p className="hud-label text-[9px] text-[#94A3B8]">{indexPct}% of 128k</p>
