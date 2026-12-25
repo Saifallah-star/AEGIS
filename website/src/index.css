@@ -1,0 +1,265 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #121316;
+  --surface: #1a212b;
+  --card: #2b3440;
+  --line: #3b4656;
+  --ink: #f2f1ee;
+  --muted: #94a3b8;
+  --invert-bg: #f2f1ee;
+  --invert-fg: #0b0b0c;
+  --teal: #1f9d8b;
+  --gold: #d4a037;
+  --blue: #60a5fa;
+  --coral: #e06c75;
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+  --font-display: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html {
+    background-color: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--bg);
+    color: var(--ink);
+    margin: 0;
+    min-height: 100vh;
+  }
+}
+
+.hud-label {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-mono-code {
+  font-family: var(--font-mono);
+}
+
+/* Smooth continuous floating motion for hero Subagent mascots */
+@keyframes agent-float-a {
+  0%,
+  100% {
+    transform: translate3d(0, 0px, 0) rotate(-1deg);
+  }
+  50% {
+    transform: translate3d(4px, -16px, 0) rotate(1.5deg);
+  }
+}
+
+@keyframes agent-float-b {
+  0%,
+  100% {
+    transform: translate3d(0, -6px, 0) rotate(1.2deg);
+  }
+  50% {
+    transform: translate3d(-5px, 12px, 0) rotate(-1.2deg);
+  }
+}
+
+@keyframes agent-float-c {
+  0%,
+  100% {
+    transform: translate3d(0, 4px, 0) rotate(-0.8deg);
+  }
+  50% {
+    transform: translate3d(6px, -12px, 0) rotate(1deg);
+  }
+}
+
+.agent-float-a {
+  animation: agent-float-a 6.4s ease-in-out infinite;
+  will-change: transform;
+}
+
+.agent-float-b {
+  animation: agent-float-b 7.2s ease-in-out infinite;
+  will-change: transform;
+}
+
+.agent-float-c {
+  animation: agent-float-c 5.8s ease-in-out infinite;
+  will-change: transform;
+}
+
+.agent-float-wrap:hover,
+.agent-float-wrap:focus-visible {
+  animation-play-state: paused;
+}
+
+/* Tactile card hover lift and subtle gold hairline sweep */
+.tactile-card {
+  position: relative;
+  overflow: hidden;
+  transition:
+    background-color 220ms ease,
+    border-color 220ms ease,
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 240ms ease;
+}
+
+.tactile-card::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(212, 160, 55, 0.85), transparent);
+  transform: scaleX(0);
+  transform-origin: center;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 240ms ease;
+}
+
+.tactile-card:hover::after,
+.tactile-card:focus-within::after {
+  transform: scaleX(1);
+  opacity: 1;
+}
+
+/* Scroll-reveal entrance animation */
+.reveal-section {
+  opacity: 0;
+  transform: translate3d(0, 22px, 0);
+  transition:
+    opacity 620ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 620ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+
+.reveal-section.is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+/* Wave ruler & roaming mascot helpers */
+.wave-tick {
+  transition:
+    width 90ms cubic-bezier(0.22, 1, 0.36, 1),
+    height 90ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 110ms ease;
+  will-change: width, height, background-color;
+}
+
+.wave-checkpoint {
+  transform-origin: right center;
+  transition:
+    transform 110ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 120ms ease,
+    opacity 120ms ease;
+  will-change: transform;
+}
+
+.mascot-roam-item {
+  will-change: transform;
+  touch-action: none;
+}
+
+.mascot-roam-img {
+  transition:
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 240ms ease;
+}
+
+/* Offscreen layout/paint skipping for long scroll-through sections */
+.perf-section {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 720px;
+}
+
+/* Deep-space backdrop animations for hero & global canvas (opacity-only stars) */
+@keyframes star-twinkle {
+  0%,
+  100% {
+    opacity: var(--star-min-op, 0.25);
+  }
+  50% {
+    opacity: var(--star-max-op, 0.92);
+  }
+}
+
+@keyframes planet-drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0px, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(0, -10px, 0) rotate(1.2deg);
+  }
+}
+
+@keyframes shooting-star {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) rotate(-32deg) scaleX(0.4);
+  }
+  4% {
+    opacity: 0.85;
+    transform: translate3d(-40px, 24px, 0) rotate(-32deg) scaleX(1);
+  }
+  12% {
+    opacity: 0;
+    transform: translate3d(-260px, 162px, 0) rotate(-32deg) scaleX(0.2);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-260px, 162px, 0) rotate(-32deg) scaleX(0.2);
+  }
+}
+
+.space-star {
+  animation: star-twinkle var(--twinkle-dur, 4s) ease-in-out var(--twinkle-delay, 0s) infinite;
+  will-change: opacity, transform;
+}
+
+.space-planet {
+  animation: planet-drift var(--planet-dur, 18s) ease-in-out var(--planet-delay, 0s) infinite;
+  will-change: transform;
+}
+
+.space-shooting-star {
+  animation: shooting-star var(--shoot-dur, 11s) ease-out var(--shoot-delay, 2s) infinite;
+  will-change: opacity, transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .agent-float-a,
+  .agent-float-b,
+  .agent-float-c,
+  .space-star,
+  .space-planet,
+  .space-shooting-star {
+    animation: none;
+  }
+  .reveal-section {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  .tactile-card,
+  .tactile-card::after,
+  .wave-tick,
+  .wave-checkpoint,
+  .mascot-roam-img {
+    transition: none;
+  }
+}

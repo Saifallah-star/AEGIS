@@ -1,0 +1,101 @@
+name: Build & Deploy AEGIS Showcase Site
+
+on:
+  pull_request:
+    paths:
+      - "website/**"
+      - ".agents/**"
+      - "docs/identity/**"
+      - "scripts/generate_website_catalog.py"
+      - "scripts/validate_skills.py"
+      - "scripts/verify_website_build.py"
+      - "tests/**"
+      - "README.md"
+      - ".github/workflows/deploy-website.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "website/**"
+      - ".agents/**"
+      - "docs/identity/**"
+      - "scripts/generate_website_catalog.py"
+      - "scripts/validate_skills.py"
+      - "scripts/verify_website_build.py"
+      - "README.md"
+      - ".github/workflows/deploy-website.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Python dependencies
+        run: python3 -m pip install "pyyaml==6.0.2"
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: "website/package-lock.json"
+
+      - name: Sync mascot assets from docs/identity
+        run: |
+          mkdir -p website/public/mascots
+          cp docs/identity/AEGIS.png docs/identity/AEGIS_triage.png docs/identity/AEGIS_architect.png docs/identity/AEGIS_researcher.png docs/identity/AEGIS_implementer.png docs/identity/AEGIS_debugger.png docs/identity/AEGIS_guard.png website/public/mascots/
+
+      - name: Generate catalog and run Python verification
+        run: |
+          python3 scripts/generate_website_catalog.py
+          python3 -m unittest discover -s tests -v
+          python3 scripts/validate_skills.py --strict
+
+      - name: Install frontend dependencies
+        run: npm --prefix website ci
+
+      - name: Type-check, test, and build website
+        run: |
+          npm --prefix website run typecheck
+          npm --prefix website test -- --run
+          npm --prefix website run build
+
+      - name: Verify production bundle and asset integrity
+        run: python3 scripts/verify_website_build.py
+
+      - name: Upload GitHub Pages artifact
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: website/dist
+
+  deploy:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
