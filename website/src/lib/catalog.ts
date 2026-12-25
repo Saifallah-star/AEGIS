@@ -41,7 +41,8 @@ export interface LaneStage {
   id: string;
   title: string;
   purpose: string;
-  inputsArtifacts: string[];
+  inputs: string[];
+  artifacts: string[];
   assignedSubagent: string | null;
   skills: string[];
   exitCriterion: string;
@@ -51,7 +52,7 @@ export interface LaneStage {
 export interface AdaptiveLane {
   id: string;
   name: string;
-  scopeCriteria: string;
+  scope: string;
   typicalEffort: string;
   whenToUse: string;
   whenToAvoid: string;

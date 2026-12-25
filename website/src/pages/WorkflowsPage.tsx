@@ -28,24 +28,16 @@ const WORKFLOW_SECTIONS = [
   { id: "smart-zone", number: "03", label: "Smart Zone" },
 ];
 
-type RawLane = AdaptiveLane & { scope?: string };
-type RawStage = LaneStage & { inputs?: string[]; artifacts?: string[] };
-
 function getLaneScope(lane: AdaptiveLane): string {
-  const raw = lane as RawLane;
-  return raw.scope ?? raw.scopeCriteria ?? "";
+  return lane.scope;
 }
 
 function getStageInputs(stage: LaneStage): string[] {
-  const raw = stage as RawStage;
-  if (raw.inputs && raw.inputs.length > 0) return raw.inputs;
-  return [];
+  return stage.inputs;
 }
 
 function getStageArtifacts(stage: LaneStage): string[] {
-  const raw = stage as RawStage;
-  if (raw.artifacts && raw.artifacts.length > 0) return raw.artifacts;
-  return raw.inputsArtifacts ?? [];
+  return stage.artifacts;
 }
 
 function resolveLane(laneParam: string | null): AdaptiveLane {
