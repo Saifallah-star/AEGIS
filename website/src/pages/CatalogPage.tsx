@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { ArrowUpRight, Check, Copy, Minus, RotateCcw, Search, X } from "lucide-react";
 import { WorkbenchShell, SectionEyebrow } from "../components/WorkbenchShell";
@@ -115,6 +115,7 @@ interface SkillCardProps {
   highlighted: boolean;
   isCopied: boolean;
   isFallback: boolean;
+  idPrefix?: string;
   onCopy: (skill: SkillEntry, commandEl: HTMLElement | null) => void;
 }
 
@@ -123,15 +124,16 @@ function SkillCard({
   highlighted,
   isCopied,
   isFallback,
+  idPrefix = "",
   onCopy,
 }: SkillCardProps) {
   const commandRef = useRef<HTMLSpanElement | null>(null);
 
   return (
     <article
-      id={skill.id}
+      id={`${idPrefix}${skill.id}`}
       data-highlighted={highlighted ? "true" : undefined}
-      className={`flex flex-col justify-between gap-4 p-5 transition-colors scroll-mt-28 ${
+      className={`tactile-card flex flex-col justify-between gap-5 p-6 transition-colors scroll-mt-28 md:p-7 ${
         highlighted
           ? "bg-[#1A212B] ring-1 ring-inset ring-[#D4A037]"
           : "bg-[#121316] hover:bg-[#1A212B]"
@@ -212,18 +214,19 @@ function SkillCard({
 interface SubagentCardProps {
   agent: SubagentEntry;
   highlighted: boolean;
+  idPrefix?: string;
 }
 
-function SubagentCard({ agent, highlighted }: SubagentCardProps) {
+function SubagentCard({ agent, highlighted, idPrefix = "" }: SubagentCardProps) {
   const badge = getPermissionBadge(agent);
   const hasSandboxedRun =
     agent.permissionTier === "read-only" && agent.tools.includes("run_command");
 
   return (
     <article
-      id={agent.id}
+      id={`${idPrefix}${agent.id}`}
       data-highlighted={highlighted ? "true" : undefined}
-      className={`flex flex-col gap-5 p-6 transition-colors scroll-mt-28 ${
+      className={`tactile-card flex flex-col gap-5 p-7 transition-colors scroll-mt-28 md:p-8 ${
         highlighted
           ? "bg-[#1A212B] ring-1 ring-inset ring-[#D4A037]"
           : "bg-[#121316] hover:bg-[#1A212B]"
@@ -398,7 +401,7 @@ function PermissionMatrix({ subagents, tools }: PermissionMatrixProps) {
   );
 }
 
-export function CatalogPage() {
+export function CatalogContent({ embedded = false }: { embedded?: boolean }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const location = useLocation();
   const { copiedKey, fallbackKey, copy } = useClipboard(2000);
@@ -407,12 +410,20 @@ export function CatalogPage() {
     agents: null,
   });
 
-  const hashId = decodeHashId(location.hash);
-  const tabParam = searchParams.get("tab");
-  const activeTab = resolveInitialTab(tabParam, hashId);
-  const categoryParam = searchParams.get("category") ?? "";
-  const subagentParam = searchParams.get("subagent") ?? "";
-  const queryParam = searchParams.get("q") ?? "";
+  const [localState, setLocalState] = useState({
+    tab: "skills" as CatalogTab,
+    category: "",
+    subagent: "",
+    q: "",
+  });
+
+  const hashId = embedded ? "" : decodeHashId(location.hash);
+  const activeTab: CatalogTab = embedded
+    ? localState.tab
+    : resolveInitialTab(searchParams.get("tab"), hashId);
+  const categoryParam = embedded ? localState.category : (searchParams.get("category") ?? "");
+  const subagentParam = embedded ? localState.subagent : (searchParams.get("subagent") ?? "");
+  const queryParam = embedded ? localState.q : (searchParams.get("q") ?? "");
 
   const categories = useMemo(() => getOrderedCategories(catalog.skills), []);
   const allTools = useMemo(() => getOrderedTools(catalog.subagents), []);
@@ -446,7 +457,7 @@ export function CatalogPage() {
   }, [categoryParam, queryParam, subagentParam]);
 
   useEffect(() => {
-    if (!hashId) return;
+    if (embedded || !hashId) return;
     const target = document.getElementById(hashId);
     if (!target || typeof target.scrollIntoView !== "function") return;
     const prefersReducedMotion =
@@ -457,9 +468,19 @@ export function CatalogPage() {
       behavior: prefersReducedMotion ? "auto" : "smooth",
       block: "center",
     });
-  }, [activeTab, hashId]);
+  }, [activeTab, embedded, hashId]);
 
   const updateParams = (updates: Record<string, string | null>) => {
+    if (embedded) {
+      setLocalState((prev) => ({
+        ...prev,
+        ...(updates.tab !== undefined ? { tab: (updates.tab as CatalogTab) || "skills" } : {}),
+        ...(updates.category !== undefined ? { category: updates.category ?? "" } : {}),
+        ...(updates.subagent !== undefined ? { subagent: updates.subagent ?? "" } : {}),
+        ...(updates.q !== undefined ? { q: updates.q ?? "" } : {}),
+      }));
+      return;
+    }
     const next = new URLSearchParams(searchParams);
     for (const [key, value] of Object.entries(updates)) {
       if (!value) {
@@ -495,6 +516,10 @@ export function CatalogPage() {
   };
 
   const handleResetFilters = () => {
+    if (embedded) {
+      setLocalState((prev) => ({ ...prev, category: "", subagent: "", q: "" }));
+      return;
+    }
     const next = new URLSearchParams(searchParams);
     next.delete("category");
     next.delete("subagent");
@@ -503,55 +528,55 @@ export function CatalogPage() {
   };
 
   const hasActiveFilters = Boolean(categoryParam || subagentParam || queryParam.trim());
-
-  const sections =
-    activeTab === "skills"
-      ? [
-          { id: "catalog-header", number: "01", label: "Catalog" },
-          { id: "skills-grid", number: "02", label: "Skills" },
-        ]
-      : [
-          { id: "catalog-header", number: "01", label: "Catalog" },
-          { id: "agents-grid", number: "02", label: "Subagents" },
-          { id: "permission-matrix", number: "03", label: "Matrix" },
-        ];
+  const p = embedded ? "home-cat-" : "";
+  const HeadingTag = embedded ? "h2" : "h1";
 
   return (
-    <WorkbenchShell sections={sections}>
-      <section id="catalog-header">
-        <SectionEyebrow
-          number="01"
-          title="Skills & Agents"
-          meta={`${catalog.totals.skillCount} skills · ${catalog.totals.subagentCount} subagents · ~${catalog.totals.indexTokenTotal} index tok`}
-        />
+    <>
+      <section id={embedded ? "home-catalog-header" : "catalog-header"}>
+        {!embedded && (
+          <SectionEyebrow
+            number="01"
+            title="Skills & Agents"
+            meta={`${catalog.totals.skillCount} skills · ${catalog.totals.subagentCount} subagents · ~${catalog.totals.indexTokenTotal} index tok`}
+          />
+        )}
 
-        <div className="border-b border-[#3B4656] bg-[#121316] px-6 py-8 md:px-10">
+        <div className="border-b border-[#3B4656] bg-[#121316] px-6 py-12 md:px-14 md:py-16">
           <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-            <div className="max-w-[700px]">
-              <h1 className="font-display text-3xl font-bold text-[#F2F1EE] sm:text-4xl">
+            <div className="max-w-[720px]">
+              <HeadingTag className="font-display text-3xl font-bold text-[#F2F1EE] sm:text-4xl">
                 Skills &amp; Subagents Catalog
-              </h1>
-              <p className="mt-2 text-sm leading-relaxed text-[#94A3B8] sm:text-base">
+              </HeadingTag>
+              <p className="mt-3 text-base leading-relaxed text-[#94A3B8]">
                 Browse every build-time synced slash command, Progressive Disclosure Index
                 token weight, and Subagent tool permission boundary on the shipped{" "}
                 <span className="font-mono-code text-[#F2F1EE]">main</span> branch.
               </p>
+              {embedded && (
+                <Link
+                  to="/catalog"
+                  className="hud-label mt-4 inline-block text-[#D4A037] hover:underline"
+                >
+                  Open full catalog →
+                </Link>
+              )}
             </div>
 
             <div className="grid grid-cols-3 gap-px border border-[#3B4656] bg-[#3B4656] sm:w-auto">
-              <div className="bg-[#1A212B] px-4 py-3">
+              <div className="bg-[#1A212B] px-5 py-3.5">
                 <p className="font-mono-code text-lg font-semibold text-[#F2F1EE]">
                   {catalog.totals.skillCount}
                 </p>
                 <p className="hud-label text-[9px] text-[#94A3B8]">Skills</p>
               </div>
-              <div className="bg-[#1A212B] px-4 py-3">
+              <div className="bg-[#1A212B] px-5 py-3.5">
                 <p className="font-mono-code text-lg font-semibold text-[#F2F1EE]">
                   {catalog.totals.subagentCount}
                 </p>
                 <p className="hud-label text-[9px] text-[#94A3B8]">Subagents</p>
               </div>
-              <div className="bg-[#1A212B] px-4 py-3">
+              <div className="bg-[#1A212B] px-5 py-3.5">
                 <p className="font-mono-code text-lg font-semibold text-[#1F9D8B]">
                   ~{catalog.totals.indexTokenTotal}
                 </p>
@@ -563,21 +588,21 @@ export function CatalogPage() {
           <div
             role="tablist"
             aria-label="Catalog views"
-            className="mt-7 inline-flex border border-[#3B4656] bg-[#1A212B]"
+            className="mt-8 inline-flex border border-[#3B4656] bg-[#1A212B]"
           >
             <button
               ref={(el) => {
                 tabRefs.current.skills = el;
               }}
-              id="tab-skills"
+              id={`${p}tab-skills`}
               role="tab"
               type="button"
               aria-selected={activeTab === "skills"}
-              aria-controls="panel-skills"
+              aria-controls={`${p}panel-skills`}
               tabIndex={activeTab === "skills" ? 0 : -1}
               onClick={() => handleSelectTab("skills")}
               onKeyDown={handleTabKeyDown}
-              className={`hud-label px-5 py-3 transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#D4A037] ${
+              className={`hud-label px-6 py-3.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#D4A037] ${
                 activeTab === "skills"
                   ? "border-b-2 border-[#D4A037] bg-[#2B3440] text-[#D4A037]"
                   : "text-[#94A3B8] hover:bg-[#2B3440]/60 hover:text-[#F2F1EE]"
@@ -589,15 +614,15 @@ export function CatalogPage() {
               ref={(el) => {
                 tabRefs.current.agents = el;
               }}
-              id="tab-agents"
+              id={`${p}tab-agents`}
               role="tab"
               type="button"
               aria-selected={activeTab === "agents"}
-              aria-controls="panel-agents"
+              aria-controls={`${p}panel-agents`}
               tabIndex={activeTab === "agents" ? 0 : -1}
               onClick={() => handleSelectTab("agents")}
               onKeyDown={handleTabKeyDown}
-              className={`hud-label border-l border-[#3B4656] px-5 py-3 transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#D4A037] ${
+              className={`hud-label border-l border-[#3B4656] px-6 py-3.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#D4A037] ${
                 activeTab === "agents"
                   ? "border-b-2 border-[#D4A037] bg-[#2B3440] text-[#D4A037]"
                   : "text-[#94A3B8] hover:bg-[#2B3440]/60 hover:text-[#F2F1EE]"
@@ -611,23 +636,25 @@ export function CatalogPage() {
 
       {activeTab === "skills" ? (
         <section
-          id="panel-skills"
+          id={`${p}panel-skills`}
           role="tabpanel"
-          aria-labelledby="tab-skills"
+          aria-labelledby={`${p}tab-skills`}
           tabIndex={0}
           className="focus:outline-none"
         >
-          <div id="skills-grid">
-            <SectionEyebrow
-              number="02"
-              title="Skills"
-              meta={`Showing ${filteredSkills.length} of ${catalog.totals.skillCount}`}
-            />
+          <div id={embedded ? "home-skills-grid" : "skills-grid"}>
+            {!embedded && (
+              <SectionEyebrow
+                number="02"
+                title="Skills"
+                meta={`Showing ${filteredSkills.length} of ${catalog.totals.skillCount}`}
+              />
+            )}
 
-            <div className="flex flex-col gap-4 border-b border-[#3B4656] bg-[#1A212B] px-6 py-5 md:px-10">
+            <div className="flex flex-col gap-5 border-b border-[#3B4656] bg-[#1A212B] px-6 py-7 md:px-14">
               <div className="grid grid-cols-1 gap-4 md:grid-cols-[1fr_240px]">
                 <div className="flex flex-col gap-1.5">
-                  <label htmlFor="catalog-search" className="hud-label text-[9px] text-[#94A3B8]">
+                  <label htmlFor={`${p}catalog-search`} className="hud-label text-[9px] text-[#94A3B8]">
                     Search skills
                   </label>
                   <div className="relative">
@@ -636,12 +663,12 @@ export function CatalogPage() {
                       aria-hidden="true"
                     />
                     <input
-                      id="catalog-search"
+                      id={`${p}catalog-search`}
                       type="search"
                       value={queryParam}
                       onChange={(e) => updateParams({ q: e.target.value || null })}
                       placeholder="Filter by name, /command, or description..."
-                      className="w-full border border-[#3B4656] bg-[#121316] py-2 pl-9 pr-9 text-sm text-[#F2F1EE] placeholder:text-[#94A3B8]/70 focus-visible:border-[#D4A037] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#D4A037]"
+                      className="w-full border border-[#3B4656] bg-[#121316] py-2.5 pl-9 pr-9 text-sm text-[#F2F1EE] placeholder:text-[#94A3B8]/70 focus-visible:border-[#D4A037] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#D4A037]"
                     />
                     {queryParam && (
                       <button
@@ -657,14 +684,14 @@ export function CatalogPage() {
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                  <label htmlFor="subagent-filter" className="hud-label text-[9px] text-[#94A3B8]">
+                  <label htmlFor={`${p}subagent-filter`} className="hud-label text-[9px] text-[#94A3B8]">
                     Subagent
                   </label>
                   <select
-                    id="subagent-filter"
+                    id={`${p}subagent-filter`}
                     value={subagentParam}
                     onChange={(e) => updateParams({ subagent: e.target.value || null })}
-                    className="w-full border border-[#3B4656] bg-[#121316] px-3 py-2 text-sm text-[#F2F1EE] focus-visible:border-[#D4A037] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#D4A037]"
+                    className="w-full border border-[#3B4656] bg-[#121316] px-3 py-2.5 text-sm text-[#F2F1EE] focus-visible:border-[#D4A037] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#D4A037]"
                   >
                     <option value="">All subagents</option>
                     <option value="direct">Direct / Orchestrator</option>
@@ -740,6 +767,7 @@ export function CatalogPage() {
                   <SkillCard
                     key={skill.id}
                     skill={skill}
+                    idPrefix={p}
                     highlighted={hashId === skill.id}
                     isCopied={copiedKey === skill.id}
                     isFallback={fallbackKey === skill.id}
@@ -772,39 +800,69 @@ export function CatalogPage() {
         </section>
       ) : (
         <section
-          id="panel-agents"
+          id={`${p}panel-agents`}
           role="tabpanel"
-          aria-labelledby="tab-agents"
+          aria-labelledby={`${p}tab-agents`}
           tabIndex={0}
           className="focus:outline-none"
         >
-          <div id="agents-grid">
-            <SectionEyebrow
-              number="02"
-              title="Subagents"
-              meta="Least-privilege tool boundaries"
-            />
+          <div id={embedded ? "home-agents-grid" : "agents-grid"}>
+            {!embedded && (
+              <SectionEyebrow
+                number="02"
+                title="Subagents"
+                meta="Least-privilege tool boundaries"
+              />
+            )}
             <div className="grid w-full grid-cols-1 gap-px bg-[#3B4656] lg:grid-cols-2">
               {catalog.subagents.map((agent) => (
                 <SubagentCard
                   key={agent.id}
                   agent={agent}
+                  idPrefix={p}
                   highlighted={hashId === agent.id}
                 />
               ))}
             </div>
           </div>
 
-          <div id="permission-matrix">
-            <SectionEyebrow
-              number="03"
-              title="Tool Permission Matrix"
-              meta={`${catalog.subagents.length} subagents · ${allTools.length} declared tools`}
-            />
+          <div id={embedded ? "home-permission-matrix" : "permission-matrix"}>
+            {!embedded && (
+              <SectionEyebrow
+                number="03"
+                title="Tool Permission Matrix"
+                meta={`${catalog.subagents.length} subagents · ${allTools.length} declared tools`}
+              />
+            )}
             <PermissionMatrix subagents={catalog.subagents} tools={allTools} />
           </div>
         </section>
       )}
+    </>
+  );
+}
+
+export function CatalogPage() {
+  const [searchParams] = useSearchParams();
+  const location = useLocation();
+  const hashId = decodeHashId(location.hash);
+  const activeTab = resolveInitialTab(searchParams.get("tab"), hashId);
+
+  const sections =
+    activeTab === "skills"
+      ? [
+          { id: "catalog-header", number: "01", label: "Catalog" },
+          { id: "skills-grid", number: "02", label: "Skills" },
+        ]
+      : [
+          { id: "catalog-header", number: "01", label: "Catalog" },
+          { id: "agents-grid", number: "02", label: "Subagents" },
+          { id: "permission-matrix", number: "03", label: "Matrix" },
+        ];
+
+  return (
+    <WorkbenchShell sections={sections}>
+      <CatalogContent />
     </WorkbenchShell>
   );
 }

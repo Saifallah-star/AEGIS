@@ -1,15 +1,41 @@
-import { useEffect } from "react";
+import { useEffect, type ReactNode } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { WorkbenchShell, SectionEyebrow } from "../components/WorkbenchShell";
 import { FloatingAgentsHero } from "../components/FloatingAgentsHero";
 import { PerformanceChartsRow } from "../components/PerformanceChartsRow";
-import { catalog, lanes } from "../lib/catalog";
+import { WorkflowsContent } from "./WorkflowsPage";
+import { CatalogContent } from "./CatalogPage";
+import { BeginnerGuideContent } from "./BeginnerGuidePage";
+import { InstallContent } from "./InstallPage";
+import { useScrollReveal } from "../lib/useScrollReveal";
 
 const OVERVIEW_SECTIONS = [
   { id: "agents", number: "01", label: "Agents" },
   { id: "performance", number: "02", label: "Performance" },
-  { id: "explore", number: "03", label: "Explore" },
+  { id: "workflows", number: "03", label: "Workflows" },
+  { id: "catalog", number: "04", label: "Catalog" },
+  { id: "guide", number: "05", label: "Guide" },
+  { id: "install", number: "06", label: "Install" },
 ];
+
+function RevealBlock({
+  id,
+  children,
+}: {
+  id: string;
+  children: ReactNode;
+}) {
+  const { ref, isVisible } = useScrollReveal<HTMLDivElement>();
+  return (
+    <div
+      id={id}
+      ref={ref}
+      className={`scroll-mt-12 reveal-section ${isVisible ? "is-visible" : ""}`}
+    >
+      {children}
+    </div>
+  );
+}
 
 export function OverviewPage() {
   const { hash } = useLocation();
@@ -25,26 +51,28 @@ export function OverviewPage() {
 
   return (
     <WorkbenchShell sections={OVERVIEW_SECTIONS}>
+      {/* 01 / Agents */}
       <SectionEyebrow
         number="01"
         title="Agents"
-        meta="Hover to inspect · Click any mascot"
+        meta="Hover to magnify · Drag & toss · Click to inspect"
       />
       <FloatingAgentsHero />
 
-      <div id="performance">
+      {/* 02 / Performance */}
+      <RevealBlock id="performance">
         <SectionEyebrow
           number="02"
           title="Performance"
           meta="Evidence-labeled metrics & models"
         />
         <section className="bg-[#121316]">
-          <div className="flex flex-col gap-2 px-6 py-6 md:flex-row md:items-end md:justify-between md:px-10">
+          <div className="flex flex-col gap-3 px-6 py-12 md:flex-row md:items-end md:justify-between md:px-14 md:py-16">
             <div>
-              <h2 className="font-display text-2xl font-bold text-[#F2F1EE]">
+              <h2 className="font-display text-3xl font-bold text-[#F2F1EE] md:text-4xl">
                 Why skills and subagents outperform one giant chat
               </h2>
-              <p className="mt-1 text-sm text-[#94A3B8]">
+              <p className="mt-2 max-w-[68ch] text-base leading-relaxed text-[#94A3B8]">
                 Every chart carries an Evidence Label distinguishing Measured Repo Metrics
                 from Conceptual Models.
               </p>
@@ -53,64 +81,52 @@ export function OverviewPage() {
               to="/workflows"
               className="hud-label shrink-0 text-[#D4A037] hover:underline"
             >
-              Explore Workflows &amp; Lanes
+              Open Workflows Page →
             </Link>
           </div>
           <PerformanceChartsRow />
         </section>
-      </div>
+      </RevealBlock>
 
-      <div id="explore">
+      {/* 03 / Workflows */}
+      <RevealBlock id="workflows">
         <SectionEyebrow
           number="03"
-          title="Explore"
-          meta="Lanes · Catalog · Guide"
+          title="Workflows"
+          meta="Fast · Standard · Full AEGIS Lanes"
         />
-        <section className="grid w-full grid-cols-1 gap-px bg-[#3B4656] md:grid-cols-3">
-          <Link
-            to="/workflows"
-            className="flex flex-col gap-2 bg-[#1A212B] p-6 transition-colors hover:bg-[#2B3440]"
-          >
-            <h3 className="font-display text-lg font-bold text-[#F2F1EE]">
-              {lanes.length} Adaptive Workflow Lanes
-            </h3>
-            <p className="text-sm text-[#94A3B8]">
-              Pick Fast Lane, Standard Lane, or Full AEGIS Lane with clickable stages and
-              Goldfish Gate details.
-            </p>
-            <span className="hud-label mt-auto pt-2 text-[#D4A037]">Open Workflows</span>
-          </Link>
+        <WorkflowsContent embedded />
+      </RevealBlock>
 
-          <Link
-            to="/catalog"
-            className="flex flex-col gap-2 bg-[#1A212B] p-6 transition-colors hover:bg-[#2B3440]"
-          >
-            <h3 className="font-display text-lg font-bold text-[#F2F1EE]">
-              {catalog.totals.skillCount} Skills &amp; {catalog.totals.subagentCount}{" "}
-              Subagents
-            </h3>
-            <p className="text-sm text-[#94A3B8]">
-              Search skills, filter by category or subagent, copy slash commands, and
-              audit least-privilege tool boundaries.
-            </p>
-            <span className="hud-label mt-auto pt-2 text-[#D4A037]">Browse Catalog</span>
-          </Link>
+      {/* 04 / Catalog */}
+      <RevealBlock id="catalog">
+        <SectionEyebrow
+          number="04"
+          title="Catalog"
+          meta="Skills · Subagents · Tool boundaries"
+        />
+        <CatalogContent embedded />
+      </RevealBlock>
 
-          <Link
-            to="/guide"
-            className="flex flex-col gap-2 bg-[#1A212B] p-6 transition-colors hover:bg-[#2B3440]"
-          >
-            <h3 className="font-display text-lg font-bold text-[#F2F1EE]">
-              First 10 Minutes Guide
-            </h3>
-            <p className="text-sm text-[#94A3B8]">
-              Never used a Skill? Walk through two real sessions and generate your starter
-              prompt.
-            </p>
-            <span className="hud-label mt-auto pt-2 text-[#D4A037]">Start Guide</span>
-          </Link>
-        </section>
-      </div>
+      {/* 05 / Guide */}
+      <RevealBlock id="guide">
+        <SectionEyebrow
+          number="05"
+          title="Guide"
+          meta="Mental model · Walkthroughs · Lane picker"
+        />
+        <BeginnerGuideContent embedded />
+      </RevealBlock>
+
+      {/* 06 / Install */}
+      <RevealBlock id="install">
+        <SectionEyebrow
+          number="06"
+          title="Install"
+          meta="Global or per-project setup"
+        />
+        <InstallContent embedded />
+      </RevealBlock>
     </WorkbenchShell>
   );
 }

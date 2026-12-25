@@ -137,10 +137,15 @@ function CopyButton({
   );
 }
 
-export function InstallPage() {
+export function InstallContent({ embedded = false }: { embedded?: boolean }) {
   const [searchParams, setSearchParams] = useSearchParams();
+  const [localMode, setLocalMode] = useState<InstallMode>("global");
   const modeParam = searchParams.get("mode");
-  const activeMode: InstallMode = modeParam === "local" ? "local" : "global";
+  const activeMode: InstallMode = embedded
+    ? localMode
+    : modeParam === "local"
+      ? "local"
+      : "global";
 
   const [openShellByMode, setOpenShellByMode] = useState<
     Record<InstallMode, boolean>
@@ -167,7 +172,11 @@ export function InstallPage() {
   const isShellOpen = openShellByMode[activeMode];
 
   const selectMode = (nextMode: InstallMode, moveFocus = false) => {
-    setSearchParams({ mode: nextMode }, { replace: true });
+    if (embedded) {
+      setLocalMode(nextMode);
+    } else {
+      setSearchParams({ mode: nextMode }, { replace: true });
+    }
     if (moveFocus) {
       tabRefs.current[nextMode]?.focus();
     }
@@ -201,26 +210,40 @@ export function InstallPage() {
     }));
   };
 
-  return (
-    <WorkbenchShell sections={INSTALL_SECTIONS}>
-      <section id="install">
-        <SectionEyebrow
-          number="01"
-          title="Install"
-          meta="Global or per-project setup"
-        />
+  const p = embedded ? "home-install-" : "";
+  const HeadingTag = embedded ? "h2" : "h1";
 
-        <div className="bg-[#121316] px-6 py-8 md:px-10">
-          <h1 className="font-display text-3xl font-bold text-[#F2F1EE] md:text-4xl">
-            Install AEGIS
-          </h1>
-          <p className="mt-2 max-w-[700px] text-sm leading-relaxed text-[#94A3B8] md:text-base">
-            Choose Global Machine Installation to install once and configure any
-            repository with{" "}
-            <code className="font-mono-code text-[#F2F1EE]">/aegis-setup</code>,
-            or Per-Project Installation to vendor skills and subagents directly
-            into a repo for your team.
-          </p>
+  return (
+    <>
+      <section id={embedded ? "home-install" : "install"}>
+        {!embedded && (
+          <SectionEyebrow
+            number="01"
+            title="Install"
+            meta="Global or per-project setup"
+          />
+        )}
+
+        <div className="bg-[#121316] px-6 py-12 md:px-14 md:py-16">
+          <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+            <div>
+              <HeadingTag className="font-display text-3xl font-bold text-[#F2F1EE] md:text-4xl">
+                Install AEGIS
+              </HeadingTag>
+              <p className="mt-3 max-w-[700px] text-base leading-relaxed text-[#94A3B8]">
+                Choose Global Machine Installation to install once and configure any
+                repository with{" "}
+                <code className="font-mono-code text-[#F2F1EE]">/aegis-setup</code>,
+                or Per-Project Installation to vendor skills and subagents directly
+                into a repo for your team.
+              </p>
+            </div>
+            {embedded && (
+              <Link to="/install" className="hud-label shrink-0 text-[#D4A037] hover:underline">
+                Open full install page →
+              </Link>
+            )}
+          </div>
         </div>
 
         <div
@@ -236,15 +259,15 @@ export function InstallPage() {
                 ref={(el) => {
                   tabRefs.current[option.id] = el;
                 }}
-                id={`tab-${option.id}`}
+                id={`${p}tab-${option.id}`}
                 type="button"
                 role="tab"
                 aria-selected={isSelected}
-                aria-controls={`panel-${option.id}`}
+                aria-controls={`${p}panel-${option.id}`}
                 tabIndex={isSelected ? 0 : -1}
                 onClick={() => selectMode(option.id)}
                 onKeyDown={(event) => handleTabKeyDown(event, index)}
-                className={`flex items-center justify-between gap-3 px-6 py-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#D4A037] md:px-10 ${
+                className={`tactile-card flex items-center justify-between gap-3 px-6 py-5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#D4A037] md:px-14 ${
                   isSelected
                     ? "bg-[#1A212B] text-[#F2F1EE] shadow-[inset_0_-2px_0_0_#D4A037]"
                     : "bg-[#121316] text-[#94A3B8] hover:bg-[#1A212B]/60 hover:text-[#F2F1EE]"
@@ -268,10 +291,10 @@ export function InstallPage() {
         </div>
 
         <div
-          id={`panel-${activeOption.id}`}
+          id={`${p}panel-${activeOption.id}`}
           role="tabpanel"
-          aria-labelledby={`tab-${activeOption.id}`}
-          className="border-t border-[#3B4656] bg-[#1A212B] px-6 py-8 md:px-10"
+          aria-labelledby={`${p}tab-${activeOption.id}`}
+          className="border-t border-[#3B4656] bg-[#1A212B] px-6 py-10 md:px-14 md:py-12"
         >
           <p className="max-w-[760px] text-sm leading-relaxed text-[#94A3B8]">
             {activeOption.summary}
@@ -316,7 +339,7 @@ export function InstallPage() {
             <button
               type="button"
               aria-expanded={isShellOpen}
-              aria-controls={`manual-shell-${activeOption.id}`}
+              aria-controls={`${p}manual-shell-${activeOption.id}`}
               onClick={toggleShellCommands}
               className="flex w-full items-center justify-between gap-3 px-5 py-3.5 text-left transition-colors hover:bg-[#2B3440]/60 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#D4A037]"
             >
@@ -347,7 +370,7 @@ export function InstallPage() {
 
             {isShellOpen && (
               <div
-                id={`manual-shell-${activeOption.id}`}
+                id={`${p}manual-shell-${activeOption.id}`}
                 className="border-t border-[#3B4656]"
               >
                 <div className="flex items-center justify-between gap-3 border-b border-[#3B4656] px-5 py-2.5">
@@ -383,15 +406,17 @@ export function InstallPage() {
         </div>
       </section>
 
-      <section id="optional-verify">
-        <SectionEyebrow
-          number="02"
-          title="Optional & Verify"
-          meta="EGM plugin · Setup · Strict validator"
-        />
+      <section id={embedded ? "home-optional-verify" : "optional-verify"}>
+        {!embedded && (
+          <SectionEyebrow
+            number="02"
+            title="Optional & Verify"
+            meta="EGM plugin · Setup · Strict validator"
+          />
+        )}
 
         <div className="grid w-full grid-cols-1 gap-px bg-[#3B4656] lg:grid-cols-2">
-          <div className="flex flex-col gap-5 bg-[#1A212B] p-6 md:p-8">
+          <div className="tactile-card flex flex-col gap-5 bg-[#1A212B] p-7 md:p-10">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-display text-xl font-bold text-[#F2F1EE]">
                 Optional: Google EGM Plugin
@@ -434,7 +459,7 @@ export function InstallPage() {
             </div>
           </div>
 
-          <div className="flex flex-col gap-5 bg-[#1A212B] p-6 md:p-8">
+          <div className="tactile-card flex flex-col gap-5 bg-[#1A212B] p-7 md:p-10">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <ShieldCheck
@@ -518,6 +543,14 @@ export function InstallPage() {
           </div>
         </div>
       </section>
+    </>
+  );
+}
+
+export function InstallPage() {
+  return (
+    <WorkbenchShell sections={INSTALL_SECTIONS}>
+      <InstallContent />
     </WorkbenchShell>
   );
 }

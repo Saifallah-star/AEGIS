@@ -303,7 +303,7 @@ const RISK_OPTIONS: Array<{ value: TaskRisk; detail: string }> = [
   { value: "High", detail: "Cross-cutting or critical" },
 ];
 
-export function BeginnerGuidePage() {
+export function BeginnerGuideContent({ embedded = false }: { embedded?: boolean }) {
   const { copiedKey, fallbackKey, copy } = useClipboard(2000);
   const promptRefs = useRef<Record<string, HTMLPreElement | null>>({});
   const pickerPromptRef = useRef<HTMLPreElement | null>(null);
@@ -315,39 +315,52 @@ export function BeginnerGuidePage() {
   const recommendation = recommendLane(scope, clarity, risk);
   const pickerCopied = copiedKey === "picker-prompt";
   const pickerFallback = fallbackKey === "picker-prompt";
+  const p = embedded ? "home-" : "";
+  const HeadingTag = embedded ? "h2" : "h1";
 
   return (
-    <WorkbenchShell sections={GUIDE_SECTIONS}>
+    <>
       {/* Page Intro Banner */}
-      <header className="border-b border-[#3B4656] bg-[#121316] px-6 py-10 md:px-10">
+      <header className="border-b border-[#3B4656] bg-[#121316] px-6 py-12 md:px-14 md:py-16">
         <p className="hud-label text-[#D4A037]">First 10 Minutes</p>
-        <h1 className="font-display mt-2 text-3xl font-bold tracking-tight text-[#F2F1EE] md:text-4xl">
-          Beginner Guide
-        </h1>
-        <p className="mt-3 max-w-[680px] text-base leading-relaxed text-[#94A3B8]">
-          Never used a Skill before? Learn how AEGIS combines{" "}
-          <span className="text-[#F2F1EE]">{catalog.totals.skillCount} Skills</span>,{" "}
-          <span className="text-[#F2F1EE]">{catalog.totals.subagentCount} Subagents</span>
-          , and{" "}
-          <span className="text-[#F2F1EE]">{lanes.length} Adaptive Workflow Lanes</span>{" "}
-          to keep coding agents accurate without overwhelming a single chat window.
-        </p>
+        <div className="mt-2 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+          <div>
+            <HeadingTag className="font-display text-3xl font-bold tracking-tight text-[#F2F1EE] md:text-4xl">
+              Beginner Guide
+            </HeadingTag>
+            <p className="mt-3 max-w-[700px] text-base leading-relaxed text-[#94A3B8]">
+              Never used a Skill before? Learn how AEGIS combines{" "}
+              <span className="text-[#F2F1EE]">{catalog.totals.skillCount} Skills</span>,{" "}
+              <span className="text-[#F2F1EE]">{catalog.totals.subagentCount} Subagents</span>
+              , and{" "}
+              <span className="text-[#F2F1EE]">{lanes.length} Adaptive Workflow Lanes</span>{" "}
+              to keep coding agents accurate without overwhelming a single chat window.
+            </p>
+          </div>
+          {embedded && (
+            <Link to="/guide" className="hud-label shrink-0 text-[#D4A037] hover:underline">
+              Open full guide →
+            </Link>
+          )}
+        </div>
       </header>
 
       {/* 01 / Mental Model */}
-      <section id="mental-model" aria-labelledby="mental-model-heading">
-        <SectionEyebrow
-          number="01"
-          title="Mental Model"
-          meta="Skill vs. Subagent vs. Adaptive Workflow Lane"
-        />
-        <h2 id="mental-model-heading" className="sr-only">
+      <section id={`${p}mental-model`} aria-labelledby={`${p}mental-model-heading`}>
+        {!embedded && (
+          <SectionEyebrow
+            number="01"
+            title="Mental Model"
+            meta="Skill vs. Subagent vs. Adaptive Workflow Lane"
+          />
+        )}
+        <h2 id={`${p}mental-model-heading`} className="sr-only">
           Mental Model
         </h2>
 
         <div className="grid w-full grid-cols-1 gap-px bg-[#3B4656] md:grid-cols-3">
           {/* Skill Card */}
-          <article className="flex flex-col gap-4 bg-[#1A212B] p-6 md:p-8">
+          <article className="tactile-card flex flex-col gap-5 bg-[#1A212B] p-7 hover:bg-[#202835] md:p-9">
             <div className="flex items-center justify-between gap-2">
               <span className="hud-label inline-flex items-center gap-2 text-[#1F9D8B]">
                 <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
@@ -383,7 +396,7 @@ export function BeginnerGuidePage() {
           </article>
 
           {/* Subagent Card */}
-          <article className="flex flex-col gap-4 bg-[#1A212B] p-6 md:p-8">
+          <article className="tactile-card flex flex-col gap-5 bg-[#1A212B] p-7 hover:bg-[#202835] md:p-9">
             <div className="flex items-center justify-between gap-2">
               <span className="hud-label inline-flex items-center gap-2 text-[#D4A037]">
                 <Users className="h-3.5 w-3.5" aria-hidden="true" />
@@ -418,7 +431,7 @@ export function BeginnerGuidePage() {
           </article>
 
           {/* Adaptive Workflow Lane Card */}
-          <article className="flex flex-col gap-4 bg-[#1A212B] p-6 md:p-8">
+          <article className="tactile-card flex flex-col gap-5 bg-[#1A212B] p-7 hover:bg-[#202835] md:p-9">
             <div className="flex items-center justify-between gap-2">
               <span className="hud-label inline-flex items-center gap-2 text-[#60A5FA]">
                 <Route className="h-3.5 w-3.5" aria-hidden="true" />
@@ -479,13 +492,15 @@ export function BeginnerGuidePage() {
       </section>
 
       {/* 02 / Walkthroughs */}
-      <section id="walkthroughs" aria-labelledby="walkthroughs-heading">
-        <SectionEyebrow
-          number="02"
-          title="Walkthroughs"
-          meta="Two concrete sessions · Copyable prompts"
-        />
-        <h2 id="walkthroughs-heading" className="sr-only">
+      <section id={`${p}walkthroughs`} aria-labelledby={`${p}walkthroughs-heading`}>
+        {!embedded && (
+          <SectionEyebrow
+            number="02"
+            title="Walkthroughs"
+            meta="Two concrete sessions · Copyable prompts"
+          />
+        )}
+        <h2 id={`${p}walkthroughs-heading`} className="sr-only">
           Walkthroughs
         </h2>
 
@@ -614,19 +629,21 @@ export function BeginnerGuidePage() {
       </section>
 
       {/* 03 / Lane & Prompt Picker */}
-      <section id="picker" aria-labelledby="picker-heading">
-        <SectionEyebrow
-          number="03"
-          title="Lane & Prompt Picker"
-          meta="Deterministic selector · Starter prompt"
-        />
-        <h2 id="picker-heading" className="sr-only">
+      <section id={`${p}picker`} aria-labelledby={`${p}picker-heading`}>
+        {!embedded && (
+          <SectionEyebrow
+            number="03"
+            title="Lane & Prompt Picker"
+            meta="Deterministic selector · Starter prompt"
+          />
+        )}
+        <h2 id={`${p}picker-heading`} className="sr-only">
           Lane &amp; Prompt Picker
         </h2>
 
         <div className="grid w-full grid-cols-1 gap-px bg-[#3B4656] lg:grid-cols-12">
           {/* Controls */}
-          <div className="flex flex-col gap-6 bg-[#1A212B] p-6 md:p-8 lg:col-span-5">
+          <div className="flex flex-col gap-7 bg-[#1A212B] p-7 md:p-10 lg:col-span-5">
             <div>
               <h3 className="font-display text-xl font-bold text-[#F2F1EE]">
                 Match your task to the right lane
@@ -654,7 +671,7 @@ export function BeginnerGuidePage() {
                     >
                       <input
                         type="radio"
-                        name="picker-scope"
+                        name={`${p}picker-scope`}
                         value={option.value}
                         checked={selected}
                         onChange={() => setScope(option.value)}
@@ -693,7 +710,7 @@ export function BeginnerGuidePage() {
                     >
                       <input
                         type="radio"
-                        name="picker-clarity"
+                        name={`${p}picker-clarity`}
                         value={option.value}
                         checked={selected}
                         onChange={() => setClarity(option.value)}
@@ -732,7 +749,7 @@ export function BeginnerGuidePage() {
                     >
                       <input
                         type="radio"
-                        name="picker-risk"
+                        name={`${p}picker-risk`}
                         value={option.value}
                         checked={selected}
                         onChange={() => setRisk(option.value)}
@@ -775,7 +792,7 @@ export function BeginnerGuidePage() {
           {/* Recommendation Output */}
           <div
             data-testid="picker-recommendation"
-            className="flex flex-col gap-5 bg-[#121316] p-6 md:p-8 lg:col-span-7"
+            className="flex flex-col gap-6 bg-[#121316] p-7 md:p-10 lg:col-span-7"
           >
             <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#3B4656] pb-5">
               <div>
@@ -873,6 +890,14 @@ export function BeginnerGuidePage() {
           </div>
         </div>
       </section>
+    </>
+  );
+}
+
+export function BeginnerGuidePage() {
+  return (
+    <WorkbenchShell sections={GUIDE_SECTIONS}>
+      <BeginnerGuideContent />
     </WorkbenchShell>
   );
 }

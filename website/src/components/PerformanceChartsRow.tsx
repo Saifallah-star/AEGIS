@@ -60,22 +60,22 @@ export function PerformanceChartsRow() {
       className="grid w-full grid-cols-1 gap-px bg-[#3B4656] md:grid-cols-2 min-[1200px]:grid-cols-3"
     >
       {/* Chart 1: Smart Zone vs. Dumb Zone Curve */}
-      <article className="flex flex-col justify-between gap-4 bg-[#121316] p-6 md:col-span-2 min-[1200px]:col-span-1">
-        <div className="flex flex-col gap-1.5">
-          <div className="flex items-start justify-between gap-2">
-            <h3 className="font-display text-base font-bold text-[#F2F1EE]">
+      <article className="tactile-card flex flex-col justify-between gap-6 bg-[#121316] p-7 hover:bg-[#161920] md:col-span-2 md:p-8 min-[1200px]:col-span-1">
+        <div className="flex flex-col gap-2">
+          <div className="flex items-start justify-between gap-3">
+            <h3 className="font-display text-lg font-bold text-[#F2F1EE]">
               Smart Zone vs. Dumb Zone Curve
             </h3>
             <span className="hud-label shrink-0 border border-[#60A5FA] bg-[#1E3A5F] px-2 py-0.5 text-[9px] text-[#60A5FA]">
               Conceptual Model
             </span>
           </div>
-          <p className="text-xs text-[#94A3B8]">
+          <p className="text-sm leading-relaxed text-[#94A3B8]">
             Qualitative reasoning fidelity vs. context-window utilization (~40% threshold)
           </p>
         </div>
 
-        <div className="h-[190px] w-full border border-[#3B4656] bg-[#1A212B] p-2">
+        <div className="h-[240px] w-full border border-[#3B4656] bg-[#1A212B] p-3">
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={DUMB_ZONE_DATA} margin={{ top: 10, right: 12, left: -18, bottom: 0 }}>
               <CartesianGrid stroke="#3B4656" strokeDasharray="3 3" vertical={false} />
@@ -145,22 +145,22 @@ export function PerformanceChartsRow() {
       </article>
 
       {/* Chart 2: Progressive Disclosure Index Token Budget */}
-      <article className="flex flex-col justify-between gap-4 bg-[#121316] p-6">
-        <div className="flex flex-col gap-1.5">
-          <div className="flex items-start justify-between gap-2">
-            <h3 className="font-display text-base font-bold text-[#F2F1EE]">
+      <article className="tactile-card flex flex-col justify-between gap-6 bg-[#121316] p-7 hover:bg-[#161920] md:p-8">
+        <div className="flex flex-col gap-2">
+          <div className="flex items-start justify-between gap-3">
+            <h3 className="font-display text-lg font-bold text-[#F2F1EE]">
               Progressive Disclosure Index Token Budget
             </h3>
             <span className="hud-label shrink-0 border border-[#1F9D8B] bg-[#133834] px-2 py-0.5 text-[9px] text-[#1F9D8B]">
               Measured Repo Metric
             </span>
           </div>
-          <p className="text-xs text-[#94A3B8]">
+          <p className="text-sm leading-relaxed text-[#94A3B8]">
             Session-start index vs. loading all {skillCount} SKILL.md bodies upfront
           </p>
         </div>
 
-        <div className="flex h-[190px] flex-col justify-center gap-5 border border-[#3B4656] bg-[#1A212B] p-4">
+        <div className="flex h-[240px] flex-col justify-center gap-6 border border-[#3B4656] bg-[#1A212B] p-5">
           <div className="flex flex-col gap-1.5">
             <div className="flex items-center justify-between gap-2 text-xs">
               <span className="text-[#F2F1EE]">Session-start index</span>
@@ -209,22 +209,22 @@ export function PerformanceChartsRow() {
       </article>
 
       {/* Chart 3: Single Agent vs. AEGIS Gated Pipeline */}
-      <article className="flex flex-col justify-between gap-4 bg-[#121316] p-6">
-        <div className="flex flex-col gap-1.5">
-          <div className="flex items-start justify-between gap-2">
-            <h3 className="font-display text-base font-bold text-[#F2F1EE]">
+      <article className="tactile-card flex flex-col justify-between gap-6 bg-[#121316] p-7 hover:bg-[#161920] md:p-8">
+        <div className="flex flex-col gap-2">
+          <div className="flex items-start justify-between gap-3">
+            <h3 className="font-display text-lg font-bold text-[#F2F1EE]">
               Single Agent vs. AEGIS Gated Pipeline
             </h3>
             <span className="hud-label shrink-0 border border-[#60A5FA] bg-[#1E3A5F] px-2 py-0.5 text-[9px] text-[#60A5FA]">
               Conceptual Model
             </span>
           </div>
-          <p className="text-xs text-[#94A3B8]">
+          <p className="text-sm leading-relaxed text-[#94A3B8]">
             Qualitative rework &amp; defect exposure across workflow stages
           </p>
         </div>
 
-        <div className="h-[190px] w-full border border-[#3B4656] bg-[#1A212B] p-2">
+        <div className="h-[240px] w-full border border-[#3B4656] bg-[#1A212B] p-3">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={PIPELINE_DATA} margin={{ top: 10, right: 8, left: -18, bottom: 0 }}>
               <CartesianGrid stroke="#3B4656" strokeDasharray="3 3" vertical={false} />

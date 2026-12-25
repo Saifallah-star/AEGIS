@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { AppRoutes } from "../App";
@@ -11,6 +11,23 @@ function renderRoute(initialEntry = "/") {
       <AppRoutes />
     </MemoryRouter>
   );
+}
+
+function dispatchPointer(
+  target: Element,
+  type: "pointerdown" | "pointermove" | "pointerup",
+  init: { clientX?: number; clientY?: number; button?: number; pointerId?: number }
+) {
+  const ev = new MouseEvent(type, {
+    bubbles: true,
+    cancelable: true,
+    clientX: init.clientX ?? 0,
+    clientY: init.clientY ?? 0,
+    button: init.button ?? 0,
+  });
+  Object.defineProperty(ev, "pointerId", { value: init.pointerId ?? 1 });
+  Object.defineProperty(ev, "pointerType", { value: "mouse" });
+  fireEvent(target, ev);
 }
 
 describe("Wave 2: App Shell, Overview, Floating Mascots, Ruler & Subagent Detail", () => {
@@ -61,13 +78,77 @@ describe("Wave 2: App Shell, Overview, Floating Mascots, Ruler & Subagent Detail
     expect(screen.getByText(/Bound Skills/i)).toBeInTheDocument();
   });
 
-  it("renders interactive right-edge scroll-ruler slider and section jump nav", () => {
+  it("renders interactive right-edge wave ruler and all 6 white checkpoint words", () => {
     renderRoute("/");
 
     const slider = screen.getByRole("slider", { name: "Page position" });
     expect(slider).toHaveAttribute("aria-valuemin", "0");
     expect(slider).toHaveAttribute("aria-valuemax", "100");
-    expect(screen.getByRole("navigation", { name: "Sections" })).toBeInTheDocument();
+
+    const nav = screen.getByRole("navigation", { name: "Sections" });
+    const expectedLabels = [
+      "Agents",
+      "Performance",
+      "Workflows",
+      "Catalog",
+      "Guide",
+      "Install",
+    ];
+    for (const label of expectedLabels) {
+      const btn = within(nav).getByRole("button", { name: new RegExp(`\\d+\\s+${label}$`, "i") });
+      expect(btn).toHaveTextContent(new RegExp(`^${label}$`));
+    }
+
+    // Hovering near the middle of the ruler magnifies nearby ticks in a Gaussian wave
+    dispatchPointer(slider, "pointermove", { clientY: 384 });
+    const centerTick = slider.querySelector('[data-tick-index="50"]');
+    const farTick = slider.querySelector('[data-tick-index="0"]');
+    expect(Number(centerTick?.getAttribute("data-influence"))).toBeGreaterThan(0.8);
+    expect(Number(farTick?.getAttribute("data-influence"))).toBeLessThan(0.1);
+  });
+
+  it("renders deep-space backdrop with aria-hidden behind roaming mascots", () => {
+    renderRoute("/");
+
+    const backdrop = screen.getByTestId("space-backdrop");
+    expect(backdrop).toBeInTheDocument();
+    expect(backdrop).toHaveAttribute("aria-hidden", "true");
+  });
+
+  it("supports dragging a roaming mascot without navigating while short click navigates", async () => {
+    renderRoute("/");
+
+    const arena = screen.getByTestId("roaming-mascot-arena");
+    const mascot = arena.querySelector('[data-roam-id="architect"]') as HTMLElement;
+    expect(mascot).not.toBeNull();
+
+    const initialTransform = mascot.style.transform;
+    dispatchPointer(mascot, "pointerdown", { pointerId: 1, button: 0, clientX: 100, clientY: 100 });
+    dispatchPointer(mascot, "pointermove", { pointerId: 1, clientX: 180, clientY: 160 });
+    dispatchPointer(mascot, "pointerup", { pointerId: 1, clientX: 180, clientY: 160 });
+
+    expect(mascot.style.transform).not.toBe(initialTransform);
+
+    // Click immediately following a >=6px drag must be suppressed (stay on /)
+    fireEvent.click(mascot);
+    expect(screen.getByAltText("AEGIS main emblem")).toBeInTheDocument();
+  });
+
+  it("renders all 6 unified scroll-through sections on /", () => {
+    renderRoute("/");
+
+    for (const id of ["agents", "performance", "workflows", "catalog", "guide", "install"]) {
+      expect(document.getElementById(id)).not.toBeNull();
+    }
+
+    expect(
+      screen.getByRole("heading", { name: /Adaptive Workflow Lanes/i })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: /Skills & Subagents Catalog/i })
+    ).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /Beginner Guide/i })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /Install AEGIS/i })).toBeInTheDocument();
   });
 
   it("supports copying bound skill slash commands on Subagent Detail page", async () => {

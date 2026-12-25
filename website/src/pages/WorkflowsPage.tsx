@@ -60,12 +60,12 @@ function LaneOverviewGrid({ lane }: { lane: AdaptiveLane }) {
       data-testid="lane-overview"
       className="grid w-full grid-cols-1 gap-px bg-[#3B4656] md:grid-cols-2 lg:grid-cols-4"
     >
-      <div className="flex flex-col gap-2 bg-[#1A212B] p-6">
+      <div className="tactile-card flex flex-col gap-2.5 bg-[#1A212B] p-7 hover:bg-[#212936]">
         <span className="hud-label text-[10px] text-[#94A3B8]">Scope Criteria</span>
         <p className="text-sm leading-relaxed text-[#F2F1EE]">{scope}</p>
       </div>
 
-      <div className="flex flex-col gap-2 bg-[#1A212B] p-6">
+      <div className="tactile-card flex flex-col gap-2.5 bg-[#1A212B] p-7 hover:bg-[#212936]">
         <span className="hud-label text-[10px] text-[#94A3B8]">Typical Effort</span>
         <p className="font-mono-code text-sm font-semibold text-[#D4A037]">
           {lane.typicalEffort}
@@ -77,7 +77,7 @@ function LaneOverviewGrid({ lane }: { lane: AdaptiveLane }) {
         </p>
       </div>
 
-      <div className="flex flex-col gap-2 bg-[#1A212B] p-6">
+      <div className="tactile-card flex flex-col gap-2.5 bg-[#1A212B] p-7 hover:bg-[#212936]">
         <span className="hud-label inline-flex items-center gap-1.5 text-[10px] text-[#1F9D8B]">
           <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
           When to Use
@@ -85,7 +85,7 @@ function LaneOverviewGrid({ lane }: { lane: AdaptiveLane }) {
         <p className="text-sm leading-relaxed text-[#94A3B8]">{lane.whenToUse}</p>
       </div>
 
-      <div className="flex flex-col gap-2 bg-[#1A212B] p-6">
+      <div className="tactile-card flex flex-col gap-2.5 bg-[#1A212B] p-7 hover:bg-[#212936]">
         <span className="hud-label inline-flex items-center gap-1.5 text-[10px] text-[#E06C75]">
           <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
           When to Avoid
@@ -343,9 +343,10 @@ function StageDetailPanel({ lane, stage, stageIndex }: StageDetailPanelProps) {
   );
 }
 
-export function WorkflowsPage() {
+export function WorkflowsContent({ embedded = false }: { embedded?: boolean }) {
   const [searchParams, setSearchParams] = useSearchParams();
-  const activeLane = resolveLane(searchParams.get("lane"));
+  const [localLaneId, setLocalLaneId] = useState<string>("standard-lane");
+  const activeLane = resolveLane(embedded ? localLaneId : searchParams.get("lane"));
   const [selectedStageId, setSelectedStageId] = useState<string>(
     activeLane.stages[0]?.id ?? ""
   );
@@ -366,36 +367,55 @@ export function WorkflowsPage() {
   function handleSelectLane(laneId: string) {
     const nextLane = resolveLane(laneId);
     setSelectedStageId(nextLane.stages[0]?.id ?? "");
+    if (embedded) {
+      setLocalLaneId(laneId);
+      return;
+    }
     const next = new URLSearchParams(searchParams);
     next.set("lane", laneId);
     setSearchParams(next, { replace: true });
   }
 
-  return (
-    <WorkbenchShell sections={WORKFLOW_SECTIONS}>
-      {/* Section 01 / Lanes */}
-      <section id="lanes" className="bg-[#121316]">
-        <SectionEyebrow
-          number="01"
-          title="Lanes"
-          meta="Select right-sized delivery path"
-        />
+  const p = embedded ? "home-wf-" : "";
+  const HeadingTag = embedded ? "h2" : "h1";
 
-        <div className="border-b border-[#3B4656] px-6 py-8 md:px-10">
-          <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+  return (
+    <>
+      {/* Section 01 / Lanes */}
+      <section id={embedded ? "home-lanes" : "lanes"} className="bg-[#121316]">
+        {!embedded && (
+          <SectionEyebrow
+            number="01"
+            title="Lanes"
+            meta="Select right-sized delivery path"
+          />
+        )}
+
+        <div className="border-b border-[#3B4656] px-6 py-12 md:px-14 md:py-16">
+          <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
             <div>
-              <h1 className="font-display text-3xl font-bold text-[#F2F1EE] md:text-4xl">
+              <HeadingTag className="font-display text-3xl font-bold text-[#F2F1EE] md:text-4xl">
                 Adaptive Workflow Lanes
-              </h1>
-              <p className="mt-2 max-w-[68ch] text-sm leading-relaxed text-[#94A3B8]">
+              </HeadingTag>
+              <p className="mt-3 max-w-[68ch] text-base leading-relaxed text-[#94A3B8]">
                 Match process weight to task scope and risk. Switch between Fast Lane,
                 Standard Lane, and Full AEGIS Lane to inspect stages, Goldfish Gates,
                 assigned Subagents, and Skills.
               </p>
             </div>
-            <span className="hud-label shrink-0 text-[#1F9D8B]">
-              {lanes.length} lanes · {activeLane.stages.length} active stages
-            </span>
+            <div className="flex shrink-0 flex-col items-start gap-2 md:items-end">
+              <span className="hud-label text-[#1F9D8B]">
+                {lanes.length} lanes · {activeLane.stages.length} active stages
+              </span>
+              {embedded && (
+                <Link
+                  to="/workflows"
+                  className="hud-label text-[#D4A037] hover:underline"
+                >
+                  Open full page →
+                </Link>
+              )}
+            </div>
           </div>
         </div>
 
@@ -413,11 +433,11 @@ export function WorkflowsPage() {
                 key={lane.id}
                 type="button"
                 role="tab"
-                id={`tab-${lane.id}`}
+                id={`${p}tab-${lane.id}`}
                 aria-selected={isSelected}
-                aria-controls="pipeline-panel"
+                aria-controls={`${p}pipeline-panel`}
                 onClick={() => handleSelectLane(lane.id)}
-                className={`flex flex-col gap-1.5 px-6 py-5 text-left transition-colors focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#D4A037] md:px-8 ${
+                className={`tactile-card flex flex-col gap-2 px-6 py-6 text-left transition-colors focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#D4A037] md:px-10 md:py-7 ${
                   isSelected
                     ? "border-t-2 border-[#D4A037] bg-[#2B3440]"
                     : "border-t-2 border-transparent bg-[#1A212B] hover:bg-[#222B37]"
@@ -449,15 +469,17 @@ export function WorkflowsPage() {
       </section>
 
       {/* Section 02 / Pipeline */}
-      <section id="pipeline" className="bg-[#121316]">
-        <SectionEyebrow
-          number="02"
-          title="Pipeline"
-          meta={`${activeLane.name} · Click any stage to inspect`}
-        />
+      <section id={embedded ? "home-pipeline" : "pipeline"} className="bg-[#121316]">
+        {!embedded && (
+          <SectionEyebrow
+            number="02"
+            title="Pipeline"
+            meta={`${activeLane.name} · Click any stage to inspect`}
+          />
+        )}
 
-        <div id="pipeline-panel" role="tabpanel" aria-labelledby={`tab-${activeLane.id}`}>
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#3B4656] px-6 py-4 md:px-10">
+        <div id={`${p}pipeline-panel`} role="tabpanel" aria-labelledby={`${p}tab-${activeLane.id}`}>
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#3B4656] px-6 py-5 md:px-14">
             <p className="font-mono-code text-xs text-[#94A3B8]">
               Ordered execution stages for{" "}
               <span className="font-semibold text-[#F2F1EE]">{activeLane.name}</span>
@@ -504,7 +526,7 @@ export function WorkflowsPage() {
                   aria-pressed={isSelected}
                   data-goldfish-gate={isGold ? "true" : "false"}
                   onClick={() => setSelectedStageId(stage.id)}
-                  className={`flex flex-col justify-between gap-4 p-5 text-left transition-colors focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#D4A037] ${containerClasses}`}
+                  className={`tactile-card flex flex-col justify-between gap-5 p-6 text-left transition-colors focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#D4A037] md:p-7 ${containerClasses}`}
                 >
                   <div className="flex w-full items-center justify-between gap-2">
                     <span
@@ -564,15 +586,21 @@ export function WorkflowsPage() {
       </section>
 
       {/* Section 03 / Smart Zone */}
-      <section id="smart-zone" data-testid="smart-zone-section" className="bg-[#121316]">
-        <SectionEyebrow
-          number="03"
-          title="Smart Zone"
-          meta="Context-window hygiene"
-        />
+      <section
+        id={embedded ? "home-smart-zone" : "smart-zone"}
+        data-testid="smart-zone-section"
+        className="bg-[#121316]"
+      >
+        {!embedded && (
+          <SectionEyebrow
+            number="03"
+            title="Smart Zone"
+            meta="Context-window hygiene"
+          />
+        )}
 
         <div className="grid w-full grid-cols-1 gap-px bg-[#3B4656] lg:grid-cols-3">
-          <div className="flex flex-col justify-between gap-5 bg-[#1A212B] p-6 md:p-8 lg:col-span-2">
+          <div className="flex flex-col justify-between gap-5 bg-[#1A212B] p-7 md:p-10 lg:col-span-2">
             <div className="flex flex-col gap-3">
               <div className="flex items-center gap-2.5">
                 <RefreshCw className="h-5 w-5 text-[#1F9D8B]" aria-hidden="true" />
@@ -634,6 +662,14 @@ export function WorkflowsPage() {
           </div>
         </div>
       </section>
+    </>
+  );
+}
+
+export function WorkflowsPage() {
+  return (
+    <WorkbenchShell sections={WORKFLOW_SECTIONS}>
+      <WorkflowsContent />
     </WorkbenchShell>
   );
 }
