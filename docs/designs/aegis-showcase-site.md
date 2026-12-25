@@ -6,9 +6,10 @@ Developers evaluating AEGIS currently have to read long markdown documents (`REA
 
 ## Solution
 
-Build the **AEGIS Showcase Site**: a five-page static web application (`Overview`, `Workflows & Lanes`, `Skills & Agents`, `Beginner Guide`, and `Install`) representing the shipped `main` branch of AEGIS. The site uses a dark developer-tool visual system aligned with the repository palette (`#2B3440` slate, `#D4A037` gold, `#1F9D8B` teal) and existing mascot illustrations, synchronized automatically at build time from the canonical Skill and Subagent definitions in the repository. It delivers:
+Build the **AEGIS Showcase Site**: a six-route static web application (`Overview`, `Workflows & Lanes`, `Skills & Agents`, `Subagent Detail`, `Beginner Guide`, and `Install`) representing the shipped `main` branch of AEGIS. Its navigation and visual architecture follow the precision dark workbench style inspired by `getartcraft.com` / `getartcraft.com/apps/pdfcraft`—featuring a **48px sticky hairline top bar**, a **fixed 60px right-edge interactive scroll-ruler rail** with clickable section transitions, **sticky numbered section eyebrows (`01 / ...`)**, and a **full-viewport floating Subagent mascots hero**—paired with the AEGIS palette (`#121316` obsidian canvas, `#1A212B` surface, `#2B3440` slate card, `#D4A037` gold, `#1F9D8B` teal) and existing mascot illustrations, synchronized automatically at build time from the canonical Skill and Subagent definitions in the repository. It delivers:
 
-- A visual **Overview** featuring a single horizontal three-chart performance row pairing Measured Repo Metrics with explicitly labeled Conceptual Models (Smart Zone vs. Dumb Zone curve, Progressive Disclosure Index token budget, and Single Agent vs. AEGIS gated pipeline).
+- A visual **Overview** featuring a full-viewport floating Subagent mascots stage (hover reveals inverted monospace name tooltip; click opens `/agents/:agentId`) plus a single horizontal three-chart performance row pairing Measured Repo Metrics with explicitly labeled Conceptual Models (Smart Zone vs. Dumb Zone curve, Progressive Disclosure Index token budget, and Single Agent vs. AEGIS gated pipeline).
+- Dedicated **Subagent Detail** pages (`/agents/:agentId`) illustrating what each Subagent does, its permissions & declared tools, bound Skills, workflow participation, and a sibling Subagent switcher strip.
 - An interactive **Workflows & Lanes** explorer with a lane selector and clickable pipeline stages linking directly to the Skills, Subagents, and Goldfish Gate used at each stage.
 - A filterable **Skills & Agents** catalog displaying all build-time synced Skills and Subagents with permission boundaries, bound Skill rosters, and per-Skill index token weight.
 - A **Beginner Guide** structured as a "First 10 Minutes" story teaching someone who has never used a Skill the difference between a Skill, a Subagent, and an Adaptive Workflow Lane, backed by two end-to-end walkthroughs and an interactive lane/prompt picker.
@@ -99,6 +100,7 @@ Design precedes code: all five pages are designed as a single batch in a new Sub
 - `/catalog` — `Skills & Agents` (default tab: `Skills`, secondary tab: `Subagents`)
   - Supported query parameters: `tab=skills|agents`, `category=<slug>`, `subagent=<id>|direct`, `q=<keyword>`
   - Supported hash fragment: `#<skill-id>` or `#<agent-id>` to scroll/highlight the target card.
+- `/agents/:agentId` — `Subagent Detail` (reached by clicking any floating mascot on `Overview`, any Subagent card on `/catalog`, or any assigned Subagent link on `/workflows`; shows `01 / <Agent Name>`, `02 / Permissions & Tools`, `03 / Bound Skills`, `04 / Workflow Participation`, and `05 / The Roster`).
 - `/guide` — `Beginner Guide`
 - `/install` — `Install` (optional `mode=global|local` query parameter)
 
@@ -113,10 +115,14 @@ Design precedes code: all five pages are designed as a single batch in a new Sub
 - **Mascot asset mapping**: Source artwork copied/imported from `docs/identity/`: `AEGIS_triage.png` (`triage-agent`), `AEGIS_architect.png` (`architect`), `AEGIS_researcher.png` (`researcher`), `AEGIS_implementer.png` (`implementer`), `AEGIS_debugger.png` (`debugger`), `AEGIS_guard.png` (`reviewer`), plus hero art (`AEGIS_welcome.png` / `Full_AEGIS.png`). Unknown future Subagents fall back to `AEGIS.png`.
 - **Install instructions**: Authored to match the `## Quick Start` section of `README.md` on `main` (Global Machine Installation and Per-Project Installation, each with agent prompt + collapsible manual shell commands, plus optional Google EGM Plugin). Verified by an automated parity test checking that required commands match `README.md` and contain zero unmerged PR identifiers.
 
-### Five-Page Modules & Three-Chart Row
-- **Shared shell**: Persistent top header with brand mark, links to all five routes, active route indicator, GitHub repository link, and accessible mobile menu drawer; minimal footer with MIT license and repository links.
+### Navigation, Workbench Chrome & Six-Route Modules
+- **ArtCraft-style Navigation & Visual Workbench System**:
+  - **Sticky 48px hairline top bar**: `border-b` with `border-r` brand cell and uppercase monospace `.hud-label` navigation links (`0.6875rem`, `letter-spacing: 0.15em`) that invert (`bg-invert / text-invert`) on hover and active state; collapses to a drawer trigger on mobile.
+  - **Right-edge interactive scroll-ruler rail (`PageRulerRail`, desktop `>=1024px`)**: Fixed `60px`-wide precision tick ruler on the right viewport edge (`0%`–`100%`, minor ticks every `1%`, numbered major ticks every `5%`), live scroll playhead, hover ghost cursor, click-and-drag scroll scrubbing (`cursor-crosshair`), and interactive section links (`aria-label="Sections"`) that transition from a compact bottom-right queue → active vertical word riding beside the rail → compact top-right passed stack with subtle `backdrop-filter: blur(9px)` pools. Reserves a `60px` right content gutter on desktop and hides cleanly on mobile.
+  - **Sticky numbered section eyebrows**: `01 / Section Name` (left) + concise metadata (right) pinned beneath the top bar (`sticky top-12 z-30 border-y backdrop-blur-md`) framing architectural `gap-px` grids.
+- **Shared shell**: Uses the hairline top bar, desktop `PageRulerRail`, and minimal hairline footer with MIT license and repository links across all six routes.
 - **Overview (`/`)**:
-  - Hero communicating AEGIS's value proposition, mascot artwork, build-time synced stat chips (`Skills`, `Subagents`, `3 Adaptive Workflow Lanes`, `indexTokenTotal` vs `128k` context), and CTAs (`Start Beginner Guide`, `Install AEGIS`).
+  - **Full-viewport Floating Subagent Mascots Hero**: Centered bold `AEGIS` wordmark layered over the 6 real `docs/identity/AEGIS_*.png` mascots gently floating/orbiting in depth (disabled cleanly under `prefers-reduced-motion`). Hovering any mascot reveals an inverted `.hud-label` tooltip displaying the Subagent's name; clicking navigates directly to `/agents/:agentId`. Includes primary CTAs (`Start Beginner Guide`, `Install AEGIS`) and build-time synced stat strip (`Skills`, `Subagents`, `3 Adaptive Workflow Lanes`, `indexTokenTotal` vs `128k` context).
   - **Three-chart horizontal performance row** (`>=1200px`: 3 equal columns; `768px–1199px`: 2 columns with Chart 1 spanning top row so charts remain readable; `<768px`: single-column stack). Every chart displays an explicit `Evidence Label` badge per ADR 0002:
     1. **Smart Zone vs. Dumb Zone Curve** (`Conceptual Model`): Dual-series smooth line chart plotting qualitative Reasoning Fidelity (`Low → High`, no fabricated numeric percentages) against Context Window Utilization (`0% → 100%`) with a vertical threshold line at `~40%` dividing **Smart Zone** and **Dumb Zone**. Compares `Single Chat Agent` (climbs monotonically into the Dumb Zone) against `AEGIS Subagent Splitting` (periodic resets back into the Smart Zone). Caption explicitly labels it an illustrative conceptual model.
     2. **Progressive Disclosure Index Token Budget** (`Measured Repo Metric`): Horizontal bar comparison contrasting generated `indexTokenTotal` (`~1,200` tokens, `0.94%` of `128k` context) against `fullBodyTokenTotal` (`~29,213` tokens) with an exact `24.3× smaller` callout and visible minimum bar width / direct numeric labels so the smaller bar remains legible.
@@ -129,8 +135,8 @@ Design precedes code: all five pages are designed as a single batch in a new Sub
 
 ### Visual & Accessibility Tokens
 - **Palette**:
-  - Canvas `#0F141A`, Surface `#1A212B`, Elevated Card `#2B3440`, Border `#3B4656`
-  - Primary Text `#F1F5F9`, Muted Text `#94A3B8`
+  - Canvas `#121316` (deep obsidian matching the workbench aesthetic), Surface `#1A212B`, Elevated Card `#2B3440`, Hairline Border `#3B4656` / `rgba(242, 241, 238, 0.15)`
+  - Primary Text `#F2F1EE` / `#F1F5F9`, Muted Text `#94A3B8`, Invert Hover/Active Chip (`#F2F1EE` bg / `#0B0B0C` fg)
   - Teal `#1F9D8B`: `Measured Repo Metric` badge, Smart Zone curve/band, `read-only` Subagent badge
   - Gold `#D4A037`: Brand accent, active tab/lane selection, `write-capable` capability badge (neutral, not error)
   - Blue `#60A5FA`: `Conceptual Model` badge (distinct from brand gold)
