@@ -59,7 +59,8 @@ export function SectionEyebrow({ number, title, meta }: SectionEyebrowProps) {
   return (
     <div className="sticky top-12 z-30 bg-[#0C0E14]/96 shadow-[0_1px_0_rgba(255,255,255,0.06)]">
       <div className="flex items-center justify-between gap-4 px-6 py-4 md:px-14 md:py-5">
-        <p className="font-display text-2xl font-extrabold tracking-tight text-[#F2F1EE] md:text-4xl">
+        <p className="hud-label hidden text-[#94A3B8] sm:block">{meta}</p>
+        <p className="font-display ml-auto text-right text-2xl font-extrabold tracking-tight text-[#F2F1EE] md:text-4xl">
           <span className="font-mono-code text-lg font-bold text-[#2DD4BF] md:text-2xl">
             {number}
           </span>
@@ -71,7 +72,6 @@ export function SectionEyebrow({ number, title, meta }: SectionEyebrowProps) {
           </span>
           {title}
         </p>
-        <p className="hud-label hidden text-[#94A3B8] sm:block">{meta}</p>
       </div>
     </div>
   );

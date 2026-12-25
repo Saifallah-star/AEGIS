@@ -19,34 +19,45 @@ const PROXIMITY_RADIUS = 240;
 const FALLBACK_RAIL_HEIGHT = 800;
 
 const CHAR_GAP_X = 9.5;
-const CHAR_GAP_Y = 10.5;
-const RULER_LANE_X = -12; // Just left of the right-edge ticks (inside viewport coords relative to button anchor at right-86px)
-const TOP_DOCK_Y = 66;
-const BOTTOM_PAD = 34;
+const CHAR_GAP_Y = 10.2;
+const TITLE_CHAR_GAP_X = 11.4;
+const PASSED_CHAR_GAP_X = 7.4;
+const ACTIVE_TITLE_Y = 82;
+const PASSED_STACK_TOP_Y = 58;
+const PASSED_ROW_H = 16;
+const BOTTOM_PAD = 32;
+const QUEUE_ROW_H = 21;
 
 function clamp01(n: number) {
   return Math.max(0, Math.min(1, n));
 }
 
-function easeOutCubic(t: number) {
-  return 1 - Math.pow(1 - t, 3);
+function easeInOutCubic(t: number) {
+  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 }
 
 function lerp(a: number, b: number, t: number) {
   return a + (b - a) * t;
 }
 
-function lerpColorGreenToWhite(t: number): string {
-  // #2DD4BF (45, 212, 191) -> #F2F1EE (242, 241, 238)
-  const r = Math.round(lerp(45, 242, t));
-  const g = Math.round(lerp(212, 241, t));
-  const b = Math.round(lerp(191, 238, t));
+function lerpRgb(
+  c1: [number, number, number],
+  c2: [number, number, number],
+  t: number
+): string {
+  const r = Math.round(lerp(c1[0], c2[0], t));
+  const g = Math.round(lerp(c1[1], c2[1], t));
+  const b = Math.round(lerp(c1[2], c2[2], t));
   return `rgb(${r}, ${g}, ${b})`;
 }
 
+const COLOR_GREEN: [number, number, number] = [45, 212, 191]; // #2DD4BF
+const COLOR_WHITE: [number, number, number] = [242, 241, 238]; // #F2F1EE
+const COLOR_GRAY: [number, number, number] = [100, 116, 139]; // #64748B
+
 function fallbackSectionPct(index: number, total: number): number {
-  if (total <= 1) return 0.1;
-  return 0.08 + (index / (total - 1)) * 0.82;
+  if (total <= 1) return 0;
+  return index / (total - 1);
 }
 
 function prefersReducedMotion(): boolean {
@@ -70,8 +81,11 @@ export function PageRulerRail({ sections }: PageRulerRailProps) {
 
   const draggingRef = useRef(false);
   const rafRef = useRef<number | null>(null);
+  const lastTsRef = useRef<number>(0);
+
   const stateRef = useRef({
-    progress: 0,
+    targetProgress: 0,
+    smoothProgress: 0,
     hoverPct: null as number | null,
     hoverY: null as number | null,
     hoverStrength: 0,
@@ -82,11 +96,11 @@ export function PageRulerRail({ sections }: PageRulerRailProps) {
 
   const [activeIndex, setActiveIndex] = useState(0);
 
-  const paintWave = useCallback(() => {
-    rafRef.current = null;
+  const paintFrame = useCallback(() => {
     const st = stateRef.current;
     const vh = st.railHeight || window.innerHeight || FALLBACK_RAIL_HEIGHT;
     const spanPx = Math.max(1, vh - EDGE_PAD * 2);
+    const p = st.smoothProgress;
     const reduced = prefersReducedMotion();
 
     // 1. Borderless macOS Dock wave ticks
@@ -127,147 +141,180 @@ export function PageRulerRail({ sections }: PageRulerRailProps) {
       }
     }
 
-    // 2. Scroll-driven character-by-character kinetic section labels:
-    //    Bottom-right horizontal green -> vertical along ruler -> top horizontal white title
-    let queuedCount = 0;
-    let dockedCount = 0;
+    // 2. Exact 4-state end-first kinetic section choreography driven by real section windows:
+    //    - Section 0 at top: "active" (big white horizontal title on top-right)
+    //    - Upcoming sections: "queued" (horizontal green stacked at bottom-right; NONE vertical at scroll=0)
+    //    - Transitioning section: u ∈ (0, 1) between prevPos and currPos:
+    //        * 0..0.48: last character (closest to ruler) peels FIRST vertically onto ruler (bottom-to-top)
+    //        * 0.48..1: vertical word glides up; last character peels FIRST horizontally into top-right white title
+    //    - Passed sections (i < active): small dim gray horizontal stack above the active title
+    const n = sections.length;
+    const pos = st.positions;
 
-    // Pre-pass to count queued/docked indices cleanly for tidy vertical stacking
-    const stages: Array<"queued" | "ruler" | "docked"> = sections.map((_, idx) => {
-      const sPct = st.positions[idx] ?? fallbackSectionPct(idx, sections.length);
-      if (st.progress < sPct - 0.16) return "queued";
-      if (st.progress > sPct + 0.14) return "docked";
-      return "ruler";
+    // Determine exact transition progress u_i ∈ [0, 1] for each section
+    const uValues: number[] = sections.map((_, i) => {
+      if (i === 0) return 1;
+      const start = pos[i - 1] ?? fallbackSectionPct(i - 1, n);
+      const end = Math.max(start + 0.001, pos[i] ?? fallbackSectionPct(i, n));
+      return clamp01((p - start) / (end - start));
     });
 
-    for (let idx = 0; idx < sections.length; idx++) {
+    // Determine stage for each section based on u_i and next section's u_{i+1}
+    const stages: Array<"queued" | "ruler" | "active" | "passed"> = sections.map((_, i) => {
+      const ui = uValues[i];
+      const uNext = i + 1 < n ? uValues[i + 1] : 0;
+      if (i > 0 && ui <= 0.001) return "queued";
+      if (i > 0 && ui > 0.001 && ui < 0.999) return "ruler";
+      if (i + 1 < n && uNext >= 0.999) return "passed";
+      return "active";
+    });
+
+    // Count queued & passed rows for tidy non-overlapping stacks
+    const queuedIndices = stages
+      .map((s, idx) => (s === "queued" ? idx : -1))
+      .filter((idx) => idx >= 0);
+    const passedIndices = stages
+      .map((s, idx) => (s === "passed" ? idx : -1))
+      .filter((idx) => idx >= 0);
+
+    for (let idx = 0; idx < n; idx++) {
       const btn = wordRefs.current[idx];
       if (!btn) continue;
       const chars = sections[idx].label.split("");
       const charEls = charRefs.current[idx] ?? [];
-      const sPct = st.positions[idx] ?? fallbackSectionPct(idx, sections.length);
-      const stage = stages[idx];
-      btn.setAttribute("data-kinetic-stage", stage);
-
       const wordLen = chars.length;
       const wordW = wordLen * CHAR_GAP_X;
+      const stage = stages[idx];
+      const ui = uValues[idx];
+      const uNext = idx + 1 < n ? uValues[idx + 1] : 0;
 
-      // Determine home vertical positions for bottom-right queue and top-right dock
-      let queueRow = 0;
-      if (stage === "queued") {
-        // Count how many upcoming sections appear AFTER this one to stack bottom-up neatly
-        for (let k = idx + 1; k < sections.length; k++) {
-          if (stages[k] === "queued") queueRow++;
-        }
-        queuedCount++;
-      }
-      const queuedY = vh - BOTTOM_PAD - queueRow * 22;
-
-      let dockRow = 0;
-      if (stage === "docked") {
-        dockRow = dockedCount;
-        dockedCount++;
-      }
-      const dockedY = TOP_DOCK_Y + dockRow * 22;
-
-      // Position button anchor at fixed top-right coordinate (left of ruler ticks); chars transform inside it
+      btn.setAttribute("data-kinetic-stage", stage);
       btn.style.top = "0px";
       btn.style.right = "88px";
+      btn.style.width = `${Math.max(44, wordW + 16).toFixed(0)}px`;
 
-      // Approximate hover wave proximity to section checkpoint
-      const checkpointY =
-        stage === "queued"
-          ? queuedY
-          : stage === "docked"
-            ? dockedY
-            : EDGE_PAD + spanPx * sPct;
+      // Compute anchor Y for button hitbox
+      const queueOrder = queuedIndices.indexOf(idx);
+      const rowsFromBottom = queueOrder >= 0 ? queuedIndices.length - 1 - queueOrder : 0;
+      const queuedY = vh - BOTTOM_PAD - rowsFromBottom * QUEUE_ROW_H;
+
+      const passedOrder = passedIndices.indexOf(idx);
+      const passedY =
+        PASSED_STACK_TOP_Y +
+        (passedOrder >= 0 ? Math.max(0, passedOrder - Math.max(0, passedIndices.length - 3)) : 0) *
+          PASSED_ROW_H;
+
+      // Active section smoothly shrinks upward toward passed stack as next section arrives
+      const passFade = clamp01(uNext);
+      const activeToPassedY = lerp(ACTIVE_TITLE_Y + Math.min(2, passedIndices.length) * 2, passedY, easeInOutCubic(passFade));
+
+      // Travel along ruler between bottom-right and top-right title dock
+      const tToRuler = clamp01(ui / 0.48);
+      const tRide = clamp01((ui - 0.14) / 0.62);
+      const tToTitle = clamp01((ui - 0.48) / 0.52);
+      const rulerCenterY = lerp(vh - BOTTOM_PAD - 56, ACTIVE_TITLE_Y + 42, easeInOutCubic(tRide));
+
+      let btnY = ACTIVE_TITLE_Y;
+      let btnX = 0;
+      if (stage === "queued") {
+        btnY = queuedY;
+      } else if (stage === "ruler") {
+        btnY = lerp(lerp(queuedY, rulerCenterY, easeInOutCubic(tToRuler)), ACTIVE_TITLE_Y, easeInOutCubic(tToTitle));
+        btnX = lerp(0, 14, easeInOutCubic(tToRuler) * (1 - easeInOutCubic(tToTitle)));
+      } else if (stage === "active") {
+        btnY = activeToPassedY;
+      } else {
+        btnY = passedY;
+      }
+
+      btn.style.transform = `translate3d(${btnX.toFixed(1)}px, ${(btnY - 9).toFixed(1)}px, 0)`;
+
       const hoverBoost =
         st.hoverY !== null && st.hoverStrength > 0
-          ? Math.exp(-Math.pow((checkpointY - st.hoverY) / WAVE_SIGMA, 2)) * st.hoverStrength
+          ? Math.exp(-Math.pow((btnY - st.hoverY) / WAVE_SIGMA, 2)) * st.hoverStrength
           : 0;
 
-      // Scroll-normalized travel progress across this section:
-      // tToRuler: 0 (queued bottom-right) -> 1 (vertical on ruler)
-      // tRide:    0 (lower on ruler) -> 1 (top of ruler)
-      // tToTop:   0 (vertical on ruler) -> 1 (horizontal white title at top)
-      const tToRuler = clamp01((st.progress - (sPct - 0.16)) / 0.11);
-      const tRide = clamp01((st.progress - (sPct - 0.06)) / 0.14);
-      const tToTop = clamp01((st.progress - (sPct + 0.04)) / 0.11);
-
-      const rulerBaseY = lerp(vh * 0.68, TOP_DOCK_Y + 46, easeOutCubic(tRide));
-
-      // Keep button hitbox aligned to word's visual center for easy clicking
-      const hitX = lerp(0, RULER_LANE_X, tToRuler * (1 - tToTop));
-      const hitY = lerp(
-        lerp(queuedY, rulerBaseY, easeOutCubic(tToRuler)),
-        dockedY,
-        easeOutCubic(tToTop)
-      );
-      btn.style.transform = `translate3d(${hitX.toFixed(1)}px, ${(hitY - 9).toFixed(1)}px, 0)`;
-
-      // Animate every character individually with staggered peel delay
+      // Animate every character END-FIRST (last letter closest to ruler peels FIRST)
       for (let c = 0; c < wordLen; c++) {
         const span = charEls[c];
         if (!span) continue;
 
+        const revIdx = wordLen - 1 - c; // 0 for LAST letter (closest to ruler), wordLen-1 for FIRST letter
+
         if (reduced) {
-          const rx = -(wordLen - 1 - c) * CHAR_GAP_X;
-          span.style.transform = `translate3d(${rx.toFixed(1)}px, 0px, 0) rotate(0deg)`;
-          span.style.color = stage === "docked" ? "#F2F1EE" : "#2DD4BF";
-          span.style.opacity = "0.95";
+          const gap = stage === "passed" ? PASSED_CHAR_GAP_X : stage === "active" ? TITLE_CHAR_GAP_X : CHAR_GAP_X;
+          const rx = -revIdx * gap;
+          const color =
+            stage === "passed"
+              ? lerpRgb(COLOR_GRAY, COLOR_GRAY, 0)
+              : stage === "active"
+                ? lerpRgb(COLOR_WHITE, COLOR_WHITE, 0)
+                : lerpRgb(COLOR_GREEN, COLOR_GREEN, 0);
+          span.style.transform = `translate3d(${rx.toFixed(1)}px, 0px, 0) rotate(0deg) scale(${stage === "passed" ? 0.78 : stage === "active" ? 1.24 : 1})`;
+          span.style.color = color;
+          span.style.opacity = stage === "passed" ? "0.7" : "0.96";
           continue;
         }
 
-        // Character peel stagger so letters peel one-by-one onto/off the ruler
-        const stagger = wordLen > 1 ? (c / (wordLen - 1)) * 0.42 : 0;
-        const cToRuler = easeOutCubic(clamp01((tToRuler - stagger * 0.6) / 0.55));
-        const cToTop = easeOutCubic(clamp01((tToTop - stagger * 0.6) / 0.55));
+        // End-first stagger: revIdx=0 (e.g. 'G' in CATALOG, 'E' in PERFORMANCE) starts immediately
+        const stagger = wordLen > 1 ? (revIdx / (wordLen - 1)) * 0.46 : 0;
+        const cToRuler = easeInOutCubic(clamp01((tToRuler - stagger * 0.72) / 0.52));
+        const cToTitle = easeInOutCubic(clamp01((tToTitle - stagger * 0.72) / 0.52));
 
-        // 1. Horizontal queued position (right-aligned so text ends cleanly left of ruler)
-        const qx = -(wordLen - 1 - c) * CHAR_GAP_X;
+        // 1. Queued bottom-right horizontal green
+        const qx = -revIdx * CHAR_GAP_X;
         const qy = 0;
 
-        // 2. Vertical ruler column position (rotated -90deg along ruler axis)
-        const rulerOffsetX = 18;
-        const rx = rulerOffsetX;
-        const ry = (wordLen - 1 - c) * CHAR_GAP_Y - (wordLen * CHAR_GAP_Y) / 2;
+        // 2. Vertical train on ruler (bottom-to-top, last letter LEADING upward)
+        const rx = 20;
+        const ry = revIdx * CHAR_GAP_Y - (wordLen - 1) * CHAR_GAP_Y * 0.5;
 
-        // 3. Docked horizontal top title position (slightly bigger, crisp white)
-        const dx = -(wordLen - 1 - c) * (CHAR_GAP_X * 1.12);
-        const dy = 0;
+        // 3. Active top-right horizontal white title (unfolds right-to-left from last letter)
+        const ax = -revIdx * TITLE_CHAR_GAP_X;
+        const ay = 0;
 
-        // Blend Queued -> Ruler -> Top Title per character
-        const xMid = lerp(qx, rx, cToRuler);
-        const yMid = lerp(qy, ry, cToRuler);
-        const xFinal = lerp(xMid, dx, cToTop);
-        const yFinal = lerp(yMid, dy, cToTop);
-        const rotMid = lerp(0, -90, cToRuler);
-        const rotFinal = lerp(rotMid, 0, cToTop);
-        const scaleBase = lerp(lerp(1, 0.92, cToRuler), 1.16, cToTop);
-        const scale = scaleBase + hoverBoost * 0.24;
+        // 4. Passed small gray horizontal word stacked above active title
+        const px = -revIdx * PASSED_CHAR_GAP_X;
+        const py = 0;
 
-        span.style.transform = `translate3d(${xFinal.toFixed(1)}px, ${yFinal.toFixed(1)}px, 0) rotate(${rotFinal.toFixed(1)}deg) scale(${scale.toFixed(3)})`;
-        span.style.color = lerpColorGreenToWhite(cToTop);
-        span.style.opacity =
-          stage === "docked"
-            ? (0.72 + hoverBoost * 0.28).toFixed(2)
-            : stage === "ruler"
-              ? "1"
-              : (0.85 + hoverBoost * 0.15).toFixed(2);
+        if (stage === "passed") {
+          span.style.transform = `translate3d(${px.toFixed(1)}px, ${py.toFixed(1)}px, 0) rotate(0deg) scale(${(0.76 + hoverBoost * 0.14).toFixed(3)})`;
+          span.style.color = lerpRgb(COLOR_GRAY, COLOR_WHITE, hoverBoost * 0.7);
+          span.style.opacity = (0.62 + hoverBoost * 0.35).toFixed(2);
+        } else if (stage === "active") {
+          const tShrink = easeInOutCubic(clamp01((passFade - 0.15) / 0.75));
+          const x = lerp(ax, px, tShrink);
+          const y = lerp(ay, py, tShrink);
+          const scale = lerp(1.26, 0.76, tShrink) + hoverBoost * 0.12;
+          span.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) rotate(0deg) scale(${scale.toFixed(3)})`;
+          span.style.color = lerpRgb(COLOR_WHITE, COLOR_GRAY, tShrink);
+          span.style.opacity = lerp(1, 0.68, tShrink).toFixed(2);
+        } else if (stage === "queued") {
+          span.style.transform = `translate3d(${qx.toFixed(1)}px, ${qy.toFixed(1)}px, 0) rotate(0deg) scale(${(0.98 + hoverBoost * 0.16).toFixed(3)})`;
+          span.style.color = lerpRgb(COLOR_GREEN, COLOR_WHITE, hoverBoost * 0.3);
+          span.style.opacity = (0.88 + hoverBoost * 0.12).toFixed(2);
+        } else {
+          // Smooth end-first peel: queued -> vertical ruler -> active title
+          const xMid = lerp(qx, rx, cToRuler);
+          const yMid = lerp(qy, ry, cToRuler);
+          const x = lerp(xMid, ax, cToTitle);
+          const y = lerp(yMid, ay, cToTitle);
+          const rotMid = lerp(0, -90, cToRuler);
+          const rot = lerp(rotMid, 0, cToTitle);
+          const scale = lerp(lerp(0.98, 0.94, cToRuler), 1.26, cToTitle) + hoverBoost * 0.12;
+          span.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) rotate(${rot.toFixed(1)}deg) scale(${scale.toFixed(3)})`;
+          span.style.color = lerpRgb(COLOR_GREEN, COLOR_WHITE, cToTitle);
+          span.style.opacity = "1";
+        }
       }
-
-      btn.style.width = `${Math.max(40, wordW + 12).toFixed(0)}px`;
     }
-
-    // Keep unused variable quiet
-    void queuedCount;
 
     // 3. Playhead & ARIA value
     if (playheadRef.current) {
-      playheadRef.current.style.top = `calc(${EDGE_PAD}px + (100% - ${EDGE_PAD * 2}px) * ${st.progress})`;
+      playheadRef.current.style.top = `calc(${EDGE_PAD}px + (100% - ${EDGE_PAD * 2}px) * ${p})`;
     }
     if (railRef.current) {
-      railRef.current.setAttribute("aria-valuenow", String(Math.round(st.progress * 100)));
+      railRef.current.setAttribute("aria-valuenow", String(Math.round(p * 100)));
     }
 
     // 4. Hover ghost cursor
@@ -284,6 +331,29 @@ export function PageRulerRail({ sections }: PageRulerRailProps) {
     }
   }, [sections]);
 
+  const tickRaf = useCallback(
+    (ts: number) => {
+      rafRef.current = null;
+      const st = stateRef.current;
+      const dt = lastTsRef.current > 0 ? Math.min(0.05, (ts - lastTsRef.current) / 1000) : 0.016;
+      lastTsRef.current = ts;
+
+      const diff = st.targetProgress - st.smoothProgress;
+      if (prefersReducedMotion() || Math.abs(diff) < 0.0002) {
+        st.smoothProgress = st.targetProgress;
+        paintFrame();
+        lastTsRef.current = 0;
+        return;
+      }
+
+      // Silky frame-rate-independent exponential smoothing for stepped mouse wheels
+      st.smoothProgress += diff * (1 - Math.exp(-14 * dt));
+      paintFrame();
+      rafRef.current = window.requestAnimationFrame(tickRaf);
+    },
+    [paintFrame]
+  );
+
   const schedulePaint = useCallback(
     (immediate = false) => {
       if (immediate) {
@@ -291,63 +361,70 @@ export function PageRulerRail({ sections }: PageRulerRailProps) {
           window.cancelAnimationFrame(rafRef.current);
           rafRef.current = null;
         }
-        paintWave();
+        stateRef.current.smoothProgress = stateRef.current.targetProgress;
+        lastTsRef.current = 0;
+        paintFrame();
         return;
       }
       if (rafRef.current === null) {
-        rafRef.current = window.requestAnimationFrame(paintWave);
+        lastTsRef.current = performance.now();
+        rafRef.current = window.requestAnimationFrame(tickRaf);
       }
     },
-    [paintWave]
+    [paintFrame, tickRaf]
   );
 
-  const measureAndSyncScroll = useCallback(() => {
-    const st = stateRef.current;
-    const rect = railRef.current?.getBoundingClientRect();
-    st.railHeight =
-      rect && rect.height > 0 ? rect.height : window.innerHeight || FALLBACK_RAIL_HEIGHT;
+  const measureAndSyncScroll = useCallback(
+    (immediate = false) => {
+      const st = stateRef.current;
+      const rect = railRef.current?.getBoundingClientRect();
+      st.railHeight =
+        rect && rect.height > 0 ? rect.height : window.innerHeight || FALLBACK_RAIL_HEIGHT;
 
-    const doc = document.documentElement;
-    const maxScroll = Math.max(0, doc.scrollHeight - window.innerHeight);
-    st.progress = maxScroll > 0 ? clamp01(window.scrollY / maxScroll) : 0;
+      const doc = document.documentElement;
+      const maxScroll = Math.max(0, doc.scrollHeight - window.innerHeight);
+      st.targetProgress = maxScroll > 0 ? clamp01(window.scrollY / maxScroll) : 0;
 
-    if (sections.length > 0) {
-      st.positions = sections.map((sec, idx) => {
-        if (maxScroll <= 0) return fallbackSectionPct(idx, sections.length);
-        const el = document.getElementById(sec.id);
-        if (!el) return fallbackSectionPct(idx, sections.length);
-        const docTop = el.getBoundingClientRect().top + window.scrollY;
-        return clamp01(docTop / maxScroll);
-      });
+      if (sections.length > 0) {
+        st.positions = sections.map((sec, idx) => {
+          if (idx === 0) return 0;
+          if (maxScroll <= 0) return fallbackSectionPct(idx, sections.length);
+          const el = document.getElementById(sec.id);
+          if (!el) return fallbackSectionPct(idx, sections.length);
+          const docTop = el.getBoundingClientRect().top + window.scrollY;
+          return clamp01(docTop / maxScroll);
+        });
 
-      const flipLine = window.innerHeight * 0.25;
-      let current = 0;
-      for (let i = 0; i < sections.length; i++) {
-        const el = document.getElementById(sections[i].id);
-        if (el && el.getBoundingClientRect().top <= flipLine) {
-          current = i;
+        const flipLine = window.innerHeight * 0.25;
+        let current = 0;
+        for (let i = 0; i < sections.length; i++) {
+          const el = document.getElementById(sections[i].id);
+          if (el && el.getBoundingClientRect().top <= flipLine) {
+            current = i;
+          }
+        }
+        if (current !== st.activeIndex) {
+          st.activeIndex = current;
+          setActiveIndex(current);
         }
       }
-      if (current !== st.activeIndex) {
-        st.activeIndex = current;
-        setActiveIndex(current);
-      }
-    }
 
-    schedulePaint(true);
-  }, [schedulePaint, sections]);
+      schedulePaint(immediate);
+    },
+    [schedulePaint, sections]
+  );
 
   useEffect(() => {
     stateRef.current.positions = sections.map((_, i) => fallbackSectionPct(i, sections.length));
-    measureAndSyncScroll();
-    const onScroll = () => measureAndSyncScroll();
-    const onResize = () => measureAndSyncScroll();
+    measureAndSyncScroll(true);
+    const onScroll = () => measureAndSyncScroll(false);
+    const onResize = () => measureAndSyncScroll(true);
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onResize);
 
     let resizeObserver: ResizeObserver | null = null;
     if (typeof ResizeObserver === "function" && document.body) {
-      resizeObserver = new ResizeObserver(() => measureAndSyncScroll());
+      resizeObserver = new ResizeObserver(() => measureAndSyncScroll(true));
       resizeObserver.observe(document.body);
     }
 
@@ -388,12 +465,12 @@ export function PageRulerRail({ sections }: PageRulerRailProps) {
           distFromRight <= RAIL_WIDTH
             ? clamp01((st.hoverY - EDGE_PAD) / Math.max(1, h - EDGE_PAD * 2))
             : null;
-        schedulePaint(false);
+        schedulePaint(true);
       } else if (st.hoverStrength !== 0) {
         st.hoverStrength = 0;
         st.hoverY = null;
         st.hoverPct = null;
-        schedulePaint(false);
+        schedulePaint(true);
       }
     };
 
@@ -402,7 +479,7 @@ export function PageRulerRail({ sections }: PageRulerRailProps) {
         stateRef.current.hoverStrength = 0;
         stateRef.current.hoverY = null;
         stateRef.current.hoverPct = null;
-        schedulePaint(false);
+        schedulePaint(true);
       }
     };
 
@@ -431,7 +508,7 @@ export function PageRulerRail({ sections }: PageRulerRailProps) {
       const targetPct = clamp01((relY - EDGE_PAD) / span);
       const doc = document.documentElement;
       const maxScroll = Math.max(0, doc.scrollHeight - window.innerHeight);
-      stateRef.current.progress = targetPct;
+      stateRef.current.targetProgress = targetPct;
       window.scrollTo({ top: targetPct * maxScroll, behavior: "auto" });
       schedulePaint(true);
     },
@@ -516,7 +593,7 @@ export function PageRulerRail({ sections }: PageRulerRailProps) {
 
   return (
     <div className="pointer-events-none fixed inset-y-0 right-0 z-40 hidden lg:block">
-      {/* Scroll-driven character-by-character kinetic section labels */}
+      {/* Scroll-driven end-first kinetic section labels */}
       <nav ref={navRef} aria-label="Sections">
         {sections.map((sec, idx) => {
           const isActive = idx === activeIndex;
@@ -532,7 +609,7 @@ export function PageRulerRail({ sections }: PageRulerRailProps) {
               aria-label={`${sec.number} ${sec.label}`}
               aria-current={isActive ? "location" : undefined}
               data-checkpoint-id={sec.id}
-              data-kinetic-stage="queued"
+              data-kinetic-stage={idx === 0 ? "active" : "queued"}
               onClick={() => jumpToSection(sec.id, idx)}
               onPointerEnter={() => focusCheckpoint(idx)}
               onPointerMove={() => focusCheckpoint(idx)}
@@ -555,7 +632,7 @@ export function PageRulerRail({ sections }: PageRulerRailProps) {
                     display: "inline-block",
                     transformOrigin: "center center",
                     willChange: "transform, color, opacity",
-                    color: "#2DD4BF",
+                    color: idx === 0 ? "#F2F1EE" : "#2DD4BF",
                   }}
                   className="font-mono-code text-[11px] font-bold tracking-wider uppercase"
                 >
