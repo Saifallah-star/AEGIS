@@ -92,4 +92,15 @@ describe("Wave 2: App Shell, Overview, Floating Mascots, Ruler & Subagent Detail
     expect(screen.getByRole("heading", { name: "researcher" })).toBeInTheDocument();
     expect(screen.getByText("Read-only")).toBeInTheDocument();
   });
+
+  it("renders a not-found state for unknown /agents/:agentId instead of falling back silently", () => {
+    renderRoute("/agents/nonexistent-agent");
+    expect(
+      screen.getByRole("heading", { name: /Unknown subagent: nonexistent-agent/i })
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /View Subagent Roster/i })).toHaveAttribute(
+      "href",
+      "/catalog?tab=agents"
+    );
+  });
 });

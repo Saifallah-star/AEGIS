@@ -123,24 +123,43 @@ export function PageRulerRail({ sections }: PageRulerRailProps) {
 
   return (
     <div className="pointer-events-none fixed inset-y-0 right-0 z-40 hidden lg:block">
-      {/* Section links stack: top passed stack + bottom queue (matching ArtCraft rail) */}
-      <nav
-        aria-label="Sections"
-        className="pointer-events-auto fixed right-[66px] top-[64px] flex flex-col items-end gap-1"
-      >
-        {passedSections.map((sec) => {
-          const origIdx = sections.findIndex((s) => s.id === sec.id);
-          return (
-            <button
-              key={sec.id}
-              type="button"
-              onClick={() => jumpToSection(sec.id, origIdx)}
-              className="hud-label rounded-none bg-[#121316]/75 px-1.5 py-0.5 text-[10px] text-[#94A3B8] backdrop-blur-md transition-colors hover:bg-[#F2F1EE] hover:text-[#0B0B0C]"
-            >
-              {sec.number} {sec.label}
-            </button>
-          );
-        })}
+      {/* Section links stack: top passed stack + bottom queue (both inside nav landmark) */}
+      <nav aria-label="Sections">
+        {passedSections.length > 0 && (
+          <div className="pointer-events-auto fixed right-[66px] top-[64px] flex flex-col items-end gap-1">
+            {passedSections.map((sec) => {
+              const origIdx = sections.findIndex((s) => s.id === sec.id);
+              return (
+                <button
+                  key={sec.id}
+                  type="button"
+                  onClick={() => jumpToSection(sec.id, origIdx)}
+                  className="hud-label rounded-none bg-[#121316]/75 px-1.5 py-0.5 text-[10px] text-[#94A3B8] backdrop-blur-md transition-colors hover:bg-[#F2F1EE] hover:text-[#0B0B0C]"
+                >
+                  {sec.number} {sec.label}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {queuedSections.length > 0 && (
+          <div className="pointer-events-auto fixed bottom-6 right-[66px] flex flex-col items-end gap-1">
+            {queuedSections.map((sec) => {
+              const origIdx = sections.findIndex((s) => s.id === sec.id);
+              return (
+                <button
+                  key={sec.id}
+                  type="button"
+                  onClick={() => jumpToSection(sec.id, origIdx)}
+                  className="hud-label rounded-none bg-[#121316]/75 px-1.5 py-0.5 text-[10px] text-[#94A3B8] backdrop-blur-md transition-colors hover:bg-[#F2F1EE] hover:text-[#0B0B0C]"
+                >
+                  {sec.number} {sec.label}
+                </button>
+              );
+            })}
+          </div>
+        )}
       </nav>
 
       {activeSection && (
@@ -157,24 +176,6 @@ export function PageRulerRail({ sections }: PageRulerRailProps) {
           <span className="hud-label text-[10px] text-[#F2F1EE]">
             {activeSection.label}
           </span>
-        </div>
-      )}
-
-      {queuedSections.length > 0 && (
-        <div className="pointer-events-auto fixed bottom-6 right-[66px] flex flex-col items-end gap-1">
-          {queuedSections.map((sec) => {
-            const origIdx = sections.findIndex((s) => s.id === sec.id);
-            return (
-              <button
-                key={sec.id}
-                type="button"
-                onClick={() => jumpToSection(sec.id, origIdx)}
-                className="hud-label rounded-none bg-[#121316]/75 px-1.5 py-0.5 text-[10px] text-[#94A3B8] backdrop-blur-md transition-colors hover:bg-[#F2F1EE] hover:text-[#0B0B0C]"
-              >
-                {sec.number} {sec.label}
-              </button>
-            );
-          })}
         </div>
       )}
 

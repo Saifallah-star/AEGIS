@@ -24,7 +24,7 @@ FORBIDDEN_STRINGS = (
     "telegram-bridge",
 )
 EXPECTED_BASE_PATH = "/AEGIS/"
-ASSET_SIZE_WARN_BYTES = 2 * 1024 * 1024  # 2 MiB warning threshold
+ASSET_SIZE_WARN_BYTES = int(1.5 * 1024 * 1024)  # 1.5 MiB warning threshold
 TEXT_EXTENSIONS = {".html", ".js", ".css", ".json", ".txt", ".svg"}
 
 

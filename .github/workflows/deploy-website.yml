@@ -28,8 +28,6 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: pages
@@ -48,7 +46,7 @@ jobs:
           python-version: "3.12"
 
       - name: Install Python dependencies
-        run: python3 -m pip install --upgrade pip pyyaml
+        run: python3 -m pip install "pyyaml==6.0.2"
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -56,6 +54,11 @@ jobs:
           node-version: "22"
           cache: "npm"
           cache-dependency-path: "website/package-lock.json"
+
+      - name: Sync mascot assets from docs/identity
+        run: |
+          mkdir -p website/public/mascots
+          cp docs/identity/AEGIS.png docs/identity/AEGIS_triage.png docs/identity/AEGIS_architect.png docs/identity/AEGIS_researcher.png docs/identity/AEGIS_implementer.png docs/identity/AEGIS_debugger.png docs/identity/AEGIS_guard.png website/public/mascots/
 
       - name: Generate catalog and run Python verification
         run: |
@@ -85,6 +88,10 @@ jobs:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

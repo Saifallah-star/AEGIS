@@ -37,7 +37,7 @@ _Avoid_: Sanity check, self-review, rubber stamp
 ## Documentation & Showcase Site
 
 **AEGIS Showcase Site**:
-The five-page public web guide (`Overview`, `Workflows & Lanes`, `Skills & Agents`, `Beginner Guide`, and `Install`) representing the shipped `main` branch of AEGIS.
+The six-route public web guide (`Overview`, `Workflows & Lanes`, `Skills & Agents`, `Subagent Detail`, `Beginner Guide`, and `Install`) representing the shipped `main` branch of AEGIS.
 _Avoid_: Landing page, docs portal
 
 **Evidence Label**:

@@ -4,7 +4,7 @@ status: accepted
 
 # Host AEGIS Showcase Site in `website/` with Build-Time `.agents/` Sync
 
-We will place the five-page AEGIS Showcase Site inside this repository under `website/` using Vite, React, and TypeScript, deployed to GitHub Pages via GitHub Actions, with a build-time generator script that reads `.agents/skills/*/SKILL.md` and `.agents/agents/*/agent.md` directly.
+We will place the six-route AEGIS Showcase Site inside this repository under `website/` using Vite, React, and TypeScript, deployed to GitHub Pages via GitHub Actions, with a build-time generator script that reads `.agents/skills/*/SKILL.md` and `.agents/agents/*/agent.md` directly.
 
 ## Considered Options
 

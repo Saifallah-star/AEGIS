@@ -1,4 +1,5 @@
-import { Link } from "react-router-dom";
+import { useEffect } from "react";
+import { Link, useLocation } from "react-router-dom";
 import { WorkbenchShell, SectionEyebrow } from "../components/WorkbenchShell";
 import { FloatingAgentsHero } from "../components/FloatingAgentsHero";
 import { PerformanceChartsRow } from "../components/PerformanceChartsRow";
@@ -11,6 +12,17 @@ const OVERVIEW_SECTIONS = [
 ];
 
 export function OverviewPage() {
+  const { hash } = useLocation();
+
+  useEffect(() => {
+    if (!hash) return;
+    const id = hash.replace(/^#/, "");
+    const el = document.getElementById(id);
+    if (el && typeof el.scrollIntoView === "function") {
+      el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }, [hash]);
+
   return (
     <WorkbenchShell sections={OVERVIEW_SECTIONS}>
       <SectionEyebrow

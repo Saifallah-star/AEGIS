@@ -57,10 +57,10 @@ export function PerformanceChartsRow() {
   return (
     <div
       data-testid="performance-charts-row"
-      className="grid w-full grid-cols-1 gap-px bg-[#3B4656] md:grid-cols-2 xl:grid-cols-3"
+      className="grid w-full grid-cols-1 gap-px bg-[#3B4656] md:grid-cols-2 min-[1200px]:grid-cols-3"
     >
       {/* Chart 1: Smart Zone vs. Dumb Zone Curve */}
-      <article className="flex flex-col justify-between gap-4 bg-[#121316] p-6 md:col-span-2 xl:col-span-1">
+      <article className="flex flex-col justify-between gap-4 bg-[#121316] p-6 md:col-span-2 min-[1200px]:col-span-1">
         <div className="flex flex-col gap-1.5">
           <div className="flex items-start justify-between gap-2">
             <h3 className="font-display text-base font-bold text-[#F2F1EE]">

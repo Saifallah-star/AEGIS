@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Check, Copy } from "lucide-react";
 import { WorkbenchShell, SectionEyebrow } from "../components/WorkbenchShell";
@@ -16,9 +17,33 @@ const TOOL_DESCRIPTIONS: Record<string, { label: string; color: string }> = {
 export function SubagentDetailPage() {
   const { agentId } = useParams<{ agentId: string }>();
   const { copiedKey, fallbackKey, copy } = useClipboard();
+  const commandRefs = useRef<Record<string, HTMLElement | null>>({});
 
-  const agent =
-    catalog.subagents.find((a) => a.id === agentId) ?? catalog.subagents[0];
+  const agent = catalog.subagents.find((a) => a.id === agentId);
+  if (!agent) {
+    return (
+      <WorkbenchShell sections={[{ id: "not-found", number: "01", label: "Not Found" }]}>
+        <section id="not-found">
+          <SectionEyebrow number="01" title="Subagent Not Found" meta="/agents" />
+          <div className="flex flex-col items-start gap-4 bg-[#121316] p-8 md:p-10">
+            <h1 className="font-display text-3xl font-bold text-[#F2F1EE]">
+              Unknown subagent: {agentId}
+            </h1>
+            <p className="max-w-[540px] text-sm text-[#94A3B8]">
+              No subagent with that identifier ships on the main branch. Browse the full
+              roster below.
+            </p>
+            <Link
+              to="/catalog?tab=agents"
+              className="hud-label bg-[#F2F1EE] px-4 py-2 font-semibold text-[#0B0B0C] hover:opacity-85"
+            >
+              View Subagent Roster
+            </Link>
+          </div>
+        </section>
+      </WorkbenchShell>
+    );
+  }
   const meta = AGENT_METADATA[agent.id] || {
     accent: "#D4A037",
     useFor: agent.roleSummary,
@@ -140,7 +165,12 @@ export function SubagentDetailPage() {
               >
                 <div className="flex flex-col gap-1.5">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono-code text-xs font-semibold text-[#D4A037]">
+                    <span
+                      ref={(el) => {
+                        commandRefs.current[skill.id] = el;
+                      }}
+                      className="font-mono-code text-xs font-semibold text-[#D4A037]"
+                    >
                       {skill.command}
                     </span>
                     <span className="font-mono-code text-[11px] text-[#1F9D8B]">
@@ -160,7 +190,7 @@ export function SubagentDetailPage() {
                   </Link>
                   <button
                     type="button"
-                    onClick={() => copy(skill.command, skill.id)}
+                    onClick={() => copy(skill.command, skill.id, commandRefs.current[skill.id])}
                     className="hud-label inline-flex items-center gap-1.5 border border-[#3B4656] bg-[#2B3440] px-2.5 py-1 text-[9px] text-[#F2F1EE] hover:border-[#D4A037]"
                   >
                     {isCopied ? (
@@ -169,7 +199,7 @@ export function SubagentDetailPage() {
                       </>
                     ) : (
                       <>
-                        <Copy className="h-3 w-3" /> {isFallback ? "Ctrl/Cmd+C" : "Copy"}
+                        <Copy className="h-3 w-3" /> {isFallback ? "Press Ctrl/Cmd+C to copy" : "Copy"}
                       </>
                     )}
                   </button>
