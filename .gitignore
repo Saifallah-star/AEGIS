@@ -18,6 +18,7 @@ venv/
 node_modules/
 dist/
 coverage/
+website/src/generated/
 
 # Local databases and generated media
 *.sqlite

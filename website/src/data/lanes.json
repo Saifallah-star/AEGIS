@@ -1,0 +1,230 @@
+[
+  {
+    "id": "fast-lane",
+    "name": "Fast Lane",
+    "scope": "Small bug fix or 1–2 file change (<1 session)",
+    "typicalEffort": "< 1 session",
+    "whenToUse": "Requirements are clear, blast radius is low, and the change touches 1–2 files without architectural trade-offs.",
+    "whenToAvoid": "Avoid when requirements are ambiguous, domain terms are unsettled, or changes span multiple modules.",
+    "stages": [
+      {
+        "id": "diagnose-or-tdd",
+        "title": "Diagnose or Red–Green TDD",
+        "purpose": "Reproduce and isolate the bug or write a failing test first, then implement the smallest coherent fix.",
+        "inputs": ["Bug report or clear ticket", "Target files"],
+        "artifacts": ["Failing reproduction or unit test", "Minimal patch"],
+        "assignedSubagent": "implementer",
+        "skills": ["diagnosing-bugs", "tdd"],
+        "exitCriterion": "Targeted tests pass and root cause or expected behavior is proven.",
+        "goldfishGate": false
+      },
+      {
+        "id": "code-review",
+        "title": "Two-Axis Code Review",
+        "purpose": "Run zero-context Standards + Security and Spec + AST Drift reviews on the diff before merge.",
+        "inputs": ["Git diff", "AGENTS.md", "Relevant tests"],
+        "artifacts": ["Review report under docs/reviews/"],
+        "assignedSubagent": "reviewer",
+        "skills": ["code-review", "security-audit"],
+        "exitCriterion": "Review verdict is APPROVE with zero Critical or High findings.",
+        "goldfishGate": true
+      },
+      {
+        "id": "open-pr",
+        "title": "Visual Blast-Radius PR",
+        "purpose": "Summarize the change with verification proof and a one-way vs. two-way door risk call.",
+        "inputs": ["Approved diff", "Test output"],
+        "artifacts": ["Structured PR description"],
+        "assignedSubagent": "implementer",
+        "skills": ["pr"],
+        "exitCriterion": "PR description includes verification commands, results, and blast-radius notes.",
+        "goldfishGate": false
+      }
+    ]
+  },
+  {
+    "id": "standard-lane",
+    "name": "Standard Lane",
+    "scope": "Scoped feature (1–3 tickets, clear domain)",
+    "typicalEffort": "1–2 sessions",
+    "whenToUse": "A well-bounded feature or change touching a few files that benefits from a quick spec and cold review before coding.",
+    "whenToAvoid": "Avoid for trivial 1-file fixes (use Fast Lane) or multi-ticket epics needing DAG decomposition (use Full AEGIS Lane).",
+    "stages": [
+      {
+        "id": "grill-with-docs",
+        "title": "Dialectic Grilling & Domain Capture",
+        "purpose": "Resolve ambiguities one round of questions at a time while updating GLOSSARY.md and ADRs inline.",
+        "inputs": ["Feature goal", "Existing GLOSSARY.md and ADRs"],
+        "artifacts": ["Updated GLOSSARY.md", "New or updated docs/adr/*.md"],
+        "assignedSubagent": "architect",
+        "skills": ["grill-with-docs", "domain-modeling", "grilling"],
+        "exitCriterion": "Design decisions and domain vocabulary are settled with no open blockers.",
+        "goldfishGate": false
+      },
+      {
+        "id": "to-spec",
+        "title": "Living Spec Synthesis",
+        "purpose": "Synthesize settled decisions into a crisp specification with explicit seams and acceptance criteria.",
+        "inputs": ["Settled decisions", "GLOSSARY.md", "ADRs"],
+        "artifacts": ["docs/designs/<feature-slug>.md"],
+        "assignedSubagent": "architect",
+        "skills": ["to-spec", "codebase-design"],
+        "exitCriterion": "Spec defines scope, seams, invariants, and verification plan without code-snippet coupling.",
+        "goldfishGate": false
+      },
+      {
+        "id": "spec-review",
+        "title": "Goldfish Spec Review Gate",
+        "purpose": "Audit the draft spec cold with zero conversation history (EGM when installed, or native reviewer fallback).",
+        "inputs": ["Draft spec", "GLOSSARY.md", "Referenced ADRs"],
+        "artifacts": ["Triaged Goldfish findings (0 BLOCKER, 0 MAJOR)"],
+        "assignedSubagent": "reviewer",
+        "skills": ["spec-review"],
+        "exitCriterion": "Zero [BLOCKER] and zero [MAJOR] findings remain after triage.",
+        "goldfishGate": true
+      },
+      {
+        "id": "implement",
+        "title": "TDD Implementation",
+        "purpose": "Build the approved spec across agreed public seams using strict red–green–refactor loops.",
+        "inputs": ["Reviewed spec", "Acceptance criteria"],
+        "artifacts": ["Production code", "Unit and integration tests"],
+        "assignedSubagent": "implementer",
+        "skills": ["implement", "tdd"],
+        "exitCriterion": "All acceptance criteria are met and targeted tests pass.",
+        "goldfishGate": false
+      },
+      {
+        "id": "code-review",
+        "title": "Two-Axis Code Review",
+        "purpose": "Run parallel zero-context Standards + Security and Spec + AST Drift audits on the implementation diff.",
+        "inputs": ["Git diff", "Spec", "ADRs"],
+        "artifacts": ["Review report under docs/reviews/"],
+        "assignedSubagent": "reviewer",
+        "skills": ["code-review", "security-audit"],
+        "exitCriterion": "Review verdict is APPROVE with no Critical or High findings.",
+        "goldfishGate": true
+      },
+      {
+        "id": "open-pr",
+        "title": "Visual Blast-Radius PR",
+        "purpose": "Open the PR with concise visuals, verification proof, and risk framing.",
+        "inputs": ["Approved diff", "Review verdict", "Test output"],
+        "artifacts": ["Structured PR description"],
+        "assignedSubagent": "implementer",
+        "skills": ["pr"],
+        "exitCriterion": "PR is ready to merge with verified checks and clear blast radius.",
+        "goldfishGate": false
+      }
+    ]
+  },
+  {
+    "id": "full-aegis-lane",
+    "name": "Full AEGIS Lane",
+    "scope": "Multi-ticket feature, cross-module refactor, or epic",
+    "typicalEffort": "Multi-session / epic",
+    "whenToUse": "Large, ambiguous, or high-risk initiatives requiring DAG decomposition, parallel subagents, and post-merge drift audits.",
+    "whenToAvoid": "Avoid for small bugs or scoped 1–3 ticket features where full lifecycle overhead outweighs the risk.",
+    "stages": [
+      {
+        "id": "wayfinder",
+        "title": "Wayfinder Mapping (Optional)",
+        "purpose": "Break expansive multi-session initiatives into a shared decision map before writing a single spec.",
+        "inputs": ["High-level epic brief", "Existing architecture"],
+        "artifacts": ["Shared decision map and ticket sequence"],
+        "assignedSubagent": "architect",
+        "skills": ["wayfinder"],
+        "exitCriterion": "Major unknowns are mapped to concrete decision tickets.",
+        "goldfishGate": false
+      },
+      {
+        "id": "grill-with-docs",
+        "title": "Dialectic Grilling & Domain Capture",
+        "purpose": "Stress-test requirements via interactive decision trees while capturing GLOSSARY.md and ADRs inline.",
+        "inputs": ["Wayfinder map or initiative brief", "GLOSSARY.md", "ADRs"],
+        "artifacts": ["Updated GLOSSARY.md", "Accepted ADRs"],
+        "assignedSubagent": "architect",
+        "skills": ["grill-with-docs", "domain-modeling", "grilling"],
+        "exitCriterion": "All architectural trade-offs and domain terms are settled.",
+        "goldfishGate": false
+      },
+      {
+        "id": "to-spec",
+        "title": "Living Spec Synthesis",
+        "purpose": "Author the canonical system specification with deep module seams and top-level test strategy.",
+        "inputs": ["Settled decisions", "GLOSSARY.md", "ADRs"],
+        "artifacts": ["docs/designs/<feature-slug>.md"],
+        "assignedSubagent": "architect",
+        "skills": ["to-spec", "codebase-design"],
+        "exitCriterion": "Spec is complete, self-contained, and ready for cold audit.",
+        "goldfishGate": false
+      },
+      {
+        "id": "spec-review",
+        "title": "Goldfish Spec Review Gate",
+        "purpose": "Run a zero-context adversarial spec audit (EGM plugin when present, or native reviewer fallback).",
+        "inputs": ["Draft spec", "GLOSSARY.md", "Referenced ADRs"],
+        "artifacts": ["Resolved Goldfish audit findings"],
+        "assignedSubagent": "reviewer",
+        "skills": ["spec-review"],
+        "exitCriterion": "Zero [BLOCKER] and zero [MAJOR] findings remain open.",
+        "goldfishGate": true
+      },
+      {
+        "id": "to-tickets",
+        "title": "Tracer-Bullet DAG Decomposition",
+        "purpose": "Split the approved spec into vertical-slice tickets with explicit Blocked by edges sized for fresh contexts.",
+        "inputs": ["Approved spec"],
+        "artifacts": ["Dependency-ordered GitHub issues"],
+        "assignedSubagent": "architect",
+        "skills": ["to-tickets"],
+        "exitCriterion": "Every requirement maps to a sized ticket with explicit dependency edges.",
+        "goldfishGate": false
+      },
+      {
+        "id": "implement-spec",
+        "title": "Concurrent TDD Implementation",
+        "purpose": "Dispatch implementer subagents across unblocked tickets on the integration branch using TDD.",
+        "inputs": ["Ticket DAG", "Approved spec"],
+        "artifacts": ["Tested vertical-slice commits across integration branch"],
+        "assignedSubagent": "implementer",
+        "skills": ["implement-spec", "implement", "tdd"],
+        "exitCriterion": "All tickets in the DAG are implemented with passing tests.",
+        "goldfishGate": false
+      },
+      {
+        "id": "code-review",
+        "title": "Two-Axis Code Review",
+        "purpose": "Execute parallel zero-context Standards + Security and Spec + AST Drift reviews across the full diff.",
+        "inputs": ["Integration branch diff", "Spec", "ADRs"],
+        "artifacts": ["Review report under docs/reviews/"],
+        "assignedSubagent": "reviewer",
+        "skills": ["code-review", "security-audit"],
+        "exitCriterion": "Review verdict is APPROVE with zero Critical or High issues.",
+        "goldfishGate": true
+      },
+      {
+        "id": "open-pr",
+        "title": "Visual Blast-Radius PR",
+        "purpose": "Publish the PR with visual summary, verification proof, and rollback/door classification.",
+        "inputs": ["Approved integration branch", "Review report"],
+        "artifacts": ["Structured PR description"],
+        "assignedSubagent": "implementer",
+        "skills": ["pr"],
+        "exitCriterion": "PR merges cleanly with green checks.",
+        "goldfishGate": false
+      },
+      {
+        "id": "drift-audit-and-retro",
+        "title": "Post-Merge Drift Audit & Retro",
+        "purpose": "Verify shipped code against specs/ADRs with zero context and turn recurring friction into repo improvements.",
+        "inputs": ["Merged code", "docs/designs/", "docs/adr/"],
+        "artifacts": ["Drift audit findings", "Targeted AGENTS.md or tooling updates"],
+        "assignedSubagent": "reviewer",
+        "skills": ["drift-audit", "retro"],
+        "exitCriterion": "Drift findings are resolved or tracked and retro actions are captured.",
+        "goldfishGate": true
+      }
+    ]
+  }
+]
