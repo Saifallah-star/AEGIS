@@ -1,0 +1,113 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #121316;
+  --surface: #1a212b;
+  --card: #2b3440;
+  --line: #3b4656;
+  --ink: #f2f1ee;
+  --muted: #94a3b8;
+  --invert-bg: #f2f1ee;
+  --invert-fg: #0b0b0c;
+  --teal: #1f9d8b;
+  --gold: #d4a037;
+  --blue: #60a5fa;
+  --coral: #e06c75;
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+  --font-display: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html {
+    background-color: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--bg);
+    color: var(--ink);
+    margin: 0;
+    min-height: 100vh;
+  }
+}
+
+.hud-label {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-mono-code {
+  font-family: var(--font-mono);
+}
+
+/* Smooth continuous floating motion for hero Subagent mascots */
+@keyframes agent-float-a {
+  0%,
+  100% {
+    transform: translate3d(0, 0px, 0) rotate(-1deg);
+  }
+  50% {
+    transform: translate3d(4px, -16px, 0) rotate(1.5deg);
+  }
+}
+
+@keyframes agent-float-b {
+  0%,
+  100% {
+    transform: translate3d(0, -6px, 0) rotate(1.2deg);
+  }
+  50% {
+    transform: translate3d(-5px, 12px, 0) rotate(-1.2deg);
+  }
+}
+
+@keyframes agent-float-c {
+  0%,
+  100% {
+    transform: translate3d(0, 4px, 0) rotate(-0.8deg);
+  }
+  50% {
+    transform: translate3d(6px, -12px, 0) rotate(1deg);
+  }
+}
+
+.agent-float-a {
+  animation: agent-float-a 6.4s ease-in-out infinite;
+  will-change: transform;
+}
+
+.agent-float-b {
+  animation: agent-float-b 7.2s ease-in-out infinite;
+  will-change: transform;
+}
+
+.agent-float-c {
+  animation: agent-float-c 5.8s ease-in-out infinite;
+  will-change: transform;
+}
+
+.agent-float-wrap:hover,
+.agent-float-wrap:focus-visible {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .agent-float-a,
+  .agent-float-b,
+  .agent-float-c {
+    animation: none;
+  }
+}
