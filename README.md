@@ -172,24 +172,75 @@ flowchart TD
 
 ## Quick Start
 
-### 1. Optional: Install Google EGM Plugin
+Choose **Global Machine Installation** to install AEGIS once and configure any project with `/aegis-setup` (zero files copied into target repos), or **Per-Project Installation** to make a repository self-contained for teammates.
+
+### 1. Global Machine Installation (Recommended for Multi-Repo Use)
+
+**Give your agent this prompt:**
+
+```text
+Install AEGIS globally from https://github.com/Saifallah-star/AEGIS:
+1. Clone the repository into a temporary directory.
+2. Copy .agents/skills/* into ~/.gemini/antigravity-cli/skills/ and .agents/agents/* into ~/.gemini/antigravity-cli/agents/.
+3. Delete the temporary clone directory.
+```
+
+Then open **any** project repository and run `/aegis-setup`. It configures issue tracking, triage labels, and domain docs without copying any files into that project.
+
+<details>
+<summary>Manual shell commands (Global Machine Installation)</summary>
+
+```bash
+TMP_AEGIS="$(mktemp -d)"
+git clone --depth 1 https://github.com/Saifallah-star/AEGIS.git "$TMP_AEGIS"
+
+mkdir -p ~/.gemini/antigravity-cli/skills ~/.gemini/antigravity-cli/agents
+cp -r "$TMP_AEGIS/.agents/skills/"* ~/.gemini/antigravity-cli/skills/
+cp -r "$TMP_AEGIS/.agents/agents/"* ~/.gemini/antigravity-cli/agents/
+
+rm -rf "$TMP_AEGIS"
+```
+
+Then run `/aegis-setup` inside any target repository.
+
+</details>
+
+### 2. Per-Project Installation (Self-Contained Repository)
+
+**Give your agent this prompt inside your target repository:**
+
+```text
+Install AEGIS locally into this repository from https://github.com/Saifallah-star/AEGIS:
+1. Clone the repository into a temporary directory.
+2. Copy .agents/skills/ and .agents/agents/ into ./.agents/.
+3. Delete the temporary clone directory.
+4. Tell me when ready so I can run /aegis-setup.
+```
+
+Then run `/aegis-setup` inside the target project to configure issue tracking, triage labels, and domain doc layout.
+
+<details>
+<summary>Manual shell commands (Per-Project Installation)</summary>
+
+```bash
+TMP_AEGIS="$(mktemp -d)"
+git clone --depth 1 https://github.com/Saifallah-star/AEGIS.git "$TMP_AEGIS"
+
+mkdir -p .agents
+cp -r "$TMP_AEGIS/.agents/agents" "$TMP_AEGIS/.agents/skills" .agents/
+
+rm -rf "$TMP_AEGIS"
+```
+
+Then run `/aegis-setup` inside the target repository.
+
+</details>
+
+### 3. Optional: Install Google EGM Plugin
+
 AEGIS works out of the box using built-in zero-context subagent fallbacks, or with Google's Elephant-Goldfish Model plugin:
 ```bash
 agy plugin install https://github.com/google/elephant-goldfish-model
-```
-
-### 2. Copy into a Target Repository
-```bash
-mkdir -p /path/to/your/project/.agents
-cp -r .agents/agents .agents/skills /path/to/your/project/.agents/
-```
-Then run `/aegis-setup` in the target project to configure issue tracking, triage labels, and domain doc layout.
-
-### 3. Global Machine Installation
-```bash
-mkdir -p ~/.gemini/antigravity-cli/skills ~/.gemini/antigravity-cli/agents
-cp -r .agents/skills/* ~/.gemini/antigravity-cli/skills/
-cp -r .agents/agents/* ~/.gemini/antigravity-cli/agents/
 ```
 
 ---
