@@ -60,12 +60,12 @@ function LaneOverviewGrid({ lane }: { lane: AdaptiveLane }) {
       data-testid="lane-overview"
       className="grid w-full grid-cols-1 gap-px bg-[#3B4656] md:grid-cols-2 lg:grid-cols-4"
     >
-      <div className="tactile-card flex flex-col gap-2.5 bg-[#161C27]/78 p-7 backdrop-blur-md hover:bg-[#1E2634]/88">
+      <div className="tactile-card flex flex-col gap-2.5 bg-[#161C27]/92 p-7 hover:bg-[#1E2634]/96">
         <span className="hud-label text-[10px] text-[#94A3B8]">Scope Criteria</span>
         <p className="text-sm leading-relaxed text-[#F2F1EE]">{scope}</p>
       </div>
 
-      <div className="tactile-card flex flex-col gap-2.5 bg-[#161C27]/78 p-7 backdrop-blur-md hover:bg-[#1E2634]/88">
+      <div className="tactile-card flex flex-col gap-2.5 bg-[#161C27]/92 p-7 hover:bg-[#1E2634]/96">
         <span className="hud-label text-[10px] text-[#94A3B8]">Typical Effort</span>
         <p className="font-mono-code text-sm font-semibold text-[#D4A037]">
           {lane.typicalEffort}
@@ -77,7 +77,7 @@ function LaneOverviewGrid({ lane }: { lane: AdaptiveLane }) {
         </p>
       </div>
 
-      <div className="tactile-card flex flex-col gap-2.5 bg-[#161C27]/78 p-7 backdrop-blur-md hover:bg-[#1E2634]/88">
+      <div className="tactile-card flex flex-col gap-2.5 bg-[#161C27]/92 p-7 hover:bg-[#1E2634]/96">
         <span className="hud-label inline-flex items-center gap-1.5 text-[10px] text-[#1F9D8B]">
           <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
           When to Use
@@ -85,7 +85,7 @@ function LaneOverviewGrid({ lane }: { lane: AdaptiveLane }) {
         <p className="text-sm leading-relaxed text-[#94A3B8]">{lane.whenToUse}</p>
       </div>
 
-      <div className="tactile-card flex flex-col gap-2.5 bg-[#161C27]/78 p-7 backdrop-blur-md hover:bg-[#1E2634]/88">
+      <div className="tactile-card flex flex-col gap-2.5 bg-[#161C27]/92 p-7 hover:bg-[#1E2634]/96">
         <span className="hud-label inline-flex items-center gap-1.5 text-[10px] text-[#E06C75]">
           <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
           When to Avoid
@@ -272,6 +272,8 @@ function StageDetailPanel({ lane, stage, stageIndex }: StageDetailPanelProps) {
                   <img
                     src={assetUrl(agent.mascotAsset)}
                     alt={`${agent.name} mascot`}
+                    loading="lazy"
+                    decoding="async"
                     className="h-11 w-11 shrink-0 object-contain"
                   />
                 )}
@@ -391,7 +393,7 @@ export function WorkflowsContent({ embedded = false }: { embedded?: boolean }) {
           />
         )}
 
-        <div className="border-b border-[#3B4656]/70 bg-[#0D1017]/65 px-6 py-12 backdrop-blur-md md:px-14 md:py-16">
+        <div className="border-b border-[#3B4656]/70 bg-[#0D1017]/90 px-6 py-12 md:px-14 md:py-16">
           <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
             <div>
               <HeadingTag className="font-display text-3xl font-bold text-[#F2F1EE] md:text-4xl">

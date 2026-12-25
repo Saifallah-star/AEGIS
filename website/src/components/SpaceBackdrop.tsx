@@ -1,10 +1,12 @@
 import type { CSSProperties } from "react";
 
 interface StarDef {
-  x: number;
-  y: number;
-  size: number;
+  cx: number;
+  cy: number;
+  r: number;
   color: string;
+  opacity: number;
+  twinkle: boolean;
   minOp: number;
   maxOp: number;
   dur: number;
@@ -12,7 +14,8 @@ interface StarDef {
   sparkle?: boolean;
 }
 
-// Deterministic pseudo-random starfield primarily in crisp silver-white & cool slate-blue
+// Deterministic starfield rendered inside ONE SVG (zero HTML box-shadow spam)
+// Only 14 stars twinkle (opacity-only) for ultra-low paint cost.
 const STARFIELD: StarDef[] = Array.from({ length: 64 }, (_, i) => {
   const seedA = ((i * 37 + 13) % 97) / 97;
   const seedB = ((i * 53 + 29) % 89) / 89;
@@ -29,15 +32,18 @@ const STARFIELD: StarDef[] = Array.from({ length: 64 }, (_, i) => {
   ];
   const color = palette[i % palette.length];
   const isSparkle = i === 7 || i === 29 || i === 51;
+  const twinkle = isSparkle || i % 5 === 0;
   return {
-    x: Number((2 + seedA * 96).toFixed(2)),
-    y: Number((3 + seedB * 94).toFixed(2)),
-    size: isSparkle ? 9 : Number((1.0 + seedC * 1.8).toFixed(2)),
+    cx: Number((24 + seedA * 1152).toFixed(1)),
+    cy: Number((24 + seedB * 752).toFixed(1)),
+    r: isSparkle ? 4 : Number((0.75 + seedC * 1.1).toFixed(2)),
     color,
-    minOp: Number((0.16 + (i % 4) * 0.06).toFixed(2)),
-    maxOp: Number((0.66 + (i % 5) * 0.07).toFixed(2)),
-    dur: Number((3.0 + (i % 7) * 0.65).toFixed(2)),
-    delay: Number(((i * 0.41) % 5.8).toFixed(2)),
+    opacity: Number((0.35 + (i % 5) * 0.12).toFixed(2)),
+    twinkle,
+    minOp: Number((0.18 + (i % 4) * 0.06).toFixed(2)),
+    maxOp: Number((0.72 + (i % 3) * 0.09).toFixed(2)),
+    dur: Number((3.4 + (i % 6) * 0.7).toFixed(2)),
+    delay: Number(((i * 0.37) % 5).toFixed(2)),
     sparkle: isSparkle,
   };
 });
@@ -47,6 +53,7 @@ export function SpaceBackdrop() {
     <div
       aria-hidden="true"
       data-testid="space-backdrop"
+      style={{ contain: "strict" }}
       className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
     >
       {/* Deep obsidian / midnight-slate space gradient with subtle cool nebula wisps */}
@@ -63,7 +70,7 @@ export function SpaceBackdrop() {
         }}
       />
 
-      {/* Faint concentric dashed orbital rings */}
+      {/* Single composite SVG for orbital rings + entire starfield */}
       <svg
         viewBox="0 0 1200 800"
         preserveAspectRatio="xMidYMid slice"
@@ -82,51 +89,45 @@ export function SpaceBackdrop() {
             transform="rotate(-7 600 400)"
           />
         </g>
-      </svg>
 
-      {/* Twinkling starfield */}
-      {STARFIELD.map((star, idx) => {
-        const style = {
-          left: `${star.x}%`,
-          top: `${star.y}%`,
-          "--star-min-op": String(star.minOp),
-          "--star-max-op": String(star.maxOp),
-          "--twinkle-dur": `${star.dur}s`,
-          "--twinkle-delay": `${star.delay}s`,
-        } as CSSProperties;
+        <g>
+          {STARFIELD.map((star, idx) => {
+            const twinkleStyle = star.twinkle
+              ? ({
+                  "--star-min-op": String(star.minOp),
+                  "--star-max-op": String(star.maxOp),
+                  "--twinkle-dur": `${star.dur}s`,
+                  "--twinkle-delay": `${star.delay}s`,
+                } as CSSProperties)
+              : undefined;
 
-        if (star.sparkle) {
-          return (
-            <svg
-              key={idx}
-              viewBox="0 0 16 16"
-              width={star.size}
-              height={star.size}
-              style={style}
-              className="space-star absolute"
-            >
-              <path
-                d="M8 0 L9.4 6.6 L16 8 L9.4 9.4 L8 16 L6.6 9.4 L0 8 L6.6 6.6 Z"
+            if (star.sparkle) {
+              return (
+                <path
+                  key={idx}
+                  d={`M ${star.cx} ${star.cy - 4.5} L ${star.cx + 0.9} ${star.cy - 0.9} L ${star.cx + 4.5} ${star.cy} L ${star.cx + 0.9} ${star.cy + 0.9} L ${star.cx} ${star.cy + 4.5} L ${star.cx - 0.9} ${star.cy + 0.9} L ${star.cx - 4.5} ${star.cy} L ${star.cx - 0.9} ${star.cy - 0.9} Z`}
+                  fill={star.color}
+                  style={twinkleStyle}
+                  className="space-star"
+                />
+              );
+            }
+
+            return (
+              <circle
+                key={idx}
+                cx={star.cx}
+                cy={star.cy}
+                r={star.r}
                 fill={star.color}
+                opacity={star.twinkle ? undefined : star.opacity}
+                style={twinkleStyle}
+                className={star.twinkle ? "space-star" : undefined}
               />
-            </svg>
-          );
-        }
-
-        return (
-          <span
-            key={idx}
-            style={{
-              ...style,
-              width: `${star.size}px`,
-              height: `${star.size}px`,
-              backgroundColor: star.color,
-              boxShadow: star.size > 2.2 ? `0 0 6px ${star.color}66` : undefined,
-            }}
-            className="space-star absolute rounded-full"
-          />
-        );
-      })}
+            );
+          })}
+        </g>
+      </svg>
 
       {/* Subtle occasional silver-white shooting stars */}
       <span
@@ -139,17 +140,6 @@ export function SpaceBackdrop() {
           } as CSSProperties
         }
         className="space-shooting-star absolute h-px w-24 bg-gradient-to-l from-transparent via-[#E2E8F0]/55 to-[#F2F1EE]"
-      />
-      <span
-        style={
-          {
-            top: "38%",
-            left: "42%",
-            "--shoot-dur": "17s",
-            "--shoot-delay": "8s",
-          } as CSSProperties
-        }
-        className="space-shooting-star absolute h-px w-20 bg-gradient-to-l from-transparent via-[#94A3B8]/45 to-[#E2E8F0]"
       />
 
       {/* Planet 1: Ringed obsidian-silver gas giant (upper-right quadrant) */}

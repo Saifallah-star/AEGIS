@@ -166,6 +166,7 @@ function resolveCenterExclusion(
 }
 
 export function FloatingAgentsHero() {
+  const sectionRef = useRef<HTMLElement | null>(null);
   const arenaRef = useRef<HTMLDivElement | null>(null);
   const centerRef = useRef<HTMLDivElement | null>(null);
   const elRefs = useRef<Record<string, HTMLAnchorElement | null>>({});
@@ -280,10 +281,13 @@ export function FloatingAgentsHero() {
       };
     }
 
-    let rafId = 0;
+    let rafId: number | null = null;
     let lastTs = performance.now();
+    let isInView = true;
 
     const step = (ts: number) => {
+      rafId = null;
+      if (!isInView || document.hidden) return;
       const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
       lastTs = ts;
 
@@ -366,11 +370,46 @@ export function FloatingAgentsHero() {
       rafId = window.requestAnimationFrame(step);
     };
 
-    rafId = window.requestAnimationFrame(step);
+    const startLoop = () => {
+      if (rafId === null && isInView && !document.hidden) {
+        lastTs = performance.now();
+        rafId = window.requestAnimationFrame(step);
+      }
+    };
+
+    const stopLoop = () => {
+      if (rafId !== null) {
+        window.cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+    };
+
+    let io: IntersectionObserver | null = null;
+    if (typeof IntersectionObserver === "function" && sectionRef.current) {
+      io = new IntersectionObserver(
+        (entries) => {
+          isInView = entries.some((entry) => entry.isIntersecting);
+          if (isInView) startLoop();
+          else stopLoop();
+        },
+        { threshold: 0.01 }
+      );
+      io.observe(sectionRef.current);
+    }
+
+    const onVisibility = () => {
+      if (document.hidden) stopLoop();
+      else startLoop();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+
+    startLoop();
 
     return () => {
       window.removeEventListener("resize", handleResize);
-      window.cancelAnimationFrame(rafId);
+      document.removeEventListener("visibilitychange", onVisibility);
+      io?.disconnect();
+      stopLoop();
     };
     // orderedAgents derived from static catalog
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -483,6 +522,7 @@ export function FloatingAgentsHero() {
 
   return (
     <section
+      ref={sectionRef}
       id="agents"
       className="relative flex min-h-[calc(100svh-3rem)] w-full flex-col items-center justify-center overflow-hidden bg-transparent px-6 py-16 md:px-14"
     >
@@ -547,6 +587,7 @@ export function FloatingAgentsHero() {
                 src={assetUrl(agent.mascotAsset)}
                 alt={`${agent.name} mascot`}
                 draggable={false}
+                decoding="async"
                 style={{
                   filter:
                     isHovered || isDragging
@@ -574,9 +615,11 @@ export function FloatingAgentsHero() {
         <img
           src={assetUrl("AEGIS.png")}
           alt="AEGIS main emblem"
+          fetchPriority="high"
+          decoding="async"
           className="mb-5 h-32 w-32 object-contain drop-shadow-[0_12px_32px_rgba(0,0,0,0.55)] md:h-36 md:w-36"
         />
-        <p className="hud-label mb-4 border border-[#3B4656]/80 bg-[#12161F]/78 px-3.5 py-1.5 text-[#1F9D8B] backdrop-blur-md">
+        <p className="hud-label mb-4 border border-[#3B4656]/80 bg-[#12161F]/92 px-3.5 py-1.5 text-[#1F9D8B]">
           {catalog.totals.skillCount} Skills · {catalog.totals.subagentCount} Subagents ·{" "}
           {lanes.length} Lanes
         </p>
@@ -597,7 +640,7 @@ export function FloatingAgentsHero() {
           </Link>
           <Link
             to="/install"
-            className="hud-label w-full border border-[#3B4656]/90 bg-[#12161F]/78 px-6 py-3.5 text-center text-[#F2F1EE] backdrop-blur-md transition-all hover:-translate-y-0.5 hover:border-[#D4A037] sm:w-auto"
+            className="hud-label w-full border border-[#3B4656]/90 bg-[#12161F]/92 px-6 py-3.5 text-center text-[#F2F1EE] transition-all hover:-translate-y-0.5 hover:border-[#D4A037] sm:w-auto"
           >
             Install AEGIS
           </Link>
@@ -605,7 +648,7 @@ export function FloatingAgentsHero() {
 
         <div
           aria-label="Repository summary metrics"
-          className="pointer-events-auto mt-10 grid w-full grid-cols-2 gap-px border border-[#3B4656]/80 bg-[#3B4656]/70 backdrop-blur-md sm:grid-cols-4"
+          className="pointer-events-auto mt-10 grid w-full grid-cols-2 gap-px border border-[#3B4656]/80 bg-[#3B4656]/70 sm:grid-cols-4"
         >
           <div className="bg-[#12161F]/80 px-4 py-3.5">
             <p className="font-display text-xl font-bold text-[#F2F1EE]">
@@ -649,6 +692,7 @@ export function FloatingAgentsHero() {
               <img
                 src={assetUrl(agent.mascotAsset)}
                 alt={`${agent.name} mascot`}
+                decoding="async"
                 className="h-20 w-20 object-contain transition-transform duration-200 hover:scale-115"
               />
               <span className="hud-label text-[9px] text-[#F2F1EE]">{agent.name}</span>

@@ -19,7 +19,7 @@ export function WorkbenchShell({ sections, children }: WorkbenchShellProps) {
           <main id="main" className="flex-1 bg-transparent">
             {children}
           </main>
-          <footer className="flex flex-col gap-3 border-t border-[#3B4656]/70 bg-[#0B0D13]/72 px-6 py-8 backdrop-blur-md md:flex-row md:items-center md:justify-between md:px-14">
+          <footer className="flex flex-col gap-3 border-t border-[#3B4656]/70 bg-[#0B0D13]/92 px-6 py-8 md:flex-row md:items-center md:justify-between md:px-14">
             <p className="hud-label text-[#94A3B8]">
               © 2026 AEGIS · MIT License · Shipped main branch
             </p>
@@ -57,7 +57,7 @@ interface SectionEyebrowProps {
 
 export function SectionEyebrow({ number, title, meta }: SectionEyebrowProps) {
   return (
-    <div className="sticky top-12 z-30 border-y border-[#3B4656]/80 bg-[#0B0D13]/82 backdrop-blur-md">
+    <div className="sticky top-12 z-30 border-y border-[#3B4656]/80 bg-[#0B0D13]/94">
       <div className="flex items-center justify-between gap-4 px-6 py-4 md:px-14">
         <p className="font-display text-lg font-bold tracking-tight text-[#F2F1EE] md:text-2xl">
           <span className="font-mono-code text-sm font-semibold text-[#D4A037] md:text-base">

@@ -30,77 +30,202 @@ function fallbackSectionPct(index: number, total: number): number {
 export function PageRulerRail({ sections }: PageRulerRailProps) {
   const railRef = useRef<HTMLDivElement>(null);
   const navRef = useRef<HTMLElement>(null);
-  const draggingRef = useRef(false);
+  const playheadRef = useRef<HTMLDivElement>(null);
+  const ghostRef = useRef<HTMLDivElement>(null);
+  const ghostTextRef = useRef<HTMLSpanElement>(null);
+  const tickRefs = useRef<(HTMLSpanElement | null)[]>([]);
+  const tickLabelRefs = useRef<(HTMLSpanElement | null)[]>([]);
+  const checkpointRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const checkpointTextRefs = useRef<(HTMLSpanElement | null)[]>([]);
+  const checkpointDotRefs = useRef<(HTMLSpanElement | null)[]>([]);
 
-  const [progress, setProgress] = useState(0);
-  const [hoverPct, setHoverPct] = useState<number | null>(null);
-  const [hoverY, setHoverY] = useState<number | null>(null);
-  const [hoverStrength, setHoverStrength] = useState<number>(0);
-  const [railHeight, setRailHeight] = useState<number>(FALLBACK_RAIL_HEIGHT);
+  const draggingRef = useRef(false);
+  const rafRef = useRef<number | null>(null);
+  const stateRef = useRef({
+    progress: 0,
+    hoverPct: null as number | null,
+    hoverY: null as number | null,
+    hoverStrength: 0,
+    railHeight: FALLBACK_RAIL_HEIGHT,
+    activeIndex: 0,
+    positions: sections.map((_, i) => fallbackSectionPct(i, sections.length)),
+  });
+
+  // Only React state for activeIndex so scrolling/hovering triggers ZERO re-renders per frame
   const [activeIndex, setActiveIndex] = useState(0);
-  const [sectionPositions, setSectionPositions] = useState<number[]>(() =>
-    sections.map((_, i) => fallbackSectionPct(i, sections.length))
+
+  const paintWave = useCallback(() => {
+    rafRef.current = null;
+    const st = stateRef.current;
+    const spanPx = Math.max(1, st.railHeight - EDGE_PAD * 2);
+
+    // Update ticks directly in DOM
+    for (let i = 0; i <= TOTAL_TICKS; i++) {
+      const el = tickRefs.current[i];
+      if (!el) continue;
+      const isMajor = i % MAJOR_STEP === 0;
+      const tickPct = i / TOTAL_TICKS;
+      const tickY = EDGE_PAD + spanPx * tickPct;
+      const rawInfluence =
+        st.hoverY !== null && st.hoverStrength > 0
+          ? Math.exp(-Math.pow((tickY - st.hoverY) / WAVE_SIGMA, 2))
+          : 0;
+      const influence = rawInfluence * st.hoverStrength;
+      const baseWidth = isMajor ? 14 : 7;
+      const widthPx = baseWidth + influence * 46;
+      const heightPx = 1 + influence * 2.2;
+      const bgColor =
+        influence > 0.78
+          ? "#D4A037"
+          : influence > 0.35
+            ? "#F2F1EE"
+            : influence > 0.14
+              ? "#CBD5E1"
+              : isMajor
+                ? "rgba(203, 213, 225, 0.58)"
+                : "rgba(148, 163, 184, 0.32)";
+
+      el.style.width = `${widthPx.toFixed(1)}px`;
+      el.style.height = `${heightPx.toFixed(2)}px`;
+      el.style.backgroundColor = bgColor;
+      el.setAttribute("data-influence", influence.toFixed(3));
+
+      const labelEl = tickLabelRefs.current[i];
+      if (labelEl) {
+        labelEl.style.color = influence > 0.35 ? "#F2F1EE" : "rgba(148, 163, 184, 0.8)";
+        labelEl.style.fontWeight = influence > 0.35 ? "700" : "400";
+      }
+    }
+
+    // Update section checkpoint words directly in DOM
+    for (let idx = 0; idx < sections.length; idx++) {
+      const btn = checkpointRefs.current[idx];
+      if (!btn) continue;
+      const pct = st.positions[idx] ?? fallbackSectionPct(idx, sections.length);
+      const checkpointY = EDGE_PAD + spanPx * pct;
+      const rawInfluence =
+        st.hoverY !== null && st.hoverStrength > 0
+          ? Math.exp(-Math.pow((checkpointY - st.hoverY) / WAVE_SIGMA, 2))
+          : 0;
+      const influence = rawInfluence * st.hoverStrength;
+      const scale = 1 + 0.65 * influence;
+      const shiftX = -(influence * 14);
+      const highlighted = idx === st.activeIndex || influence > 0.25;
+
+      btn.style.top = `calc(${EDGE_PAD}px + (100% - ${EDGE_PAD * 2}px) * ${pct})`;
+      btn.style.transform = `translate3d(${shiftX.toFixed(1)}px, -50%, 0) scale(${scale.toFixed(3)})`;
+      btn.setAttribute("data-wave-scale", scale.toFixed(3));
+
+      const textEl = checkpointTextRefs.current[idx];
+      if (textEl) {
+        textEl.style.fontWeight = highlighted ? "700" : "500";
+        textEl.style.opacity = highlighted ? "1" : "0.85";
+      }
+      const dotEl = checkpointDotRefs.current[idx];
+      if (dotEl) {
+        dotEl.style.backgroundColor = highlighted ? "#D4A037" : "rgba(242, 241, 238, 0.65)";
+      }
+    }
+
+    // Update playhead & ARIA value
+    if (playheadRef.current) {
+      playheadRef.current.style.top = `calc(${EDGE_PAD}px + (100% - ${EDGE_PAD * 2}px) * ${st.progress})`;
+    }
+    if (railRef.current) {
+      railRef.current.setAttribute("aria-valuenow", String(Math.round(st.progress * 100)));
+    }
+
+    // Update hover ghost cursor
+    if (ghostRef.current) {
+      if (st.hoverPct !== null && st.hoverStrength > 0.5) {
+        ghostRef.current.style.display = "flex";
+        ghostRef.current.style.top = `calc(${EDGE_PAD}px + (100% - ${EDGE_PAD * 2}px) * ${st.hoverPct})`;
+        if (ghostTextRef.current) {
+          ghostTextRef.current.textContent = String(Math.round(st.hoverPct * 100));
+        }
+      } else {
+        ghostRef.current.style.display = "none";
+      }
+    }
+  }, [sections]);
+
+  const schedulePaint = useCallback(
+    (immediate = false) => {
+      if (immediate) {
+        if (rafRef.current !== null) {
+          window.cancelAnimationFrame(rafRef.current);
+          rafRef.current = null;
+        }
+        paintWave();
+        return;
+      }
+      if (rafRef.current === null) {
+        rafRef.current = window.requestAnimationFrame(paintWave);
+      }
+    },
+    [paintWave]
   );
 
-  const measureRailHeight = useCallback(() => {
+  const measureAndSyncScroll = useCallback(() => {
+    const st = stateRef.current;
     const rect = railRef.current?.getBoundingClientRect();
-    const measured =
+    st.railHeight =
       rect && rect.height > 0 ? rect.height : window.innerHeight || FALLBACK_RAIL_HEIGHT;
-    setRailHeight(measured);
-    return measured;
-  }, []);
 
-  const updateScrollState = useCallback(() => {
     const doc = document.documentElement;
     const maxScroll = Math.max(0, doc.scrollHeight - window.innerHeight);
-    const pct = maxScroll > 0 ? clamp01(window.scrollY / maxScroll) : 0;
-    setProgress(pct);
-    measureRailHeight();
+    st.progress = maxScroll > 0 ? clamp01(window.scrollY / maxScroll) : 0;
 
-    if (sections.length === 0) return;
+    if (sections.length > 0) {
+      st.positions = sections.map((sec, idx) => {
+        if (maxScroll <= 0) return fallbackSectionPct(idx, sections.length);
+        const el = document.getElementById(sec.id);
+        if (!el) return fallbackSectionPct(idx, sections.length);
+        const docTop = el.getBoundingClientRect().top + window.scrollY;
+        return clamp01(docTop / maxScroll);
+      });
 
-    const nextPositions = sections.map((sec, idx) => {
-      if (maxScroll <= 0) {
-        return fallbackSectionPct(idx, sections.length);
-      }
-      const el = document.getElementById(sec.id);
-      if (!el) return fallbackSectionPct(idx, sections.length);
-      const docTop = el.getBoundingClientRect().top + window.scrollY;
-      return clamp01(docTop / maxScroll);
-    });
-    setSectionPositions(nextPositions);
-
-    const flipLine = window.innerHeight * 0.25;
-    let current = 0;
-    for (let i = 0; i < sections.length; i++) {
-      const el = document.getElementById(sections[i].id);
-      if (el) {
-        const rect = el.getBoundingClientRect();
-        if (rect.top <= flipLine) {
+      const flipLine = window.innerHeight * 0.25;
+      let current = 0;
+      for (let i = 0; i < sections.length; i++) {
+        const el = document.getElementById(sections[i].id);
+        if (el && el.getBoundingClientRect().top <= flipLine) {
           current = i;
         }
       }
+      if (current !== st.activeIndex) {
+        st.activeIndex = current;
+        setActiveIndex(current);
+      }
     }
-    setActiveIndex(current);
-  }, [measureRailHeight, sections]);
+
+    schedulePaint(true);
+  }, [schedulePaint, sections]);
 
   useEffect(() => {
-    updateScrollState();
-    window.addEventListener("scroll", updateScrollState, { passive: true });
-    window.addEventListener("resize", updateScrollState);
+    stateRef.current.positions = sections.map((_, i) => fallbackSectionPct(i, sections.length));
+    measureAndSyncScroll();
+    const onScroll = () => measureAndSyncScroll();
+    const onResize = () => measureAndSyncScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onResize);
 
     let resizeObserver: ResizeObserver | null = null;
     if (typeof ResizeObserver === "function" && document.body) {
-      resizeObserver = new ResizeObserver(() => updateScrollState());
+      resizeObserver = new ResizeObserver(() => measureAndSyncScroll());
       resizeObserver.observe(document.body);
     }
 
     return () => {
-      window.removeEventListener("scroll", updateScrollState);
-      window.removeEventListener("resize", updateScrollState);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onResize);
       resizeObserver?.disconnect();
+      if (rafRef.current !== null) {
+        window.cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
     };
-  }, [updateScrollState]);
+  }, [measureAndSyncScroll, sections]);
 
   // Wide passive proximity trigger zone extending 240px from the right edge
   useEffect(() => {
@@ -113,6 +238,7 @@ export function PageRulerRail({ sections }: PageRulerRailProps) {
       const vw = window.innerWidth;
       if (!vw || vw < 1024) return;
       const distFromRight = vw - e.clientX;
+      const st = stateRef.current;
       if (distFromRight <= PROXIMITY_RADIUS && distFromRight >= -16) {
         const prox = clamp01(
           1 - Math.max(0, distFromRight - RAIL_WIDTH) / (PROXIMITY_RADIUS - RAIL_WIDTH)
@@ -120,22 +246,28 @@ export function PageRulerRail({ sections }: PageRulerRailProps) {
         const rect = railRef.current?.getBoundingClientRect();
         const top = rect ? rect.top : 0;
         const h = rect && rect.height > 0 ? rect.height : window.innerHeight || FALLBACK_RAIL_HEIGHT;
-        const relY = e.clientY - top;
-        setHoverY(relY);
-        setHoverStrength(prox);
-        setHoverPct(distFromRight <= RAIL_WIDTH ? clamp01((relY - EDGE_PAD) / Math.max(1, h - EDGE_PAD * 2)) : null);
-      } else {
-        setHoverStrength(0);
-        setHoverY(null);
-        setHoverPct(null);
+        st.railHeight = h;
+        st.hoverY = e.clientY - top;
+        st.hoverStrength = prox;
+        st.hoverPct =
+          distFromRight <= RAIL_WIDTH
+            ? clamp01((st.hoverY - EDGE_PAD) / Math.max(1, h - EDGE_PAD * 2))
+            : null;
+        schedulePaint(false);
+      } else if (st.hoverStrength !== 0) {
+        st.hoverStrength = 0;
+        st.hoverY = null;
+        st.hoverPct = null;
+        schedulePaint(false);
       }
     };
 
     const handleWindowPointerLeave = () => {
-      if (!draggingRef.current) {
-        setHoverStrength(0);
-        setHoverY(null);
-        setHoverPct(null);
+      if (!draggingRef.current && stateRef.current.hoverStrength !== 0) {
+        stateRef.current.hoverStrength = 0;
+        stateRef.current.hoverY = null;
+        stateRef.current.hoverPct = null;
+        schedulePaint(false);
       }
     };
 
@@ -145,52 +277,54 @@ export function PageRulerRail({ sections }: PageRulerRailProps) {
       window.removeEventListener("pointermove", handleWindowPointerMove);
       document.removeEventListener("pointerleave", handleWindowPointerLeave);
     };
-  }, []);
+  }, [schedulePaint]);
 
-  const getRelativeY = useCallback(
-    (clientY: number) => {
-      const rect = railRef.current?.getBoundingClientRect();
-      const top = rect ? rect.top : 0;
-      const h = rect && rect.height > 0 ? rect.height : railHeight || FALLBACK_RAIL_HEIGHT;
-      return { relY: clientY - top, height: h };
-    },
-    [railHeight]
-  );
-
-  const scrubToClientY = useCallback((clientY: number) => {
+  const getRelativeY = useCallback((clientY: number) => {
     const rect = railRef.current?.getBoundingClientRect();
-    const top = rect ? rect.top + EDGE_PAD : EDGE_PAD;
-    const h = rect && rect.height > 0 ? rect.height : window.innerHeight || FALLBACK_RAIL_HEIGHT;
-    const span = Math.max(1, h - EDGE_PAD * 2);
-    const targetPct = clamp01((clientY - top) / span);
-    const doc = document.documentElement;
-    const maxScroll = Math.max(0, doc.scrollHeight - window.innerHeight);
-    setProgress(targetPct);
-    window.scrollTo({ top: targetPct * maxScroll, behavior: "auto" });
+    const top = rect ? rect.top : 0;
+    const h =
+      rect && rect.height > 0
+        ? rect.height
+        : stateRef.current.railHeight || window.innerHeight || FALLBACK_RAIL_HEIGHT;
+    return { relY: clientY - top, height: h };
   }, []);
+
+  const scrubToClientY = useCallback(
+    (clientY: number) => {
+      const { relY, height } = getRelativeY(clientY);
+      const span = Math.max(1, height - EDGE_PAD * 2);
+      const targetPct = clamp01((relY - EDGE_PAD) / span);
+      const doc = document.documentElement;
+      const maxScroll = Math.max(0, doc.scrollHeight - window.innerHeight);
+      stateRef.current.progress = targetPct;
+      window.scrollTo({ top: targetPct * maxScroll, behavior: "auto" });
+      schedulePaint(true);
+    },
+    [getRelativeY, schedulePaint]
+  );
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     draggingRef.current = true;
     e.currentTarget.setPointerCapture?.(e.pointerId);
     const { relY, height } = getRelativeY(e.clientY);
-    setHoverY(relY);
-    setHoverStrength(1);
-    setHoverPct(clamp01((relY - EDGE_PAD) / Math.max(1, height - EDGE_PAD * 2)));
+    stateRef.current.railHeight = height;
+    stateRef.current.hoverY = relY;
+    stateRef.current.hoverStrength = 1;
+    stateRef.current.hoverPct = clamp01((relY - EDGE_PAD) / Math.max(1, height - EDGE_PAD * 2));
     scrubToClientY(e.clientY);
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     const { relY, height } = getRelativeY(e.clientY);
     const span = Math.max(1, height - EDGE_PAD * 2);
-    const pct = clamp01((relY - EDGE_PAD) / span);
-    setHoverY(relY);
-    setHoverStrength(1);
-    setHoverPct(pct);
-    if (height !== railHeight) {
-      setRailHeight(height);
-    }
+    stateRef.current.railHeight = height;
+    stateRef.current.hoverY = relY;
+    stateRef.current.hoverStrength = 1;
+    stateRef.current.hoverPct = clamp01((relY - EDGE_PAD) / span);
     if (draggingRef.current) {
       scrubToClientY(e.clientY);
+    } else {
+      schedulePaint(true);
     }
   };
 
@@ -217,7 +351,27 @@ export function PageRulerRail({ sections }: PageRulerRailProps) {
     }
   };
 
+  const clearHover = () => {
+    if (!draggingRef.current) {
+      stateRef.current.hoverPct = null;
+      stateRef.current.hoverY = null;
+      stateRef.current.hoverStrength = 0;
+      schedulePaint(true);
+    }
+  };
+
+  const focusCheckpoint = (idx: number) => {
+    const st = stateRef.current;
+    const pct = st.positions[idx] ?? fallbackSectionPct(idx, sections.length);
+    const spanPx = Math.max(1, st.railHeight - EDGE_PAD * 2);
+    st.hoverY = EDGE_PAD + spanPx * pct;
+    st.hoverStrength = 1;
+    st.hoverPct = pct;
+    schedulePaint(true);
+  };
+
   const jumpToSection = (sectionId: string, index: number) => {
+    stateRef.current.activeIndex = index;
     setActiveIndex(index);
     const el = document.getElementById(sectionId);
     if (el) {
@@ -225,77 +379,53 @@ export function PageRulerRail({ sections }: PageRulerRailProps) {
     }
   };
 
-  const clearHover = () => {
-    if (!draggingRef.current) {
-      setHoverPct(null);
-      setHoverY(null);
-      setHoverStrength(0);
-    }
-  };
-
-  const spanPx = Math.max(1, railHeight - EDGE_PAD * 2);
-  const pctValue = Math.round(progress * 100);
-
   return (
     <div className="pointer-events-none fixed inset-y-0 right-0 z-40 hidden lg:block">
       {/* Crisp white section checkpoint words aligned beside their ruler ticks */}
       <nav ref={navRef} aria-label="Sections">
         {sections.map((sec, idx) => {
-          const pct = sectionPositions[idx] ?? fallbackSectionPct(idx, sections.length);
-          const checkpointY = EDGE_PAD + spanPx * pct;
-          const rawInfluence =
-            hoverY !== null
-              ? Math.exp(-Math.pow((checkpointY - hoverY) / WAVE_SIGMA, 2))
-              : 0;
-          const influence = rawInfluence * hoverStrength;
-          const scale = 1 + 0.65 * influence;
-          const shiftX = -(influence * 14);
+          const pct = fallbackSectionPct(idx, sections.length);
           const isActive = idx === activeIndex;
-          const highlighted = isActive || influence > 0.25;
-
           return (
             <button
               key={sec.id}
+              ref={(el) => {
+                checkpointRefs.current[idx] = el;
+              }}
               type="button"
               aria-label={`${sec.number} ${sec.label}`}
               aria-current={isActive ? "location" : undefined}
               data-checkpoint-id={sec.id}
-              data-wave-scale={scale.toFixed(3)}
+              data-wave-scale="1.000"
               onClick={() => jumpToSection(sec.id, idx)}
-              onPointerEnter={() => {
-                setHoverY(checkpointY);
-                setHoverStrength(1);
-                setHoverPct(pct);
-              }}
-              onPointerMove={() => {
-                setHoverY(checkpointY);
-                setHoverStrength(1);
-                setHoverPct(pct);
-              }}
+              onPointerEnter={() => focusCheckpoint(idx)}
+              onPointerMove={() => focusCheckpoint(idx)}
               onPointerLeave={clearHover}
-              onFocus={() => {
-                setHoverY(checkpointY);
-                setHoverStrength(1);
-                setHoverPct(pct);
-              }}
+              onFocus={() => focusCheckpoint(idx)}
               onBlur={clearHover}
               style={{
                 top: `calc(${EDGE_PAD}px + (100% - ${EDGE_PAD * 2}px) * ${pct})`,
-                transform: `translate3d(${shiftX.toFixed(1)}px, -50%, 0) scale(${scale.toFixed(3)})`,
+                transform: "translate3d(0px, -50%, 0) scale(1)",
               }}
-              className="wave-checkpoint pointer-events-auto fixed right-[86px] flex cursor-pointer items-center gap-2 bg-[#0B0D13]/65 px-2 py-0.5 text-right backdrop-blur-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4A037]"
+              className="wave-checkpoint pointer-events-auto fixed right-[86px] flex cursor-pointer items-center gap-2 bg-[#0B0D13]/88 px-2 py-0.5 text-right focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4A037]"
             >
               <span
+                ref={(el) => {
+                  checkpointTextRefs.current[idx] = el;
+                }}
                 className={`hud-label whitespace-nowrap text-[10px] tracking-[0.14em] text-[#F2F1EE] ${
-                  highlighted ? "font-bold opacity-100" : "font-medium opacity-85"
+                  isActive ? "font-bold opacity-100" : "font-medium opacity-85"
                 }`}
               >
                 {sec.label}
               </span>
               <span
+                ref={(el) => {
+                  checkpointDotRefs.current[idx] = el;
+                }}
                 aria-hidden="true"
-                className={`block h-1.5 w-1.5 shrink-0 transition-colors ${
-                  highlighted ? "bg-[#D4A037]" : "bg-[#F2F1EE]/65"
+                className={`block h-1.5 w-1.5 shrink-0 ${
+                  isActive ? "bg-[#D4A037]" : "bg-[#F2F1EE]/65"
                 }`}
               />
             </button>
@@ -311,7 +441,7 @@ export function PageRulerRail({ sections }: PageRulerRailProps) {
         aria-label="Page position"
         aria-valuemin={0}
         aria-valuemax={100}
-        aria-valuenow={pctValue}
+        aria-valuenow={0}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
@@ -325,25 +455,7 @@ export function PageRulerRail({ sections }: PageRulerRailProps) {
             const isMajor = i % MAJOR_STEP === 0;
             const isTen = i % 10 === 0;
             const tickPct = i / TOTAL_TICKS;
-            const tickY = EDGE_PAD + spanPx * tickPct;
-            const rawInfluence =
-              hoverY !== null
-                ? Math.exp(-Math.pow((tickY - hoverY) / WAVE_SIGMA, 2))
-                : 0;
-            const influence = rawInfluence * hoverStrength;
             const baseWidth = isMajor ? 14 : 7;
-            const widthPx = baseWidth + influence * 46;
-            const heightPx = 1 + influence * 2.2;
-            const bgColor =
-              influence > 0.78
-                ? "#D4A037"
-                : influence > 0.35
-                  ? "#F2F1EE"
-                  : influence > 0.14
-                    ? "#CBD5E1"
-                    : isMajor
-                      ? "rgba(203, 213, 225, 0.58)"
-                      : "rgba(148, 163, 184, 0.32)";
             const topStyle = `calc(${EDGE_PAD}px + (100% - ${EDGE_PAD * 2}px) * ${tickPct})`;
 
             return (
@@ -354,20 +466,26 @@ export function PageRulerRail({ sections }: PageRulerRailProps) {
               >
                 {isTen && (
                   <span
-                    className={`font-mono-code mr-1.5 text-[9px] transition-colors ${
-                      influence > 0.35 ? "font-bold text-[#F2F1EE]" : "text-[#94A3B8]/80"
-                    }`}
+                    ref={(el) => {
+                      tickLabelRefs.current[i] = el;
+                    }}
+                    className="font-mono-code mr-1.5 text-[9px] text-[#94A3B8]/80"
                   >
                     {String(i).padStart(2, "0")}
                   </span>
                 )}
                 <span
+                  ref={(el) => {
+                    tickRefs.current[i] = el;
+                  }}
                   data-tick-index={i}
-                  data-influence={influence.toFixed(3)}
+                  data-influence="0.000"
                   style={{
-                    width: `${widthPx.toFixed(1)}px`,
-                    height: `${heightPx.toFixed(2)}px`,
-                    backgroundColor: bgColor,
+                    width: `${baseWidth}px`,
+                    height: "1px",
+                    backgroundColor: isMajor
+                      ? "rgba(203, 213, 225, 0.58)"
+                      : "rgba(148, 163, 184, 0.32)",
                   }}
                   className="wave-tick block"
                 />
@@ -376,25 +494,24 @@ export function PageRulerRail({ sections }: PageRulerRailProps) {
           })}
 
           {/* Hover ghost cursor */}
-          {hoverPct !== null && hoverStrength > 0.5 && (
-            <div
-              style={{
-                top: `calc(${EDGE_PAD}px + (100% - ${EDGE_PAD * 2}px) * ${hoverPct})`,
-              }}
-              className="pointer-events-none absolute right-0 left-0 flex -translate-y-1/2 items-center justify-end"
+          <div
+            ref={ghostRef}
+            style={{ display: "none" }}
+            className="pointer-events-none absolute right-0 left-0 -translate-y-1/2 items-center justify-end"
+          >
+            <span
+              ref={ghostTextRef}
+              className="font-mono-code mr-1 bg-[#F2F1EE] px-1 text-[8px] font-bold text-[#0B0B0C]"
             >
-              <span className="font-mono-code mr-1 bg-[#F2F1EE] px-1 text-[8px] font-bold text-[#0B0B0C]">
-                {Math.round(hoverPct * 100)}
-              </span>
-              <span className="block h-[1px] flex-1 bg-[#F2F1EE]/65" />
-            </div>
-          )}
+              0
+            </span>
+            <span className="block h-[1px] flex-1 bg-[#F2F1EE]/65" />
+          </div>
 
           {/* Live active scroll playhead */}
           <div
-            style={{
-              top: `calc(${EDGE_PAD}px + (100% - ${EDGE_PAD * 2}px) * ${progress})`,
-            }}
+            ref={playheadRef}
+            style={{ top: `${EDGE_PAD}px` }}
             className="pointer-events-none absolute right-0 left-0 flex -translate-y-1/2 items-center"
           >
             <span className="block h-[2px] w-full bg-[#D4A037]" />

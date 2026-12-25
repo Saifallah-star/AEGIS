@@ -177,16 +177,20 @@
     filter 240ms ease;
 }
 
-/* Deep-space backdrop animations for hero section */
+/* Offscreen layout/paint skipping for long scroll-through sections */
+.perf-section {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 720px;
+}
+
+/* Deep-space backdrop animations for hero & global canvas (opacity-only stars) */
 @keyframes star-twinkle {
   0%,
   100% {
     opacity: var(--star-min-op, 0.25);
-    transform: scale(0.85);
   }
   50% {
-    opacity: var(--star-max-op, 0.95);
-    transform: scale(1.2);
+    opacity: var(--star-max-op, 0.92);
   }
 }
 

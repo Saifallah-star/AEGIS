@@ -20,9 +20,11 @@ const OVERVIEW_SECTIONS = [
 
 function RevealBlock({
   id,
+  perf = false,
   children,
 }: {
   id: string;
+  perf?: boolean;
   children: ReactNode;
 }) {
   const { ref, isVisible } = useScrollReveal<HTMLDivElement>();
@@ -30,7 +32,7 @@ function RevealBlock({
     <div
       id={id}
       ref={ref}
-      className={`scroll-mt-12 reveal-section ${isVisible ? "is-visible" : ""}`}
+      className={`scroll-mt-12 reveal-section ${perf ? "perf-section" : ""} ${isVisible ? "is-visible" : ""}`}
     >
       {children}
     </div>
@@ -62,7 +64,7 @@ export function OverviewPage() {
           meta="Evidence-labeled metrics & models"
         />
         <section className="bg-transparent">
-          <div className="flex flex-col gap-3 border-b border-[#3B4656]/60 bg-[#0D1017]/65 px-6 py-12 backdrop-blur-md md:flex-row md:items-end md:justify-between md:px-14 md:py-16">
+          <div className="flex flex-col gap-3 border-b border-[#3B4656]/60 bg-[#0D1017]/90 px-6 py-12 md:flex-row md:items-end md:justify-between md:px-14 md:py-16">
             <div>
               <h2 className="font-display text-3xl font-bold text-[#F2F1EE] md:text-4xl">
                 Why skills and subagents outperform one giant chat
@@ -84,7 +86,7 @@ export function OverviewPage() {
       </RevealBlock>
 
       {/* 03 / Workflows */}
-      <RevealBlock id="workflows">
+      <RevealBlock id="workflows" perf>
         <SectionEyebrow
           number="03"
           title="Workflows"
@@ -94,7 +96,7 @@ export function OverviewPage() {
       </RevealBlock>
 
       {/* 04 / Catalog */}
-      <RevealBlock id="catalog">
+      <RevealBlock id="catalog" perf>
         <SectionEyebrow
           number="04"
           title="Catalog"
@@ -104,7 +106,7 @@ export function OverviewPage() {
       </RevealBlock>
 
       {/* 05 / Guide */}
-      <RevealBlock id="guide">
+      <RevealBlock id="guide" perf>
         <SectionEyebrow
           number="05"
           title="Guide"
@@ -114,7 +116,7 @@ export function OverviewPage() {
       </RevealBlock>
 
       {/* 06 / Install */}
-      <RevealBlock id="install">
+      <RevealBlock id="install" perf>
         <SectionEyebrow
           number="06"
           title="Install"

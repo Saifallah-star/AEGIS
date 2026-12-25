@@ -224,7 +224,7 @@ export function InstallContent({ embedded = false }: { embedded?: boolean }) {
           />
         )}
 
-        <div className="bg-[#0D1017]/65 px-6 py-12 backdrop-blur-md md:px-14 md:py-16">
+        <div className="bg-[#0D1017]/90 px-6 py-12 md:px-14 md:py-16">
           <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
             <div>
               <HeadingTag className="font-display text-3xl font-bold text-[#F2F1EE] md:text-4xl">
@@ -294,7 +294,7 @@ export function InstallContent({ embedded = false }: { embedded?: boolean }) {
           id={`${p}panel-${activeOption.id}`}
           role="tabpanel"
           aria-labelledby={`${p}tab-${activeOption.id}`}
-          className="border-t border-[#3B4656]/70 bg-[#161C27]/76 px-6 py-10 backdrop-blur-md md:px-14 md:py-12"
+          className="border-t border-[#3B4656]/70 bg-[#161C27]/92 px-6 py-10 md:px-14 md:py-12"
         >
           <p className="max-w-[760px] text-sm leading-relaxed text-[#94A3B8]">
             {activeOption.summary}
@@ -416,7 +416,7 @@ export function InstallContent({ embedded = false }: { embedded?: boolean }) {
         )}
 
         <div className="grid w-full grid-cols-1 gap-px bg-[#3B4656] lg:grid-cols-2">
-          <div className="tactile-card flex flex-col gap-5 bg-[#161C27]/76 p-7 backdrop-blur-md md:p-10">
+          <div className="tactile-card flex flex-col gap-5 bg-[#161C27]/92 p-7 md:p-10">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-display text-xl font-bold text-[#F2F1EE]">
                 Optional: Google EGM Plugin
@@ -459,7 +459,7 @@ export function InstallContent({ embedded = false }: { embedded?: boolean }) {
             </div>
           </div>
 
-          <div className="tactile-card flex flex-col gap-5 bg-[#161C27]/76 p-7 backdrop-blur-md md:p-10">
+          <div className="tactile-card flex flex-col gap-5 bg-[#161C27]/92 p-7 md:p-10">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <ShieldCheck
