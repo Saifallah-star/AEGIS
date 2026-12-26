@@ -56,10 +56,10 @@ const DRAG_THRESHOLD = 5;
 
 const FILTER_OPTIONS: Array<{ id: GraphFilter; label: string; dot?: string }> = [
   { id: "all", label: "All" },
-  { id: "concepts", label: "Core Concepts", dot: "#E2E8F0" },
-  { id: "fast-lane", label: "Fast Lane", dot: "#1F9D8B" },
-  { id: "standard-lane", label: "Standard Lane", dot: "#D4A037" },
-  { id: "full-aegis-lane", label: "Full AEGIS Lane", dot: "#60A5FA" },
+  { id: "concepts", label: "Core Concepts", dot: "#DCDCD8" },
+  { id: "fast-lane", label: "Fast Lane", dot: "#AAAAA6" },
+  { id: "standard-lane", label: "Standard Lane", dot: "#8A8A86" },
+  { id: "full-aegis-lane", label: "Full AEGIS Lane", dot: "#686A70" },
 ];
 
 function buildGraphData(): { nodes: GuideNode[]; edges: GuideEdge[] } {
@@ -71,7 +71,7 @@ function buildGraphData(): { nodes: GuideNode[]; edges: GuideEdge[] } {
       shortTag: "Start Here",
       kind: "hub",
       groups: ["concepts", "fast-lane", "standard-lane", "full-aegis-lane"],
-      color: "#F2F1EE",
+      color: "#DCDCD8",
       radius: 26,
       x: 195,
       y: 270,
@@ -89,7 +89,7 @@ function buildGraphData(): { nodes: GuideNode[]; edges: GuideEdge[] } {
       shortTag: "Playbook",
       kind: "concept",
       groups: ["concepts"],
-      color: "#1F9D8B",
+      color: "#AAAAA6",
       radius: 17,
       x: 105,
       y: 120,
@@ -106,7 +106,7 @@ function buildGraphData(): { nodes: GuideNode[]; edges: GuideEdge[] } {
       shortTag: "Specialist",
       kind: "concept",
       groups: ["concepts"],
-      color: "#D4A037",
+      color: "#AAAAA6",
       radius: 17,
       x: 280,
       y: 105,
@@ -122,7 +122,7 @@ function buildGraphData(): { nodes: GuideNode[]; edges: GuideEdge[] } {
       shortTag: "The Route",
       kind: "concept",
       groups: ["concepts"],
-      color: "#60A5FA",
+      color: "#8A8A86",
       radius: 17,
       x: 92,
       y: 410,
@@ -138,7 +138,7 @@ function buildGraphData(): { nodes: GuideNode[]; edges: GuideEdge[] } {
       shortTag: `~${catalog.totals.indexTokenTotal}`,
       kind: "concept",
       groups: ["concepts"],
-      color: "#94A3B8",
+      color: "#8A8A86",
       radius: 15,
       x: 235,
       y: 455,
@@ -152,7 +152,7 @@ function buildGraphData(): { nodes: GuideNode[]; edges: GuideEdge[] } {
       shortTag: "Anti-Bias",
       kind: "concept",
       groups: ["concepts", "fast-lane", "standard-lane", "full-aegis-lane"],
-      color: "#D4A037",
+      color: "#DCDCD8",
       radius: 16,
       x: 345,
       y: 350,
@@ -168,7 +168,7 @@ function buildGraphData(): { nodes: GuideNode[]; edges: GuideEdge[] } {
       shortTag: "Fast 01",
       kind: "step",
       groups: ["fast-lane"],
-      color: "#1F9D8B",
+      color: "#AAAAA6",
       radius: 15,
       x: 470,
       y: 105,
@@ -188,7 +188,7 @@ function buildGraphData(): { nodes: GuideNode[]; edges: GuideEdge[] } {
       shortTag: "Fast 02 · Gate",
       kind: "step",
       groups: ["fast-lane"],
-      color: "#D4A037",
+      color: "#AAAAA6",
       radius: 15,
       x: 685,
       y: 105,
@@ -207,7 +207,7 @@ function buildGraphData(): { nodes: GuideNode[]; edges: GuideEdge[] } {
       shortTag: "Fast 03",
       kind: "step",
       groups: ["fast-lane"],
-      color: "#1F9D8B",
+      color: "#AAAAA6",
       radius: 14,
       x: 865,
       y: 105,
@@ -227,7 +227,7 @@ function buildGraphData(): { nodes: GuideNode[]; edges: GuideEdge[] } {
       shortTag: "Std 01",
       kind: "step",
       groups: ["standard-lane", "full-aegis-lane"],
-      color: "#D4A037",
+      color: "#8A8A86",
       radius: 15,
       x: 430,
       y: 265,
@@ -247,7 +247,7 @@ function buildGraphData(): { nodes: GuideNode[]; edges: GuideEdge[] } {
       shortTag: "Std 02",
       kind: "step",
       groups: ["standard-lane", "full-aegis-lane"],
-      color: "#D4A037",
+      color: "#8A8A86",
       radius: 14,
       x: 560,
       y: 265,
@@ -265,7 +265,7 @@ function buildGraphData(): { nodes: GuideNode[]; edges: GuideEdge[] } {
       shortTag: "Std 03 · Gate",
       kind: "step",
       groups: ["standard-lane", "full-aegis-lane"],
-      color: "#D4A037",
+      color: "#8A8A86",
       radius: 16,
       x: 690,
       y: 265,
@@ -284,7 +284,7 @@ function buildGraphData(): { nodes: GuideNode[]; edges: GuideEdge[] } {
       shortTag: "Std 04",
       kind: "step",
       groups: ["standard-lane"],
-      color: "#D4A037",
+      color: "#8A8A86",
       radius: 14,
       x: 825,
       y: 225,
@@ -302,7 +302,7 @@ function buildGraphData(): { nodes: GuideNode[]; edges: GuideEdge[] } {
       shortTag: "Std 05 · Gate",
       kind: "step",
       groups: ["standard-lane"],
-      color: "#D4A037",
+      color: "#8A8A86",
       radius: 15,
       x: 870,
       y: 325,
@@ -323,7 +323,7 @@ function buildGraphData(): { nodes: GuideNode[]; edges: GuideEdge[] } {
       shortTag: "Full Entry",
       kind: "step",
       groups: ["full-aegis-lane"],
-      color: "#60A5FA",
+      color: "#686A70",
       radius: 14,
       x: 430,
       y: 435,
@@ -343,7 +343,7 @@ function buildGraphData(): { nodes: GuideNode[]; edges: GuideEdge[] } {
       shortTag: "Full 04",
       kind: "step",
       groups: ["full-aegis-lane"],
-      color: "#60A5FA",
+      color: "#686A70",
       radius: 14,
       x: 590,
       y: 455,
@@ -361,7 +361,7 @@ function buildGraphData(): { nodes: GuideNode[]; edges: GuideEdge[] } {
       shortTag: "Full 05",
       kind: "step",
       groups: ["full-aegis-lane"],
-      color: "#60A5FA",
+      color: "#686A70",
       radius: 15,
       x: 745,
       y: 455,
@@ -379,7 +379,7 @@ function buildGraphData(): { nodes: GuideNode[]; edges: GuideEdge[] } {
       shortTag: "Full 06 · Gate",
       kind: "step",
       groups: ["full-aegis-lane"],
-      color: "#60A5FA",
+      color: "#686A70",
       radius: 15,
       x: 880,
       y: 455,
@@ -703,7 +703,7 @@ export function ObsidianGuideGraph({
   return (
     <div ref={wrapperRef} className="w-full">
       {/* Minimal filter bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-[#0B0D12]/70 px-6 py-4 md:px-14">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[rgba(220,220,216,0.11)] bg-transparent px-6 py-4 md:px-14">
         <div role="group" aria-label="Filter guide graph" className="flex flex-wrap items-center gap-2">
           {FILTER_OPTIONS.map((opt) => {
             const active = filter === opt.id;
@@ -713,10 +713,10 @@ export function ObsidianGuideGraph({
                 type="button"
                 aria-pressed={active}
                 onClick={() => setFilter(opt.id)}
-                className={`hud-label inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-[10px] transition-all ${
+                className={`hud-label inline-flex items-center gap-2 rounded-none px-3.5 py-2 text-[10px] transition-all ${
                   active
-                    ? "neu-inset border-[#2DD4BF]/55 font-bold text-[#F2F1EE]"
-                    : "neu-btn text-[#CBD5E1] hover:text-[#F2F1EE]"
+                    ? "active-top-cyan font-bold text-[#DCDCD8]"
+                    : "wb-btn text-[rgba(220,220,216,0.68)] hover:text-[#DCDCD8]"
                 }`}
               >
                 {opt.dot && (
@@ -736,7 +736,7 @@ export function ObsidianGuideGraph({
           <button
             type="button"
             onClick={handleResetLayout}
-            className="hud-label neu-btn inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-[10px] text-[#94A3B8] hover:text-[#F2F1EE]"
+            className="hud-label wb-btn inline-flex items-center gap-1.5 rounded-none px-3.5 py-2 text-[10px] text-[rgba(220,220,216,0.58)] hover:text-[#DCDCD8]"
           >
             <RotateCcw className="h-3 w-3" aria-hidden="true" />
             Reset Layout
@@ -748,7 +748,7 @@ export function ObsidianGuideGraph({
       <div className="px-6 py-8 md:px-14 md:py-10">
         <div className="grid w-full grid-cols-1 gap-6 lg:grid-cols-[1fr_360px]">
           {/* Interactive SVG Graph Canvas */}
-          <div className="neu-well relative min-h-[420px] overflow-hidden rounded-[20px] sm:min-h-[540px]">
+          <div className="wb-well relative min-h-[420px] overflow-hidden rounded-none sm:min-h-[540px]">
             <svg
               ref={svgRef}
               data-testid="obsidian-guide-graph"
@@ -768,7 +768,7 @@ export function ObsidianGuideGraph({
                   markerHeight="5"
                   orient="auto-start-reverse"
                 >
-                  <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#94A3B8" fillOpacity="0.65" />
+                  <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#8A8A86" fillOpacity="0.55" />
                 </marker>
                 <marker
                   id="graph-arrow-active"
@@ -779,24 +779,24 @@ export function ObsidianGuideGraph({
                   markerHeight="6"
                   orient="auto-start-reverse"
                 >
-                  <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#F2F1EE" />
+                  <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#DCDCD8" />
                 </marker>
               </defs>
 
               {/* Show only matching background track labels */}
               <g className="pointer-events-none">
                 {(filter === "all" || filter === "fast-lane") && (
-                  <text x="455" y="64" fill="#1F9D8B" fontSize="10" fontFamily="IBM Plex Mono, monospace" letterSpacing="2" opacity="0.72">
+                  <text x="455" y="64" fill="#AAAAA6" fontSize="10" fontFamily="IBM Plex Mono, monospace" letterSpacing="2" opacity="0.62">
                     FAST LANE · SMALL BUG
                   </text>
                 )}
                 {(filter === "all" || filter === "standard-lane") && (
-                  <text x="430" y="210" fill="#D4A037" fontSize="10" fontFamily="IBM Plex Mono, monospace" letterSpacing="2" opacity="0.72">
+                  <text x="430" y="210" fill="#AAAAA6" fontSize="10" fontFamily="IBM Plex Mono, monospace" letterSpacing="2" opacity="0.62">
                     STANDARD LANE · SCOPED FEATURE
                   </text>
                 )}
                 {(filter === "all" || filter === "full-aegis-lane") && (
-                  <text x="430" y="505" fill="#60A5FA" fontSize="10" fontFamily="IBM Plex Mono, monospace" letterSpacing="2" opacity="0.72">
+                  <text x="430" y="505" fill="#AAAAA6" fontSize="10" fontFamily="IBM Plex Mono, monospace" letterSpacing="2" opacity="0.62">
                     FULL AEGIS LANE · EPIC / HIGH RISK
                   </text>
                 )}
@@ -808,7 +808,7 @@ export function ObsidianGuideGraph({
                   const a = posRef.current[edge.from];
                   const b = posRef.current[edge.to];
                   const isFocused = edge.from === focusId || edge.to === focusId;
-                  const opacity = isFocused ? 0.92 : hoveredId ? 0.16 : 0.42;
+                  const opacity = isFocused ? 0.85 : hoveredId ? 0.16 : 0.36;
 
                   return (
                     <line
@@ -821,8 +821,8 @@ export function ObsidianGuideGraph({
                       y1={a.y}
                       x2={b.x}
                       y2={b.y}
-                      stroke={isFocused ? "#F2F1EE" : "#64748B"}
-                      strokeWidth={isFocused ? 2 : 1.35}
+                      stroke={isFocused ? "#DCDCD8" : "#686A70"}
+                      strokeWidth={isFocused ? 1.8 : 1.25}
                       strokeOpacity={opacity}
                       markerEnd={
                         edge.directed
@@ -880,24 +880,25 @@ export function ObsidianGuideGraph({
                         <circle
                           r={node.radius + 9}
                           fill="none"
-                          stroke={node.color}
+                          stroke={isSelected ? "#4FA8A8" : "#DCDCD8"}
                           strokeWidth="1.5"
-                          strokeOpacity="0.65"
+                          strokeOpacity={isSelected ? "0.75" : "0.45"}
                         />
                       )}
 
                       <circle
                         r={node.radius}
-                        fill={isSelected ? node.color : "#0F1219"}
+                        fill={isSelected ? node.color : "#16171B"}
                         stroke={node.color}
-                        strokeWidth={node.kind === "hub" ? 2.5 : isSelected ? 2 : 1.75}
+                        strokeWidth={node.kind === "hub" ? 2.2 : isSelected ? 2 : 1.5}
                       />
 
                       {node.goldfishGate && !isSelected && (
                         <circle
                           r={node.radius - 5}
                           fill="none"
-                          stroke="#D4A037"
+                          stroke="#DCDCD8"
+                          strokeOpacity="0.65"
                           strokeWidth="1"
                           strokeDasharray="2 2"
                         />
@@ -913,7 +914,7 @@ export function ObsidianGuideGraph({
                       <text
                         y={node.radius + 16}
                         textAnchor="middle"
-                        fill={isSelected || isHovered ? "#F2F1EE" : "#CBD5E1"}
+                        fill={isSelected || isHovered ? "#DCDCD8" : "#AAAAA6"}
                         fontSize={node.kind === "hub" ? 13 : 11}
                         fontWeight={node.kind === "hub" || isSelected ? 700 : 500}
                         fontFamily={
@@ -929,7 +930,7 @@ export function ObsidianGuideGraph({
                         <text
                           y={-(node.radius + 8)}
                           textAnchor="middle"
-                          fill="#94A3B8"
+                          fill="#8A8A86"
                           fontSize="9"
                           fontFamily="IBM Plex Mono, monospace"
                           letterSpacing="0.8"
@@ -948,16 +949,12 @@ export function ObsidianGuideGraph({
           <aside
             data-testid="guide-node-inspector"
             aria-live="polite"
-            className="neu-surface flex flex-col gap-5 rounded-[20px] p-7 md:p-8"
+            className="wb-surface flex flex-col gap-5 rounded-none p-7 md:p-8"
           >
-          <div className="flex flex-col gap-2 border-b border-white/[0.06] pb-5">
+          <div className="flex flex-col gap-2 border-b border-[rgba(220,220,216,0.11)] pb-5">
             <div className="flex flex-wrap items-center gap-2">
               <span
-                className="hud-label neu-pill rounded-full px-2.5 py-0.5 text-[9px]"
-                style={{
-                  borderColor: selectedNode.color,
-                  color: selectedNode.color,
-                }}
+                className="hud-label wb-pill rounded-none px-2 py-0.5 text-[9px] text-[rgba(220,220,216,0.78)]"
               >
                 {selectedNode.kind === "hub"
                   ? "Overview"
@@ -966,33 +963,33 @@ export function ObsidianGuideGraph({
                     : "Guided Step"}
               </span>
               {selectedNode.goldfishGate && (
-                <span className="hud-label neu-pill inline-flex items-center gap-1 rounded-full border-[#D4A037]/60 px-2.5 py-0.5 text-[9px] text-[#D4A037]">
+                <span className="hud-label inline-flex items-center gap-1 rounded-none border border-[rgba(220,220,216,0.2)] bg-[rgba(220,220,216,0.08)] px-2 py-0.5 text-[9px] text-[#DCDCD8]">
                   <ShieldCheck className="h-3 w-3" aria-hidden="true" />
                   Goldfish Gate
                 </span>
               )}
             </div>
 
-            <h3 className="font-display text-2xl font-bold text-[#F2F1EE]">
+            <h3 className="font-display text-2xl font-bold text-[#DCDCD8]">
               {selectedNode.title}
             </h3>
 
             {selectedNode.subagentId && (
               <Link
                 to={`/agents/${selectedNode.subagentId}`}
-                className="font-mono-code w-fit text-xs text-[#94A3B8] hover:text-[#D4A037]"
+                className="font-mono-code w-fit text-xs text-[rgba(220,220,216,0.58)] hover:text-[#DCDCD8]"
               >
-                Subagent: <span className="text-[#F2F1EE] underline decoration-white/20">{selectedNode.subagentLabel}</span>
+                Subagent: <span className="text-[#DCDCD8] underline decoration-[rgba(220,220,216,0.25)]">{selectedNode.subagentLabel}</span>
               </Link>
             )}
           </div>
 
-          <p className="text-sm leading-relaxed text-[#CBD5E1]">{selectedNode.summary}</p>
+          <p className="text-sm leading-relaxed text-[rgba(220,220,216,0.72)]">{selectedNode.summary}</p>
 
           {selectedNode.analogy && (
-            <div className="neu-well rounded-xl border-l-2 border-l-[#D4A037] px-4 py-3">
-              <p className="hud-label text-[9px] text-[#D4A037]">Everyday Analogy</p>
-              <p className="mt-1 text-xs leading-relaxed text-[#CBD5E1]">
+            <div className="wb-well rounded-none border-l-2 border-l-[rgba(220,220,216,0.36)] px-4 py-3">
+              <p className="hud-label text-[9px] text-[rgba(220,220,216,0.58)]">Everyday Analogy</p>
+              <p className="mt-1 text-xs leading-relaxed text-[rgba(220,220,216,0.72)]">
                 {selectedNode.analogy}
               </p>
             </div>
@@ -1003,8 +1000,7 @@ export function ObsidianGuideGraph({
               {selectedNode.commands.map((cmd) => (
                 <span
                   key={cmd}
-                  className="font-mono-code neu-pill rounded-full px-3 py-1 text-xs font-medium"
-                  style={{ color: selectedNode.color }}
+                  className="font-mono-code wb-pill rounded-none px-2.5 py-1 text-xs font-medium text-[#DCDCD8]"
                 >
                   {cmd}
                 </span>
@@ -1013,9 +1009,9 @@ export function ObsidianGuideGraph({
           )}
 
           {selectedNode.prompt && (
-            <div className="neu-well overflow-hidden rounded-xl">
-              <div className="flex items-center justify-between gap-2 border-b border-white/[0.06] px-3 py-2">
-                <span className="hud-label text-[9px] text-[#94A3B8]">
+            <div className="wb-well overflow-hidden rounded-none">
+              <div className="flex items-center justify-between gap-2 border-b border-[rgba(220,220,216,0.11)] px-3 py-2">
+                <span className="hud-label text-[9px] text-[rgba(220,220,216,0.58)]">
                   Copyable Prompt
                 </span>
                 <button
@@ -1027,11 +1023,11 @@ export function ObsidianGuideGraph({
                       promptRef.current
                     )
                   }
-                  className="hud-label neu-btn inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1 text-[9px] text-[#F2F1EE] hover:border-[#2DD4BF]/60"
+                  className="hud-label wb-btn inline-flex items-center gap-1.5 rounded-none px-2.5 py-1 text-[9px] text-[#DCDCD8] hover:border-[rgba(220,220,216,0.22)]"
                 >
                   {isPromptCopied ? (
                     <>
-                      <Check className="h-3 w-3 text-[#2DD4BF]" aria-hidden="true" />
+                      <Check className="h-3 w-3 text-[#DCDCD8]" aria-hidden="true" />
                       Copied
                     </>
                   ) : (
@@ -1044,12 +1040,12 @@ export function ObsidianGuideGraph({
               </div>
               <pre
                 ref={promptRef}
-                className="font-mono-code overflow-x-auto whitespace-pre-wrap px-3 py-3 text-xs leading-relaxed text-[#F2F1EE]"
+                className="font-mono-code overflow-x-auto whitespace-pre-wrap px-3 py-3 text-xs leading-relaxed text-[#DCDCD8]"
               >
                 {selectedNode.prompt}
               </pre>
               {isPromptFallback && (
-                <p className="hud-label border-t border-white/[0.06] px-3 py-1.5 text-[9px] text-[#D4A037]">
+                <p className="hud-label border-t border-[rgba(220,220,216,0.11)] px-3 py-1.5 text-[9px] text-[rgba(220,220,216,0.68)]">
                   Press Ctrl/Cmd+C to copy
                 </p>
               )}
@@ -1057,9 +1053,9 @@ export function ObsidianGuideGraph({
           )}
 
           {selectedNode.outcome && (
-            <div className="border-t border-white/[0.06] pt-3">
-              <p className="hud-label text-[9px] text-[#2DD4BF]">Expected outcome</p>
-              <p className="mt-1 text-xs leading-relaxed text-[#94A3B8]">
+            <div className="border-t border-[rgba(220,220,216,0.11)] pt-3">
+              <p className="hud-label text-[9px] text-[#DCDCD8]">Expected outcome</p>
+              <p className="mt-1 text-xs leading-relaxed text-[rgba(220,220,216,0.58)]">
                 {selectedNode.outcome}
               </p>
             </div>
@@ -1067,21 +1063,21 @@ export function ObsidianGuideGraph({
 
           {/* Graph edge navigation */}
           {(outgoingSteps.length > 0 || incomingSteps.length > 0) && (
-            <div className="mt-auto flex flex-col gap-2 border-t border-white/[0.06] pt-4">
+            <div className="mt-auto flex flex-col gap-2 border-t border-[rgba(220,220,216,0.11)] pt-4">
               {outgoingSteps.length > 0 && (
                 <div className="flex flex-col gap-1.5">
-                  <span className="hud-label text-[9px] text-[#94A3B8]">Next Step</span>
+                  <span className="hud-label text-[9px] text-[rgba(220,220,216,0.58)]">Next Step</span>
                   {outgoingSteps.map((next) => (
                     <button
                       key={next.id}
                       type="button"
                       onClick={() => setSelectedId(next.id)}
-                      className="neu-btn flex items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-left"
+                      className="group wb-btn flex items-center justify-between gap-2 rounded-none px-3.5 py-2.5 text-left"
                     >
-                      <span className="font-mono-code text-xs font-medium text-[#F2F1EE]">
+                      <span className="font-mono-code text-xs font-medium text-[#DCDCD8]">
                         {next.label}
                       </span>
-                      <ArrowRight className="h-3.5 w-3.5 text-[#D4A037]" aria-hidden="true" />
+                      <ArrowRight className="h-3.5 w-3.5 text-[rgba(220,220,216,0.68)] transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden="true" />
                     </button>
                   ))}
                 </div>
@@ -1089,13 +1085,13 @@ export function ObsidianGuideGraph({
 
               {incomingSteps.length > 0 && (
                 <div className="flex flex-wrap items-center gap-2 pt-1">
-                  <span className="hud-label text-[9px] text-[#94A3B8]">From:</span>
+                  <span className="hud-label text-[9px] text-[rgba(220,220,216,0.58)]">From:</span>
                   {incomingSteps.map((prev) => (
                     <button
                       key={prev.id}
                       type="button"
                       onClick={() => setSelectedId(prev.id)}
-                      className="font-mono-code text-[11px] text-[#94A3B8] underline decoration-white/20 hover:text-[#F2F1EE]"
+                      className="font-mono-code text-[11px] text-[rgba(220,220,216,0.58)] underline decoration-[rgba(220,220,216,0.2)] hover:text-[#DCDCD8]"
                     >
                       {prev.label}
                     </button>
@@ -1108,10 +1104,10 @@ export function ObsidianGuideGraph({
           {selectedNode.linkTo && selectedNode.linkLabel && (
             <Link
               to={selectedNode.linkTo}
-              className="hud-label neu-cta inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-[10px] font-semibold hover:opacity-95"
+              className="group hud-label wb-cta inline-flex items-center justify-center gap-2 rounded-none px-4 py-2.5 text-[10px] font-semibold hover:opacity-95"
             >
               {selectedNode.linkLabel}
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden="true" />
             </Link>
           )}
         </aside>

@@ -63,10 +63,10 @@ function lerpRgb(
   return `rgb(${r}, ${g}, ${b})`;
 }
 
-const COLOR_GREEN: [number, number, number] = [45, 212, 191]; // #2DD4BF
-const COLOR_WHITE: [number, number, number] = [242, 241, 238]; // #F2F1EE
-const COLOR_SLATE_LIGHT: [number, number, number] = [226, 232, 240]; // #E2E8F0
-const COLOR_GRAY: [number, number, number] = [100, 116, 139]; // #64748B
+const COLOR_GREEN: [number, number, number] = [170, 170, 166]; // warm-neutral queued label
+const COLOR_WHITE: [number, number, number] = [220, 220, 216]; // #DCDCD8
+const COLOR_SLATE_LIGHT: [number, number, number] = [170, 170, 166]; // #AAAAA6
+const COLOR_GRAY: [number, number, number] = [110, 110, 108]; // #6E6E6C
 
 function fallbackSectionPct(index: number, total: number): number {
   if (total <= 1) return 0;
@@ -188,19 +188,19 @@ export function PageRulerRail({ sections }: PageRulerRailProps) {
           ? Math.exp(-Math.pow((tickY - st.hoverY) / WAVE_SIGMA, 2))
           : 0;
       const influence = rawInfluence * st.hoverStrength;
-      const baseWidth = isMajor ? 14 : 7;
+      const baseWidth = isMajor ? 16 : 8;
       const widthPx = baseWidth + influence * 26;
       const heightPx = 1 + influence * 1.4;
       const bgColor =
         influence > 0.78
-          ? "#2DD4BF"
+          ? "#4FA8A8"
           : influence > 0.35
-            ? "#F2F1EE"
+            ? "#DCDCD8"
             : influence > 0.14
-              ? "#CBD5E1"
+              ? "#AAAAA6"
               : isMajor
-                ? "rgba(203, 213, 225, 0.48)"
-                : "rgba(148, 163, 184, 0.24)";
+                ? "rgba(220, 220, 216, 0.65)"
+                : "rgba(220, 220, 216, 0.35)";
 
       el.style.width = `${widthPx.toFixed(1)}px`;
       el.style.height = `${heightPx.toFixed(2)}px`;
@@ -209,7 +209,7 @@ export function PageRulerRail({ sections }: PageRulerRailProps) {
 
       const labelEl = tickLabelRefs.current[i];
       if (labelEl) {
-        labelEl.style.color = influence > 0.35 ? "#F2F1EE" : "rgba(148, 163, 184, 0.65)";
+        labelEl.style.color = influence > 0.35 ? "#DCDCD8" : "rgba(220, 220, 216, 0.72)";
         labelEl.style.fontWeight = influence > 0.35 ? "700" : "400";
       }
     }
@@ -893,7 +893,7 @@ export function PageRulerRail({ sections }: PageRulerRailProps) {
         ref={scrimRef}
         aria-hidden="true"
         data-testid="ruler-title-scrim"
-        className="pointer-events-none fixed top-12 right-[76px] h-48 w-[28rem] bg-[radial-gradient(ellipse_at_top_right,rgba(11,13,18,0.88)_0%,rgba(11,13,18,0.48)_48%,transparent_76%)]"
+        className="pointer-events-none fixed top-12 right-[76px] h-48 w-[28rem] bg-[radial-gradient(ellipse_at_top_right,rgba(18,19,22,0.9)_0%,rgba(18,19,22,0.52)_48%,transparent_76%)]"
       />
 
       {/* Scroll-driven end-first kinetic section labels */}
@@ -920,7 +920,7 @@ export function PageRulerRail({ sections }: PageRulerRailProps) {
               onFocus={() => focusCheckpoint(idx)}
               onBlur={clearHover}
               style={{ top: "0px", right: `${RULER_TEXT_RIGHT}px` }}
-              className="pointer-events-auto fixed h-11 cursor-pointer bg-transparent text-right focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2DD4BF]"
+              className="pointer-events-auto fixed h-11 cursor-pointer bg-transparent text-right focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4FA8A8]"
             >
               {chars.map((ch, cIdx) => (
                 <span
@@ -935,7 +935,7 @@ export function PageRulerRail({ sections }: PageRulerRailProps) {
                     display: "inline-block",
                     transformOrigin: "right center",
                     willChange: "transform, color, opacity",
-                    color: idx === 0 ? "#F2F1EE" : "#2DD4BF",
+                    color: idx === 0 ? "#DCDCD8" : "#AAAAA6",
                     textShadow: idx === 0 ? ACTIVE_TEXT_SHADOW : SUBTLE_TEXT_SHADOW,
                   }}
                   className="font-wordmark text-[42px] leading-none font-extrabold tracking-tight uppercase"
@@ -965,20 +965,20 @@ export function PageRulerRail({ sections }: PageRulerRailProps) {
         onPointerLeave={scheduleCloseOverview}
         onKeyDown={handleKeyDown}
         style={{ width: RAIL_WIDTH }}
-        className="pointer-events-auto fixed inset-y-0 right-0 flex cursor-crosshair flex-col justify-between bg-transparent select-none focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#2DD4BF]"
+        className="pointer-events-auto fixed inset-y-0 right-0 flex cursor-crosshair flex-col justify-between border-l border-[rgba(220,220,216,0.11)] bg-transparent select-none focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#4FA8A8]"
       >
         <div className="relative h-full w-full overflow-hidden">
           <div
             ref={viewportBoxRef}
             data-testid="ruler-viewport-box"
             style={{ opacity: 0, top: `${EDGE_PAD}px`, height: "48px" }}
-            className="pointer-events-none absolute right-0 left-0 border-y border-white/20 bg-white/[0.08]"
+            className="pointer-events-none absolute right-0 left-0 border-y border-[rgba(220,220,216,0.16)] bg-[rgba(220,220,216,0.05)]"
           />
 
           {Array.from({ length: TOTAL_TICKS + 1 }, (_, i) => {
             const isMajor = i % MAJOR_STEP === 0;
             const norm = i / LOCAL_WINDOW_TICKS;
-            const baseWidth = isMajor ? 14 : 7;
+            const baseWidth = isMajor ? 16 : 8;
             const topStyle = `${(EDGE_PAD + (FALLBACK_RAIL_HEIGHT - EDGE_PAD * 2) * norm).toFixed(1)}px`;
 
             return (
@@ -998,7 +998,7 @@ export function PageRulerRail({ sections }: PageRulerRailProps) {
                     ref={(el) => {
                       tickLabelRefs.current[i] = el;
                     }}
-                    className="font-mono-code mr-1.5 text-[9px] text-[#94A3B8]/65"
+                    className="font-mono-code mr-1.5 text-[10px] text-[rgba(220,220,216,0.72)]"
                   >
                     {String(i)}
                   </span>
@@ -1013,8 +1013,8 @@ export function PageRulerRail({ sections }: PageRulerRailProps) {
                     width: `${baseWidth}px`,
                     height: "1px",
                     backgroundColor: isMajor
-                      ? "rgba(203, 213, 225, 0.48)"
-                      : "rgba(148, 163, 184, 0.24)",
+                      ? "rgba(220, 220, 216, 0.65)"
+                      : "rgba(220, 220, 216, 0.35)",
                   }}
                   className="wave-tick block"
                 />
@@ -1030,11 +1030,11 @@ export function PageRulerRail({ sections }: PageRulerRailProps) {
           >
             <span
               ref={ghostTextRef}
-              className="font-mono-code mr-1 bg-[#F2F1EE] px-1 text-[8px] font-bold text-[#0B0B0C]"
+              className="font-mono-code mr-1 bg-[#DCDCD8] px-1 text-[8px] font-bold text-[#121316]"
             >
               0
             </span>
-            <span className="block h-[1px] flex-1 bg-[#F2F1EE]/65" />
+            <span className="block h-[1px] flex-1 bg-[#DCDCD8]/55" />
           </div>
 
           {/* Live active scroll playhead */}
@@ -1043,7 +1043,7 @@ export function PageRulerRail({ sections }: PageRulerRailProps) {
             style={{ top: `${EDGE_PAD}px` }}
             className="pointer-events-none absolute right-0 left-0 flex -translate-y-1/2 items-center"
           >
-            <span className="block h-[2px] w-full bg-[#2DD4BF]" />
+            <span className="block h-[2px] w-full bg-[#4FA8A8]" />
           </div>
         </div>
       </div>

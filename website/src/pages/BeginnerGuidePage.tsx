@@ -47,8 +47,8 @@ export function recommendLane(
     return {
       id: "full-aegis-lane",
       name: "Full AEGIS Lane",
-      accent: "#60A5FA",
-      badgeClasses: "neu-pill rounded-full border-[#60A5FA]/50 text-[#60A5FA]",
+      accent: "#DCDCD8",
+      badgeClasses: "wb-pill rounded-none text-[rgba(220,220,216,0.72)]",
       commands: [
         "/wayfinder",
         "/grill-with-docs",
@@ -81,8 +81,8 @@ export function recommendLane(
     return {
       id: "fast-lane",
       name: "Fast Lane",
-      accent: "#1F9D8B",
-      badgeClasses: "neu-pill rounded-full border-[#2DD4BF]/50 text-[#2DD4BF]",
+      accent: "#DCDCD8",
+      badgeClasses: "rounded-none border border-[rgba(220,220,216,0.2)] bg-[rgba(220,220,216,0.08)] text-[#DCDCD8]",
       commands: ["/diagnosing-bugs", "/code-review", "/pr"],
       rationale:
         "Small scope, Clear requirements, and Low risk mean you can skip upfront spec overhead. Reproduce the issue or write a failing test first, run a two-axis Goldfish Gate review before merge, and open a concise PR.",
@@ -113,8 +113,8 @@ export function recommendLane(
   return {
     id: "standard-lane",
     name: "Standard Lane",
-    accent: "#D4A037",
-    badgeClasses: "neu-pill rounded-full border-[#D4A037]/50 text-[#D4A037]",
+    accent: "#DCDCD8",
+    badgeClasses: "rounded-none border border-[rgba(220,220,216,0.2)] bg-[rgba(220,220,216,0.08)] text-[#DCDCD8]",
     commands: [
       "/grill-with-docs",
       "/to-spec",
@@ -188,20 +188,22 @@ export function BeginnerGuideContent({ embedded = false }: { embedded?: boolean 
   return (
     <>
       {/* Clean intro header */}
-      <header className="bg-[#0B0D12]/70 px-6 py-10 md:px-14 md:py-12 lg:pr-72">
-        <p className="hud-label text-[#D4A037]">Usage Guide</p>
+      <header className="bg-transparent px-6 py-12 md:px-14 md:py-16 lg:pr-72">
+        <p className="hud-label text-[10px] text-[rgba(220,220,216,0.42)]">
+          {embedded ? "05 / Guide" : "01 / Usage Guide"}
+        </p>
         <div className="mt-2 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
           <div>
-            <HeadingTag className="font-display text-3xl font-bold tracking-tight text-[#F2F1EE] md:text-4xl">
+            <HeadingTag className="font-display text-4xl font-medium leading-[1.02] tracking-[-0.035em] text-[#DCDCD8] sm:text-5xl md:text-6xl">
               Guide
             </HeadingTag>
-            <p className="mt-2 max-w-[68ch] text-base leading-relaxed text-[#94A3B8]">
+            <p className="mt-4 max-w-xl text-base leading-relaxed text-[rgba(220,220,216,0.58)] md:text-lg">
               Understand how Skills, Subagents, and Adaptive Workflow Lanes fit together,
               inspect ready-to-use prompts, and pick the right lane for your task.
             </p>
           </div>
           {embedded && (
-            <Link to="/guide" className="hud-label shrink-0 text-[#D4A037] hover:underline">
+            <Link to="/guide" className="hud-label shrink-0 text-[#DCDCD8] hover:underline">
               Open full guide →
             </Link>
           )}
@@ -223,20 +225,20 @@ export function BeginnerGuideContent({ embedded = false }: { embedded?: boolean 
 
         <div className="px-6 py-8 md:px-14 md:py-10">
           {/* Single Unified Card: Bigger "Not sure where to start?" + 3 Illustrative Selectors + Recommended Lane */}
-          <div className="neu-surface flex flex-col gap-8 rounded-[20px] p-7 md:p-10">
+          <div className="wb-surface flex flex-col gap-8 rounded-none p-7 md:p-10">
             <div>
-              <h3 className="font-display text-3xl font-bold tracking-tight text-[#F2F1EE] md:text-4xl">
+              <h3 className="font-display text-3xl font-medium leading-[1.08] tracking-[-0.025em] text-[#DCDCD8] md:text-4xl">
                 Not sure where to start?
               </h3>
-              <p className="mt-2 max-w-[64ch] text-base text-[#94A3B8]">
+              <p className="mt-2 max-w-[64ch] text-base text-[rgba(220,220,216,0.58)]">
                 Answer three quick questions about your task to pick the right workflow lane.
               </p>
             </div>
 
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
               <fieldset className="flex flex-col gap-2">
-                <legend className="hud-label text-[#F2F1EE]">Scope</legend>
-                <p className="mb-1 text-xs leading-relaxed text-[#94A3B8]">
+                <legend className="hud-label text-[#DCDCD8]">Scope</legend>
+                <p className="mb-1 text-xs leading-relaxed text-[rgba(220,220,216,0.58)]">
                   Scope of the project or feature
                 </p>
                 <div className="grid grid-cols-3 gap-2">
@@ -245,10 +247,10 @@ export function BeginnerGuideContent({ embedded = false }: { embedded?: boolean 
                     return (
                       <label
                         key={option.value}
-                        className={`relative flex cursor-pointer flex-col gap-0.5 rounded-xl p-3 transition-all has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-[-2px] has-[:focus-visible]:outline-[#2DD4BF] ${
+                        className={`relative flex cursor-pointer flex-col gap-0.5 rounded-none p-3 transition-all has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-[-2px] has-[:focus-visible]:outline-[#4FA8A8] ${
                           selected
-                            ? "neu-inset border-[#2DD4BF]/60 text-[#F2F1EE]"
-                            : "neu-btn text-[#F2F1EE]"
+                            ? "active-top-cyan text-[#DCDCD8]"
+                            : "wb-btn text-[#DCDCD8]"
                         }`}
                       >
                         <input
@@ -264,7 +266,7 @@ export function BeginnerGuideContent({ embedded = false }: { embedded?: boolean 
                         </span>
                         <span
                           className={`text-[11px] ${
-                            selected ? "text-[#2DD4BF]" : "text-[#94A3B8]"
+                            selected ? "text-[rgba(220,220,216,0.82)]" : "text-[rgba(220,220,216,0.48)]"
                           }`}
                         >
                           {option.detail}
@@ -276,8 +278,8 @@ export function BeginnerGuideContent({ embedded = false }: { embedded?: boolean 
               </fieldset>
 
               <fieldset className="flex flex-col gap-2">
-                <legend className="hud-label text-[#F2F1EE]">Clarity</legend>
-                <p className="mb-1 text-xs leading-relaxed text-[#94A3B8]">
+                <legend className="hud-label text-[#DCDCD8]">Clarity</legend>
+                <p className="mb-1 text-xs leading-relaxed text-[rgba(220,220,216,0.58)]">
                   Clarity of the feature in your head or documentation
                 </p>
                 <div className="grid grid-cols-2 gap-2">
@@ -286,10 +288,10 @@ export function BeginnerGuideContent({ embedded = false }: { embedded?: boolean 
                     return (
                       <label
                         key={option.value}
-                        className={`relative flex cursor-pointer flex-col gap-0.5 rounded-xl p-3 transition-all has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-[-2px] has-[:focus-visible]:outline-[#2DD4BF] ${
+                        className={`relative flex cursor-pointer flex-col gap-0.5 rounded-none p-3 transition-all has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-[-2px] has-[:focus-visible]:outline-[#4FA8A8] ${
                           selected
-                            ? "neu-inset border-[#2DD4BF]/60 text-[#F2F1EE]"
-                            : "neu-btn text-[#F2F1EE]"
+                            ? "active-top-cyan text-[#DCDCD8]"
+                            : "wb-btn text-[#DCDCD8]"
                         }`}
                       >
                         <input
@@ -305,7 +307,7 @@ export function BeginnerGuideContent({ embedded = false }: { embedded?: boolean 
                         </span>
                         <span
                           className={`text-[11px] ${
-                            selected ? "text-[#2DD4BF]" : "text-[#94A3B8]"
+                            selected ? "text-[rgba(220,220,216,0.82)]" : "text-[rgba(220,220,216,0.48)]"
                           }`}
                         >
                           {option.detail}
@@ -317,8 +319,8 @@ export function BeginnerGuideContent({ embedded = false }: { embedded?: boolean 
               </fieldset>
 
               <fieldset className="flex flex-col gap-2">
-                <legend className="hud-label text-[#F2F1EE]">Risk</legend>
-                <p className="mb-1 text-xs leading-relaxed text-[#94A3B8]">
+                <legend className="hud-label text-[#DCDCD8]">Risk</legend>
+                <p className="mb-1 text-xs leading-relaxed text-[rgba(220,220,216,0.58)]">
                   Risk of implementing this feature
                 </p>
                 <div className="grid grid-cols-2 gap-2">
@@ -327,10 +329,10 @@ export function BeginnerGuideContent({ embedded = false }: { embedded?: boolean 
                     return (
                       <label
                         key={option.value}
-                        className={`relative flex cursor-pointer flex-col gap-0.5 rounded-xl p-3 transition-all has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-[-2px] has-[:focus-visible]:outline-[#2DD4BF] ${
+                        className={`relative flex cursor-pointer flex-col gap-0.5 rounded-none p-3 transition-all has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-[-2px] has-[:focus-visible]:outline-[#4FA8A8] ${
                           selected
-                            ? "neu-inset border-[#2DD4BF]/60 text-[#F2F1EE]"
-                            : "neu-btn text-[#F2F1EE]"
+                            ? "active-top-cyan text-[#DCDCD8]"
+                            : "wb-btn text-[#DCDCD8]"
                         }`}
                       >
                         <input
@@ -346,7 +348,7 @@ export function BeginnerGuideContent({ embedded = false }: { embedded?: boolean 
                         </span>
                         <span
                           className={`text-[11px] ${
-                            selected ? "text-[#2DD4BF]" : "text-[#94A3B8]"
+                            selected ? "text-[rgba(220,220,216,0.82)]" : "text-[rgba(220,220,216,0.48)]"
                           }`}
                         >
                           {option.detail}
@@ -361,7 +363,7 @@ export function BeginnerGuideContent({ embedded = false }: { embedded?: boolean 
             {/* Recommended Lane inside the same card */}
             <div
               data-testid="picker-recommendation"
-              className="flex flex-col gap-4 border-t border-white/10 pt-7"
+              className="flex flex-col gap-4 border-t border-[rgba(220,220,216,0.11)] pt-7"
             >
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
@@ -370,25 +372,25 @@ export function BeginnerGuideContent({ embedded = false }: { embedded?: boolean 
                   >
                     Recommended Lane
                   </span>
-                  <h3 className="font-display mt-2.5 text-3xl font-bold text-[#F2F1EE]">
+                  <h3 className="font-display mt-2.5 text-3xl font-bold text-[#DCDCD8]">
                     {recommendation.name}
                   </h3>
-                  <p className="mt-1 font-mono-code text-xs text-[#94A3B8]">
+                  <p className="mt-1 font-mono-code text-xs text-[rgba(220,220,216,0.58)]">
                     Selection: {scope} · {clarity} · {risk} Risk
                   </p>
                 </div>
                 <Link
                   to={`/workflows?lane=${recommendation.id}`}
-                  className="hud-label neu-btn inline-flex shrink-0 items-center gap-1.5 rounded-xl border-[#D4A037]/50 px-4 py-2.5 text-[10px] text-[#F2F1EE] hover:border-[#D4A037]"
+                  className="group hud-label wb-btn inline-flex shrink-0 items-center gap-1.5 rounded-none px-4 py-2.5 text-[10px] text-[#DCDCD8] hover:border-[rgba(220,220,216,0.22)]"
                 >
                   Open {recommendation.name}
-                  <ArrowRight className="h-3 w-3" aria-hidden="true" />
+                  <ArrowRight className="h-3 w-3 transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden="true" />
                 </Link>
               </div>
 
               <p
                 data-testid="picker-rationale"
-                className="max-w-[78ch] text-sm leading-relaxed text-[#CBD5E1]"
+                className="max-w-[78ch] text-sm leading-relaxed text-[rgba(220,220,216,0.72)]"
               >
                 {recommendation.rationale}
               </p>
@@ -397,13 +399,13 @@ export function BeginnerGuideContent({ embedded = false }: { embedded?: boolean 
                 {recommendation.commands.map((cmd, idx) => (
                   <span key={cmd} className="inline-flex items-center gap-1.5">
                     <span
-                      className="font-mono-code neu-pill rounded-full px-2.5 py-0.5 text-[11px]"
+                      className="font-mono-code wb-pill rounded-none px-2.5 py-0.5 text-[11px]"
                       style={{ color: recommendation.accent }}
                     >
                       {cmd}
                     </span>
                     {idx < recommendation.commands.length - 1 && (
-                      <span aria-hidden="true" className="text-xs text-[#475569]">
+                      <span aria-hidden="true" className="text-xs text-[rgba(220,220,216,0.36)]">
                         →
                       </span>
                     )}
@@ -435,10 +437,10 @@ export function BeginnerGuideContent({ embedded = false }: { embedded?: boolean 
         <div className="px-6 pb-10 md:px-14 md:pb-12">
           <div
             data-testid="picker-prompt-card"
-            className="neu-surface overflow-hidden rounded-[20px]"
+            className="wb-surface overflow-hidden rounded-none"
           >
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] px-6 py-3.5">
-              <span className="hud-label text-[10px] text-[#CBD5E1]">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[rgba(220,220,216,0.11)] px-6 py-3.5">
+              <span className="hud-label text-[10px] text-[rgba(220,220,216,0.68)]">
                 Prompt for the agent to run {recommendation.name}
               </span>
               <button
@@ -450,11 +452,11 @@ export function BeginnerGuideContent({ embedded = false }: { embedded?: boolean 
                     pickerPromptRef.current
                   )
                 }
-                className="hud-label neu-btn inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-[10px] text-[#F2F1EE] hover:border-[#2DD4BF]/60"
+                className="hud-label wb-btn inline-flex items-center gap-1.5 rounded-none px-3.5 py-1.5 text-[10px] text-[#DCDCD8] hover:border-[rgba(220,220,216,0.22)]"
               >
                 {pickerCopied ? (
                   <>
-                    <Check className="h-3 w-3 text-[#2DD4BF]" aria-hidden="true" />
+                    <Check className="h-3 w-3 text-[#DCDCD8]" aria-hidden="true" />
                     Copied
                   </>
                 ) : (
@@ -468,14 +470,14 @@ export function BeginnerGuideContent({ embedded = false }: { embedded?: boolean 
             <pre
               ref={pickerPromptRef}
               data-testid="picker-prompt"
-              className="font-mono-code neu-well mx-5 my-4 overflow-x-auto whitespace-pre-wrap rounded-xl px-5 py-4 text-xs leading-relaxed text-[#F2F1EE]"
+              className="font-mono-code wb-well mx-5 my-4 overflow-x-auto whitespace-pre-wrap rounded-none px-5 py-4 text-xs leading-relaxed text-[#DCDCD8]"
             >
               {recommendation.starterPrompt}
             </pre>
             {pickerFallback && (
               <p
                 role="status"
-                className="hud-label border-t border-white/[0.06] px-6 py-2.5 text-[10px] text-[#D4A037]"
+                className="hud-label border-t border-[rgba(220,220,216,0.11)] px-6 py-2.5 text-[10px] text-[rgba(220,220,216,0.68)]"
               >
                 Press Ctrl/Cmd+C to copy
               </p>

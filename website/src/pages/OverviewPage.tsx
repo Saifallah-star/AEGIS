@@ -32,7 +32,7 @@ function RevealBlock({
     <div
       id={id}
       ref={ref}
-      className={`scroll-mt-12 reveal-section ${perf ? "perf-section" : ""} ${isVisible ? "is-visible" : ""}`}
+      className={`scroll-mt-12 border-t border-[rgba(220,220,216,0.11)] reveal-section ${perf ? "perf-section" : ""} ${isVisible ? "is-visible" : ""}`}
     >
       {children}
     </div>
@@ -64,19 +64,23 @@ export function OverviewPage() {
           meta="Evidence-labeled metrics & models"
         />
         <section className="bg-transparent">
-          <div className="flex flex-col gap-3 bg-[#0B0D12]/70 px-6 py-12 md:flex-row md:items-end md:justify-between md:px-14 md:py-16 lg:pr-72">
+          <div className="flex flex-col gap-3 bg-transparent px-6 py-12 md:flex-row md:items-end md:justify-between md:px-14 md:py-16 lg:pr-72">
             <div>
-              <h2 className="font-display text-3xl font-bold text-[#F2F1EE] md:text-4xl">
-                Why skills and subagents outperform one giant chat
+              <p className="hud-label mb-3 hidden text-[10px] text-[rgba(220,220,216,0.42)] lg:block">
+                02 / Performance
+              </p>
+              <h2 className="font-display text-4xl font-medium leading-[1.02] tracking-[-0.035em] text-[#DCDCD8] sm:text-5xl md:text-6xl">
+                Why skills and subagents outperform one{" "}
+                <span className="font-serif-accent">giant</span> chat
               </h2>
-              <p className="mt-2 max-w-[68ch] text-base leading-relaxed text-[#94A3B8]">
+              <p className="mt-4 max-w-xl text-base leading-relaxed text-[rgba(220,220,216,0.58)] md:text-lg">
                 Every chart carries an Evidence Label distinguishing Measured Repo Metrics
                 from Conceptual Models.
               </p>
             </div>
             <Link
               to="/workflows"
-              className="hud-label shrink-0 text-[#D4A037] hover:underline"
+              className="hud-label shrink-0 text-[#DCDCD8] hover:underline"
             >
               Open Workflows Page →
             </Link>

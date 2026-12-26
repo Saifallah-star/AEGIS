@@ -498,7 +498,7 @@ export function FloatingAgentsHero() {
     <section
       ref={sectionRef}
       id="agents"
-      className="relative flex min-h-[calc(100svh-3rem)] w-full flex-col items-center justify-center overflow-hidden bg-transparent px-6 py-16 md:min-h-[820px] md:px-14 lg:w-[calc(100%+76px)]"
+      className="relative flex min-h-[calc(100svh-3rem)] w-full flex-col items-center justify-center overflow-hidden bg-transparent px-6 py-10 md:min-h-[780px] md:px-14 md:py-12"
     >
       {/* Desktop solar-system orbit arena */}
       <div
@@ -516,7 +516,7 @@ export function FloatingAgentsHero() {
         >
           <defs>
             {orderedAgents.map((agent) => {
-              const accent = AGENT_METADATA[agent.id]?.accent ?? "#2DD4BF";
+              const accent = AGENT_METADATA[agent.id]?.accent ?? "#A8A8A4";
               return (
                 <linearGradient
                   key={agent.id}
@@ -553,7 +553,7 @@ export function FloatingAgentsHero() {
                 rx={proj.rx}
                 ry={proj.ry}
                 fill="none"
-                stroke="#CBD5E1"
+                stroke="#DCDCD8"
                 strokeWidth="1"
                 strokeOpacity={ringOpacity}
                 strokeDasharray={idx % 2 === 0 ? "2 10" : "none"}
@@ -606,7 +606,7 @@ export function FloatingAgentsHero() {
 
         {orderedAgents.map((agent, idx) => {
           const meta = AGENT_METADATA[agent.id] || {
-            accent: "#D4A037",
+            accent: "#A8A8A4",
             useFor: agent.roleSummary,
             avoid: "",
             floatClass: "agent-float-a",
@@ -646,10 +646,10 @@ export function FloatingAgentsHero() {
                 width: MASCOT_BOX,
                 height: MASCOT_BOX,
               }}
-              className="mascot-roam-item group pointer-events-auto absolute left-0 top-0 flex cursor-grab flex-col items-center justify-center select-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#D4A037] active:cursor-grabbing"
+              className="mascot-roam-item group pointer-events-auto absolute left-0 top-0 flex cursor-grab flex-col items-center justify-center select-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#4FA8A8] active:cursor-grabbing"
             >
               <span
-                className={`hud-label pointer-events-none absolute -top-7 left-1/2 z-30 -translate-x-1/2 whitespace-nowrap bg-[#F2F1EE] px-2.5 py-1 font-bold text-[#0B0B0C] transition-all duration-150 ${
+                className={`hud-label pointer-events-none absolute -top-7 left-1/2 z-30 -translate-x-1/2 whitespace-nowrap rounded-none bg-[#DCDCD8] px-2.5 py-1 font-bold text-[#121316] transition-all duration-150 ${
                   isHovered || isDragging
                     ? "translate-y-0 opacity-100"
                     : "translate-y-1 opacity-0 group-hover:translate-y-0 group-hover:opacity-100"
@@ -681,6 +681,12 @@ export function FloatingAgentsHero() {
         })}
       </div>
 
+      {/* Soft radial readability vignette behind the centered hero stack */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-[15] hidden bg-[radial-gradient(ellipse_38%_44%_at_50%_50%,rgba(18,19,22,0.82)_0%,rgba(18,19,22,0.42)_54%,transparent_78%)] md:block"
+      />
+
       {/* Centered "Sun": AEGIS logo + wordmark + CTAs + metrics */}
       <div
         className="pointer-events-none relative z-20 mx-auto flex w-full max-w-[460px] flex-col items-center text-center"
@@ -690,33 +696,29 @@ export function FloatingAgentsHero() {
           alt="AEGIS main emblem"
           fetchPriority="high"
           decoding="async"
-          className="mb-4 h-28 w-28 object-contain drop-shadow-[0_12px_36px_rgba(242,241,238,0.16)] md:h-32 md:w-32"
+          className="mb-3 h-36 w-36 object-contain drop-shadow-[0_12px_28px_rgba(18,19,22,0.5)] md:h-44 md:w-44"
         />
-        <p className="hud-label neu-pill mb-3 rounded-full px-4 py-1.5 text-[#2DD4BF]">
-          {catalog.totals.skillCount} Skills · {catalog.totals.subagentCount} Subagents ·{" "}
-          {lanes.length} Lanes
-        </p>
         <h1
           id="hero-aegis-wordmark"
-          className="font-wordmark text-5xl font-extrabold tracking-[0.06em] text-[#F2F1EE] uppercase md:text-6xl lg:invisible"
+          className="font-wordmark text-5xl font-extrabold tracking-[0.06em] text-[#DCDCD8] uppercase md:text-6xl lg:invisible"
         >
           AEGIS
         </h1>
-        <p className="mt-4 max-w-[400px] text-sm leading-relaxed text-[#CBD5E1]/90 md:text-base">
+        <p className="mt-4 max-w-md text-base leading-relaxed text-[rgba(220,220,216,0.58)] md:text-lg">
           Modular skills, isolated subagents, and right-sized workflow lanes for
           disciplined AI-assisted engineering.
         </p>
 
-        <div className="pointer-events-auto mt-6 flex w-full flex-col items-center justify-center gap-3 sm:w-auto sm:flex-row">
+        <div className="pointer-events-auto mt-7 flex w-full flex-col items-center justify-center gap-3 sm:w-auto sm:flex-row">
           <Link
             to="/guide"
-            className="hud-label neu-cta w-full rounded-xl px-5 py-3 text-center font-semibold hover:-translate-y-0.5 hover:opacity-95 sm:w-auto"
+            className="hud-label wb-cta inline-flex h-12 w-full items-center justify-center rounded-none px-6 text-[11px] font-semibold hover:-translate-y-0.5 hover:opacity-95 sm:w-auto"
           >
             Open Guide
           </Link>
           <Link
             to="/install"
-            className="hud-label neu-btn w-full rounded-xl px-5 py-3 text-center text-[#F2F1EE] hover:-translate-y-0.5 sm:w-auto"
+            className="hud-label wb-btn inline-flex h-12 w-full items-center justify-center rounded-none px-6 text-[11px] text-[#DCDCD8] hover:-translate-y-0.5 sm:w-auto"
           >
             Install AEGIS
           </Link>
@@ -724,31 +726,31 @@ export function FloatingAgentsHero() {
 
         <div
           aria-label="Repository summary metrics"
-          className="pointer-events-auto mt-7 grid w-full grid-cols-2 gap-3 sm:grid-cols-4"
+          className="pointer-events-auto mt-8 grid w-full grid-cols-2 border-y border-[rgba(220,220,216,0.11)] sm:grid-cols-4 sm:divide-x sm:divide-[rgba(220,220,216,0.11)]"
         >
-          <div className="neu-surface-sm rounded-[20px] px-3 py-3.5">
-            <p className="font-display text-lg font-bold text-[#F2F1EE]">
+          <div className="border-r border-b border-[rgba(220,220,216,0.11)] px-3 py-3.5 sm:border-r-0 sm:border-b-0">
+            <p className="font-display text-xl font-medium text-[#DCDCD8]">
               {catalog.totals.skillCount}
             </p>
-            <p className="hud-label text-[9px] text-[#94A3B8]">Skills</p>
+            <p className="hud-label text-[9px] text-[rgba(220,220,216,0.58)]">Skills</p>
           </div>
-          <div className="neu-surface-sm rounded-[20px] px-3 py-3.5">
-            <p className="font-display text-lg font-bold text-[#F2F1EE]">
+          <div className="border-b border-[rgba(220,220,216,0.11)] px-3 py-3.5 sm:border-b-0">
+            <p className="font-display text-xl font-medium text-[#DCDCD8]">
               {catalog.totals.subagentCount}
             </p>
-            <p className="hud-label text-[9px] text-[#94A3B8]">Subagents</p>
+            <p className="hud-label text-[9px] text-[rgba(220,220,216,0.58)]">Subagents</p>
           </div>
-          <div className="neu-surface-sm rounded-[20px] px-3 py-3.5">
-            <p className="font-display text-lg font-bold text-[#F2F1EE]">
+          <div className="border-r border-[rgba(220,220,216,0.11)] px-3 py-3.5 sm:border-r-0">
+            <p className="font-display text-xl font-medium text-[#DCDCD8]">
               {lanes.length}
             </p>
-            <p className="hud-label text-[9px] text-[#94A3B8]">Lanes</p>
+            <p className="hud-label text-[9px] text-[rgba(220,220,216,0.58)]">Lanes</p>
           </div>
-          <div className="neu-surface-sm rounded-[20px] px-3 py-3.5">
-            <p className="font-mono-code text-lg font-bold text-[#2DD4BF]">
+          <div className="px-3 py-3.5">
+            <p className="font-mono-code text-xl font-medium text-[#DCDCD8]">
               ~{catalog.totals.indexTokenTotal.toLocaleString()}
             </p>
-            <p className="hud-label text-[9px] text-[#94A3B8]">{indexPct}% of 128k</p>
+            <p className="hud-label text-[9px] text-[rgba(220,220,216,0.58)]">{indexPct}% of 128k</p>
           </div>
         </div>
       </div>
@@ -771,7 +773,7 @@ export function FloatingAgentsHero() {
                 decoding="async"
                 className="h-20 w-20 object-contain transition-transform duration-200 hover:scale-115"
               />
-              <span className="hud-label text-[9px] text-[#F2F1EE]">{agent.name}</span>
+              <span className="hud-label text-[9px] text-[#DCDCD8]">{agent.name}</span>
             </Link>
           );
         })}

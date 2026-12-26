@@ -107,7 +107,7 @@ function CopyButton({
   return (
     <div className="flex flex-wrap items-center gap-2">
       {failed && (
-        <span className="hud-label text-[10px] text-[#E06C75]">
+        <span className="hud-label text-[10px] text-[rgba(220,220,216,0.72)]">
           Press Ctrl/Cmd+C to copy
         </span>
       )}
@@ -115,10 +115,10 @@ function CopyButton({
         type="button"
         onClick={onClick}
         aria-label={ariaLabel}
-        className={`hud-label inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-[10px] transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2DD4BF] ${
+        className={`hud-label inline-flex items-center gap-1.5 rounded-none px-3.5 py-1.5 text-[10px] transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4FA8A8] ${
           copied
-            ? "neu-inset border-[#2DD4BF]/60 text-[#2DD4BF]"
-            : "neu-btn text-[#F2F1EE] hover:border-[#2DD4BF]/60"
+            ? "wb-inset border-[rgba(220,220,216,0.22)] text-[#DCDCD8]"
+            : "wb-btn text-[#DCDCD8] hover:border-[rgba(220,220,216,0.22)]"
         }`}
       >
         {copied ? (
@@ -224,22 +224,25 @@ export function InstallContent({ embedded = false }: { embedded?: boolean }) {
           />
         )}
 
-        <div className="bg-[#0B0D12]/70 px-6 py-12 md:px-14 md:py-16">
+        <div className="bg-transparent px-6 py-12 md:px-14 md:py-16">
           <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
             <div>
-              <HeadingTag className="font-display text-3xl font-bold text-[#F2F1EE] md:text-4xl">
-                Install AEGIS
+              <p className="hud-label mb-3 hidden text-[10px] text-[rgba(220,220,216,0.42)] lg:block">
+                {embedded ? "06 / Install" : "01 / Install"}
+              </p>
+              <HeadingTag className="font-display text-4xl font-medium leading-[1.02] tracking-[-0.035em] text-[#DCDCD8] sm:text-5xl md:text-6xl">
+                Install <span className="font-serif-accent">AEGIS</span>
               </HeadingTag>
-              <p className="mt-3 max-w-[700px] text-base leading-relaxed text-[#94A3B8]">
+              <p className="mt-4 max-w-xl text-base leading-relaxed text-[rgba(220,220,216,0.58)] md:text-lg">
                 Choose Global Machine Installation to install once and configure any
                 repository with{" "}
-                <code className="font-mono-code text-[#F2F1EE]">/aegis-setup</code>,
+                <code className="font-mono-code text-[#DCDCD8]">/aegis-setup</code>,
                 or Per-Project Installation to vendor skills and subagents directly
                 into a repo for your team.
               </p>
             </div>
             {embedded && (
-              <Link to="/install" className="hud-label shrink-0 text-[#D4A037] hover:underline">
+              <Link to="/install" className="hud-label shrink-0 text-[#DCDCD8] hover:underline">
                 Open full install page →
               </Link>
             )}
@@ -251,7 +254,7 @@ export function InstallContent({ embedded = false }: { embedded?: boolean }) {
           <div
             role="tablist"
             aria-label="Installation mode"
-            className="grid w-full grid-cols-1 gap-5 sm:grid-cols-2"
+            className="grid w-full grid-cols-1 gap-px border border-[rgba(220,220,216,0.11)] bg-[rgba(220,220,216,0.11)] sm:grid-cols-2"
           >
             {INSTALL_OPTIONS.map((option, index) => {
               const isSelected = option.id === activeMode;
@@ -269,20 +272,20 @@ export function InstallContent({ embedded = false }: { embedded?: boolean }) {
                   tabIndex={isSelected ? 0 : -1}
                   onClick={() => selectMode(option.id)}
                   onKeyDown={(event) => handleTabKeyDown(event, index)}
-                  className={`tactile-card flex items-center justify-between gap-3 rounded-[20px] px-6 py-6 text-left transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2DD4BF] md:px-8 ${
+                  className={`tactile-card flex items-center justify-between gap-3 rounded-none px-6 py-6 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4FA8A8] md:px-8 ${
                     isSelected
-                      ? "neu-inset border-[#2DD4BF]/55 text-[#F2F1EE]"
-                      : "neu-surface text-[#94A3B8] hover:text-[#F2F1EE]"
+                      ? "active-top-cyan border-0 border-t-[3px] border-t-[#4FA8A8] text-[#DCDCD8]"
+                      : "bg-[#16171B] text-[rgba(220,220,216,0.58)] hover:bg-[#1C1D22] hover:text-[#DCDCD8]"
                   }`}
                 >
-                  <span className="font-display text-base font-bold md:text-lg">
+                  <span className="font-display text-base font-medium md:text-lg">
                     {option.label}
                   </span>
                   <span
-                    className={`hud-label neu-pill shrink-0 rounded-full px-2.5 py-0.5 text-[10px] ${
+                    className={`hud-label shrink-0 rounded-none px-2 py-0.5 text-[10px] ${
                       isSelected
-                        ? "border-[#D4A037]/50 text-[#D4A037]"
-                        : "text-[#94A3B8]"
+                        ? "border border-[rgba(220,220,216,0.2)] bg-[rgba(220,220,216,0.08)] text-[#DCDCD8]"
+                        : "wb-pill text-[rgba(220,220,216,0.58)]"
                     }`}
                   >
                     {option.badge}
@@ -297,19 +300,19 @@ export function InstallContent({ embedded = false }: { embedded?: boolean }) {
             id={`${p}panel-${activeOption.id}`}
             role="tabpanel"
             aria-labelledby={`${p}tab-${activeOption.id}`}
-            className="neu-surface mt-6 rounded-[20px] p-6 md:p-8"
+            className="wb-surface mt-6 rounded-none p-6 md:p-8"
           >
-          <p className="max-w-[760px] text-sm leading-relaxed text-[#94A3B8]">
+          <p className="max-w-[760px] text-sm leading-relaxed text-[rgba(220,220,216,0.58)]">
             {activeOption.summary}
           </p>
 
-          <div className="neu-well mt-6 overflow-hidden rounded-xl">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.06] px-5 py-3">
+          <div className="wb-well mt-6 overflow-hidden rounded-none">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[rgba(220,220,216,0.11)] px-5 py-3">
               <div>
-                <h2 className="font-display text-base font-bold text-[#F2F1EE]">
+                <h2 className="font-display text-base font-bold text-[#DCDCD8]">
                   Agent Prompt
                 </h2>
-                <p className="hud-label text-[10px] text-[#2DD4BF]">
+                <p className="hud-label text-[10px] text-[rgba(220,220,216,0.58)]">
                   Step 1 · Fastest setup — paste into your agent
                 </p>
               </div>
@@ -329,44 +332,44 @@ export function InstallContent({ embedded = false }: { embedded?: boolean }) {
             </div>
             <pre
               ref={promptRef}
-              className="font-mono-code overflow-x-auto whitespace-pre-wrap px-5 py-4 text-xs leading-relaxed text-[#F2F1EE] sm:text-sm"
+              className="font-mono-code overflow-x-auto whitespace-pre-wrap px-5 py-4 text-xs leading-relaxed text-[#DCDCD8] sm:text-sm"
             >
               <code>{activeOption.agentPrompt}</code>
             </pre>
-            <div className="border-t border-white/[0.06] px-5 py-3 text-xs text-[#94A3B8]">
+            <div className="border-t border-[rgba(220,220,216,0.11)] px-5 py-3 text-xs text-[rgba(220,220,216,0.58)]">
               {activeOption.afterPromptNote}
             </div>
           </div>
 
-          <div className="neu-well mt-5 overflow-hidden rounded-xl">
+          <div className="wb-well mt-5 overflow-hidden rounded-none">
             <button
               type="button"
               aria-expanded={isShellOpen}
               aria-controls={`${p}manual-shell-${activeOption.id}`}
               onClick={toggleShellCommands}
-              className="flex w-full items-center justify-between gap-3 px-5 py-3.5 text-left transition-colors hover:bg-white/[0.03] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#2DD4BF]"
+              className="flex w-full items-center justify-between gap-3 px-5 py-3.5 text-left transition-colors hover:bg-[rgba(220,220,216,0.03)] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#4FA8A8]"
             >
               <span className="flex items-center gap-2.5">
                 {isShellOpen ? (
                   <ChevronDown
-                    className="h-4 w-4 text-[#D4A037]"
+                    className="h-4 w-4 text-[#DCDCD8]"
                     aria-hidden="true"
                   />
                 ) : (
                   <ChevronRight
-                    className="h-4 w-4 text-[#94A3B8]"
+                    className="h-4 w-4 text-[rgba(220,220,216,0.58)]"
                     aria-hidden="true"
                   />
                 )}
                 <Terminal
-                  className="h-4 w-4 text-[#94A3B8]"
+                  className="h-4 w-4 text-[rgba(220,220,216,0.58)]"
                   aria-hidden="true"
                 />
-                <span className="font-display text-sm font-bold text-[#F2F1EE]">
+                <span className="font-display text-sm font-bold text-[#DCDCD8]">
                   Manual shell commands
                 </span>
               </span>
-              <span className="hud-label text-[10px] text-[#94A3B8]">
+              <span className="hud-label text-[10px] text-[rgba(220,220,216,0.58)]">
                 {isShellOpen ? "Hide bash" : "Expand bash"}
               </span>
             </button>
@@ -374,10 +377,10 @@ export function InstallContent({ embedded = false }: { embedded?: boolean }) {
             {isShellOpen && (
               <div
                 id={`${p}manual-shell-${activeOption.id}`}
-                className="border-t border-white/[0.06]"
+                className="border-t border-[rgba(220,220,216,0.11)]"
               >
-                <div className="flex items-center justify-between gap-3 border-b border-white/[0.06] px-5 py-2.5">
-                  <span className="hud-label text-[10px] text-[#94A3B8]">
+                <div className="flex items-center justify-between gap-3 border-b border-[rgba(220,220,216,0.11)] px-5 py-2.5">
+                  <span className="hud-label text-[10px] text-[rgba(220,220,216,0.58)]">
                     Bash · {activeOption.label}
                   </span>
                   <CopyButton
@@ -396,11 +399,11 @@ export function InstallContent({ embedded = false }: { embedded?: boolean }) {
                 </div>
                 <pre
                   ref={shellRef}
-                  className="font-mono-code overflow-x-auto px-5 py-4 text-xs leading-relaxed text-[#F2F1EE] sm:text-sm"
+                  className="font-mono-code overflow-x-auto px-5 py-4 text-xs leading-relaxed text-[#DCDCD8] sm:text-sm"
                 >
                   <code>{activeOption.shellCommands}</code>
                 </pre>
-                <div className="border-t border-white/[0.06] px-5 py-3 text-xs text-[#94A3B8]">
+                <div className="border-t border-[rgba(220,220,216,0.11)] px-5 py-3 text-xs text-[rgba(220,220,216,0.58)]">
                   {activeOption.afterShellNote}
                 </div>
               </div>
@@ -420,34 +423,34 @@ export function InstallContent({ embedded = false }: { embedded?: boolean }) {
         )}
 
         <div className="px-6 py-8 md:px-14 md:py-10">
-          <div className="grid w-full grid-cols-1 gap-6 lg:grid-cols-2">
-            <div className="tactile-card neu-surface flex flex-col gap-5 rounded-[20px] p-7 md:p-8">
+          <div className="grid w-full grid-cols-1 gap-px border border-[rgba(220,220,216,0.11)] bg-[rgba(220,220,216,0.11)] lg:grid-cols-2">
+            <div className="tactile-card flex flex-col gap-5 rounded-none bg-[#16171B] p-7 md:p-8">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="font-display text-xl font-bold text-[#F2F1EE]">
+              <h2 className="font-display text-2xl font-medium tracking-[-0.02em] text-[#DCDCD8]">
                 Optional: Google EGM Plugin
               </h2>
-              <span className="hud-label neu-pill rounded-full border-[#60A5FA]/50 px-2.5 py-0.5 text-[10px] text-[#60A5FA]">
+              <span className="hud-label wb-pill rounded-none px-2.5 py-0.5 text-[10px] text-[rgba(220,220,216,0.58)]">
                 Optional
               </span>
             </div>
 
-            <p className="text-sm leading-relaxed text-[#94A3B8]">
+            <p className="text-sm leading-relaxed text-[rgba(220,220,216,0.58)]">
               AEGIS works identically out of the box using its built-in
               zero-context{" "}
-              <code className="font-mono-code text-[#F2F1EE]">reviewer</code>{" "}
+              <code className="font-mono-code text-[#DCDCD8]">reviewer</code>{" "}
               subagent fallback for spec audits and drift checks. Install
               Google&apos;s Elephant-Goldfish Model plugin only if you also want{" "}
-              <code className="font-mono-code text-[#F2F1EE]">/egm-review</code>{" "}
+              <code className="font-mono-code text-[#DCDCD8]">/egm-review</code>{" "}
               and{" "}
-              <code className="font-mono-code text-[#F2F1EE]">
+              <code className="font-mono-code text-[#DCDCD8]">
                 /egm-resolve
               </code>
               .
             </p>
 
-            <div className="neu-well overflow-hidden rounded-xl">
-              <div className="flex items-center justify-between gap-3 border-b border-white/[0.06] px-4 py-2.5">
-                <span className="hud-label text-[10px] text-[#94A3B8]">
+            <div className="wb-well overflow-hidden rounded-none">
+              <div className="flex items-center justify-between gap-3 border-b border-[rgba(220,220,216,0.11)] px-4 py-2.5">
+                <span className="hud-label text-[10px] text-[rgba(220,220,216,0.58)]">
                   Bash
                 </span>
                 <CopyButton
@@ -458,31 +461,31 @@ export function InstallContent({ embedded = false }: { embedded?: boolean }) {
                   onClick={() => copy(EGM_INSTALL_COMMAND, "egm", egmRef.current)}
                 />
               </div>
-              <pre className="font-mono-code overflow-x-auto px-4 py-3 text-xs text-[#F2F1EE] sm:text-sm">
+              <pre className="font-mono-code overflow-x-auto px-4 py-3 text-xs text-[#DCDCD8] sm:text-sm">
                 <code ref={egmRef}>{EGM_INSTALL_COMMAND}</code>
               </pre>
             </div>
           </div>
 
-          <div className="tactile-card neu-surface flex flex-col gap-5 rounded-[20px] p-7 md:p-8">
+          <div className="tactile-card flex flex-col gap-5 rounded-none bg-[#16171B] p-7 md:p-8">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <ShieldCheck
-                  className="h-5 w-5 text-[#2DD4BF]"
+                  className="h-5 w-5 text-[#DCDCD8]"
                   aria-hidden="true"
                 />
-                <h2 className="font-display text-xl font-bold text-[#F2F1EE]">
+                <h2 className="font-display text-2xl font-medium tracking-[-0.02em] text-[#DCDCD8]">
                   Initialize &amp; Verify
                 </h2>
               </div>
-              <span className="hud-label neu-pill rounded-full border-[#2DD4BF]/50 px-2.5 py-0.5 text-[10px] text-[#2DD4BF]">
+              <span className="hud-label rounded-none border border-[rgba(220,220,216,0.2)] bg-[rgba(220,220,216,0.08)] px-2.5 py-0.5 text-[10px] text-[#DCDCD8]">
                 Post-Install
               </span>
             </div>
 
-            <p className="text-sm leading-relaxed text-[#94A3B8]">
+            <p className="text-sm leading-relaxed text-[rgba(220,220,216,0.58)]">
               Run{" "}
-              <code className="font-mono-code text-[#F2F1EE]">/aegis-setup</code>{" "}
+              <code className="font-mono-code text-[#DCDCD8]">/aegis-setup</code>{" "}
               inside any repository to configure issue tracking, triage labels,
               and domain doc conventions. Run the strict validator in the AEGIS
               repo to confirm skills, subagents, links, and tool names pass all
@@ -490,9 +493,9 @@ export function InstallContent({ embedded = false }: { embedded?: boolean }) {
             </p>
 
             <div className="flex flex-col gap-3">
-              <div className="neu-well overflow-hidden rounded-xl">
-                <div className="flex items-center justify-between gap-3 border-b border-white/[0.06] px-4 py-2">
-                  <span className="hud-label text-[10px] text-[#94A3B8]">
+              <div className="wb-well overflow-hidden rounded-none">
+                <div className="flex items-center justify-between gap-3 border-b border-[rgba(220,220,216,0.11)] px-4 py-2">
+                  <span className="hud-label text-[10px] text-[rgba(220,220,216,0.58)]">
                     1 · Configure target project
                   </span>
                   <CopyButton
@@ -505,14 +508,14 @@ export function InstallContent({ embedded = false }: { embedded?: boolean }) {
                     }
                   />
                 </div>
-                <pre className="font-mono-code overflow-x-auto px-4 py-2.5 text-xs text-[#F2F1EE] sm:text-sm">
+                <pre className="font-mono-code overflow-x-auto px-4 py-2.5 text-xs text-[#DCDCD8] sm:text-sm">
                   <code ref={setupRef}>{SETUP_COMMAND}</code>
                 </pre>
               </div>
 
-              <div className="neu-well overflow-hidden rounded-xl">
-                <div className="flex items-center justify-between gap-3 border-b border-white/[0.06] px-4 py-2">
-                  <span className="hud-label text-[10px] text-[#94A3B8]">
+              <div className="wb-well overflow-hidden rounded-none">
+                <div className="flex items-center justify-between gap-3 border-b border-[rgba(220,220,216,0.11)] px-4 py-2">
+                  <span className="hud-label text-[10px] text-[rgba(220,220,216,0.58)]">
                     2 · Validate repository integrity
                   </span>
                   <CopyButton
@@ -525,7 +528,7 @@ export function InstallContent({ embedded = false }: { embedded?: boolean }) {
                     }
                   />
                 </div>
-                <pre className="font-mono-code overflow-x-auto px-4 py-2.5 text-xs text-[#F2F1EE] sm:text-sm">
+                <pre className="font-mono-code overflow-x-auto px-4 py-2.5 text-xs text-[#DCDCD8] sm:text-sm">
                   <code ref={validateRef}>{VALIDATE_COMMAND}</code>
                 </pre>
               </div>
@@ -534,13 +537,13 @@ export function InstallContent({ embedded = false }: { embedded?: boolean }) {
             <div className="mt-auto flex flex-wrap gap-5 pt-2">
               <Link
                 to="/guide"
-                className="hud-label text-[#D4A037] hover:underline"
+                className="hud-label text-[#DCDCD8] hover:underline"
               >
                 Open Guide
               </Link>
               <Link
                 to="/workflows"
-                className="hud-label text-[#94A3B8] hover:text-[#F2F1EE]"
+                className="hud-label text-[rgba(220,220,216,0.58)] hover:text-[#DCDCD8]"
               >
                 Explore Workflows &amp; Lanes
               </Link>

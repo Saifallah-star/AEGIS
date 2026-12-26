@@ -1,22 +1,31 @@
 @import "tailwindcss";
 
 :root {
-  --bg: #0b0d12;
-  --surface: #0f1219;
-  --surface-hover: #131720;
-  --well: #07090d;
-  --card: #0f1219;
-  --line: rgba(255, 255, 255, 0.065);
-  --ink: #f2f1ee;
-  --muted: #94a3b8;
-  --invert-bg: #f2f1ee;
-  --invert-fg: #0b0b0c;
-  --teal: #1f9d8b;
-  --gold: #d4a037;
-  --blue: #60a5fa;
-  --coral: #e06c75;
+  /* Warm-Neutral Graphite ramp (inspired by getartcraft.com, softened for eye comfort) */
+  --bg: #121316;
+  --well: #0e0f12;
+  --surface: #16171b;
+  --surface-hover: #1c1d22;
+  --surface-elevated: #1c1d22;
+  --card: #16171b;
+  --line: rgba(220, 220, 216, 0.11);
+  --line-strong: rgba(220, 220, 216, 0.22);
+  --ink: #dcdcd8;
+  --ink-secondary: rgba(220, 220, 216, 0.78);
+  --muted: rgba(220, 220, 216, 0.58);
+  --faint: rgba(220, 220, 216, 0.36);
+  --slate-dim: #686a70;
+  --invert-bg: #dcdcd8;
+  --invert-fg: #121316;
+
+  /* Precision Muted Cyan (strictly functional accent ~5% of UI) */
+  --cyan: #4fa8a8;
+  --cyan-soft: #68b5b5;
+  --cyan-tint: rgba(79, 168, 168, 0.09);
+
   --font-sans: "Inter", system-ui, -apple-system, sans-serif;
   --font-display: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+  --font-serif: "Instrument Serif", Georgia, serif;
   --font-wordmark: "Unbounded", "Plus Jakarta Sans", system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
 }
@@ -27,6 +36,8 @@
     color: var(--ink);
     font-family: var(--font-sans);
     scroll-behavior: smooth;
+    scrollbar-color: rgba(220, 220, 216, 0.2) var(--bg);
+    scrollbar-width: thin;
   }
 
   body {
@@ -34,6 +45,11 @@
     color: var(--ink);
     margin: 0;
     min-height: 100vh;
+  }
+
+  ::selection {
+    background-color: rgba(79, 168, 168, 0.25);
+    color: var(--ink);
   }
 }
 
@@ -49,34 +65,35 @@
   font-family: var(--font-display);
 }
 
+.font-serif-accent {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+
 .font-wordmark {
   font-family: var(--font-wordmark);
 }
 
-/* Dark Neumorphism 2.0 elevation system */
+/* Soft Flat / Hairline Workbench elevation system */
 @layer components {
-  .neu-surface {
+  .wb-surface {
     background-color: var(--surface);
-    border: 1px solid rgba(255, 255, 255, 0.05);
-    box-shadow:
-      6px 6px 14px rgba(0, 0, 0, 0.85),
-      -3px -3px 9px rgba(255, 255, 255, 0.035);
+    border: 1px solid var(--line);
+    box-shadow: none;
   }
 
-  .neu-surface-sm {
+  .wb-surface-sm {
     background-color: var(--surface);
-    border: 1px solid rgba(255, 255, 255, 0.045);
-    box-shadow:
-      5px 5px 12px rgba(0, 0, 0, 0.82),
-      -3px -3px 8px rgba(255, 255, 255, 0.03);
+    border: 1px solid var(--line);
+    box-shadow: none;
   }
 
-  .neu-btn {
+  .wb-btn {
     background-color: var(--surface);
-    border: 1px solid rgba(255, 255, 255, 0.055);
-    box-shadow:
-      4px 4px 10px rgba(0, 0, 0, 0.82),
-      -2px -2px 7px rgba(255, 255, 255, 0.035);
+    border: 1px solid var(--line);
+    box-shadow: none;
     transition:
       border-color 180ms ease,
       background-color 180ms ease,
@@ -84,81 +101,65 @@
       transform 180ms ease;
   }
 
-  .neu-btn:hover {
+  .wb-btn:hover {
     background-color: var(--surface-hover);
-    border-color: rgba(255, 255, 255, 0.1);
-    box-shadow:
-      5px 5px 12px rgba(0, 0, 0, 0.88),
-      -3px -3px 9px rgba(255, 255, 255, 0.045);
+    border-color: var(--line-strong);
+    box-shadow: none;
   }
 
-  .neu-btn:active {
-    box-shadow:
-      inset 3px 3px 8px rgba(0, 0, 0, 0.9),
-      inset -2px -2px 6px rgba(255, 255, 255, 0.03);
+  .wb-btn:active {
+    background-color: var(--surface-elevated);
+    box-shadow: none;
   }
 
-  .neu-inset {
+  .wb-inset {
+    background-color: var(--surface-elevated);
+    border: 1px solid var(--line-strong);
+    box-shadow: none;
+  }
+
+  .wb-well {
     background-color: var(--well);
-    border: 1px solid rgba(255, 255, 255, 0.04);
-    box-shadow:
-      inset 4px 4px 10px rgba(0, 0, 0, 0.9),
-      inset -2px -2px 7px rgba(255, 255, 255, 0.03);
+    border: 1px solid var(--line);
+    box-shadow: none;
   }
 
-  .neu-well {
-    background-color: var(--well);
-    border: 1px solid rgba(255, 255, 255, 0.04);
-    box-shadow:
-      inset 5px 5px 14px rgba(0, 0, 0, 0.92),
-      inset -3px -3px 9px rgba(255, 255, 255, 0.028);
+  .wb-bar {
+    background-color: rgba(18, 19, 22, 0.94);
+    box-shadow: none;
   }
 
-  .neu-bar {
-    background-color: rgba(11, 13, 18, 0.92);
-    box-shadow:
-      0 6px 20px rgba(0, 0, 0, 0.82),
-      inset 0 1px 0 rgba(255, 255, 255, 0.05);
-  }
-
-  .neu-cta {
-    background-color: #f2f1ee;
-    color: #0b0b0c;
-    box-shadow:
-      5px 5px 14px rgba(0, 0, 0, 0.82),
-      -2px -2px 8px rgba(255, 255, 255, 0.04);
+  .wb-cta {
+    background-color: var(--invert-bg);
+    color: var(--invert-fg);
+    border: 1px solid transparent;
+    box-shadow: none;
     transition:
+      background-color 180ms ease,
       transform 180ms ease,
       opacity 180ms ease;
   }
 
-  .neu-cta:hover {
-    box-shadow:
-      6px 6px 16px rgba(0, 0, 0, 0.88),
-      -3px -3px 10px rgba(255, 255, 255, 0.05);
+  .wb-cta:hover {
+    background-color: #cecec9;
+    box-shadow: none;
   }
 
-  .neu-pill {
-    background-color: var(--surface);
-    border: 1px solid rgba(255, 255, 255, 0.06);
-    box-shadow:
-      3px 3px 8px rgba(0, 0, 0, 0.78),
-      -2px -2px 6px rgba(255, 255, 255, 0.03);
+  .wb-pill {
+    background-color: var(--surface-elevated);
+    border: 1px solid var(--line);
+    box-shadow: none;
   }
 
-  .neu-install-btn {
-    box-shadow:
-      4px 4px 10px rgba(0, 0, 0, 0.8),
-      -2px -2px 7px rgba(255, 255, 255, 0.035);
-    transition:
-      border-color 180ms ease,
-      color 180ms ease;
+  .active-top-cyan {
+    background-color: var(--surface-elevated);
+    border: 1px solid var(--line);
+    border-top: 3px solid var(--cyan);
+    box-shadow: none;
   }
 
-  .neu-install-btn:active {
-    box-shadow:
-      inset 3px 3px 7px rgba(0, 0, 0, 0.9),
-      inset -2px -2px 6px rgba(255, 255, 255, 0.03);
+  .active-top-cyan::after {
+    display: none;
   }
 }
 
@@ -217,7 +218,7 @@
   animation-play-state: paused;
 }
 
-/* Tactile card hover lift and subtle gold hairline sweep */
+/* Tactile card hover lift and solid 2px right-to-left cyan top sweep */
 .tactile-card {
   position: relative;
   overflow: hidden;
@@ -232,21 +233,18 @@
   content: "";
   position: absolute;
   inset: 0 0 auto 0;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(212, 160, 55, 0.85), transparent);
+  height: 2px;
+  background: var(--cyan);
   transform: scaleX(0);
-  transform-origin: center;
-  opacity: 0;
+  transform-origin: right;
+  opacity: 1;
   pointer-events: none;
-  transition:
-    transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 240ms ease;
+  transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .tactile-card:hover::after,
 .tactile-card:focus-within::after {
   transform: scaleX(1);
-  opacity: 1;
 }
 
 /* Scroll-reveal entrance animation */
@@ -390,9 +388,8 @@
   }
   .tactile-card,
   .tactile-card::after,
-  .neu-btn,
-  .neu-cta,
-  .neu-install-btn,
+  .wb-btn,
+  .wb-cta,
   .wave-tick,
   .wave-checkpoint,
   .mascot-roam-img {

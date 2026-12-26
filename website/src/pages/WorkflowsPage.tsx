@@ -45,48 +45,48 @@ function LaneOverviewGrid({ lane }: { lane: AdaptiveLane }) {
   return (
     <div className="lane-spec-reveal px-5 pb-5 pt-2 md:px-6 md:pb-6">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <p className="hud-label text-[9px] text-[#2DD4BF]">
+        <p className="hud-label text-[9px] text-[rgba(220,220,216,0.58)]">
           Specification · {lane.name}
         </p>
-        <span className="font-mono-code text-[11px] text-[#94A3B8]">
+        <span className="font-mono-code text-[11px] text-[rgba(220,220,216,0.58)]">
           {lane.stages.length} stages · {gateCount} Goldfish Gate{gateCount === 1 ? "" : "s"}
         </span>
       </div>
 
       <div
         data-testid="lane-overview"
-        className="grid w-full grid-cols-1 gap-3 sm:grid-cols-2"
+        className="grid w-full grid-cols-1 gap-px overflow-hidden rounded-none border border-[rgba(220,220,216,0.11)] bg-[rgba(220,220,216,0.11)] sm:grid-cols-2"
       >
-        <div className="neu-well rounded-xl p-3.5">
-          <span className="hud-label text-[9px] text-[#94A3B8]">Scope Criteria</span>
-          <p className="mt-1.5 text-xs leading-relaxed text-[#F2F1EE]">{lane.scope}</p>
+        <div className="bg-[#0E0F12] p-4">
+          <span className="hud-label text-[9px] text-[rgba(220,220,216,0.48)]">Scope Criteria</span>
+          <p className="mt-1.5 text-xs leading-relaxed text-[#DCDCD8]">{lane.scope}</p>
         </div>
 
-        <div className="neu-well rounded-xl p-3.5">
-          <span className="hud-label text-[9px] text-[#94A3B8]">Typical Effort</span>
-          <p className="font-mono-code mt-1.5 text-sm font-semibold text-[#F2F1EE]">
+        <div className="bg-[#0E0F12] p-4">
+          <span className="hud-label text-[9px] text-[rgba(220,220,216,0.48)]">Typical Effort</span>
+          <p className="font-mono-code mt-1.5 text-sm font-medium text-[#DCDCD8]">
             {lane.typicalEffort}
           </p>
-          <p className="mt-1 text-[11px] text-[#94A3B8]">
+          <p className="mt-1 text-[11px] text-[rgba(220,220,216,0.58)]">
             {lane.stages.length} ordered stages · {gateCount} Goldfish Gate
             {gateCount === 1 ? "" : "s"}
           </p>
         </div>
 
-        <div className="neu-well rounded-xl p-3.5">
-          <span className="hud-label inline-flex items-center gap-1.5 text-[9px] text-[#2DD4BF]">
+        <div className="bg-[#0E0F12] p-4">
+          <span className="hud-label inline-flex items-center gap-1.5 text-[9px] text-[#DCDCD8]">
             <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
             When to Use
           </span>
-          <p className="mt-1.5 text-xs leading-relaxed text-[#CBD5E1]">{lane.whenToUse}</p>
+          <p className="mt-1.5 text-xs leading-relaxed text-[rgba(220,220,216,0.72)]">{lane.whenToUse}</p>
         </div>
 
-        <div className="neu-well rounded-xl p-3.5">
-          <span className="hud-label inline-flex items-center gap-1.5 text-[9px] text-[#E06C75]">
+        <div className="bg-[#0E0F12] p-4">
+          <span className="hud-label inline-flex items-center gap-1.5 text-[9px] text-[rgba(220,220,216,0.58)]">
             <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
             When to Avoid
           </span>
-          <p className="mt-1.5 text-xs leading-relaxed text-[#CBD5E1]">{lane.whenToAvoid}</p>
+          <p className="mt-1.5 text-xs leading-relaxed text-[rgba(220,220,216,0.72)]">{lane.whenToAvoid}</p>
         </div>
       </div>
     </div>
@@ -334,13 +334,13 @@ function ConnectedStageFlow({
   };
 
   return (
-    <div className="neu-well rounded-[20px] p-4 md:p-6">
+    <div className="wb-well rounded-none p-4 md:p-6">
       {hasMovedAny && (
         <div className="mb-2 flex items-center justify-end px-1">
           <button
             type="button"
             onClick={handleReset}
-            className="hud-label neu-btn inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-[9px] text-[#CBD5E1] hover:text-[#F2F1EE]"
+            className="hud-label wb-btn inline-flex items-center gap-1 rounded-none px-3 py-1.5 text-[9px] text-[rgba(220,220,216,0.72)] hover:text-[#DCDCD8]"
           >
             <RotateCcw className="h-3 w-3" aria-hidden="true" />
             Reset
@@ -378,7 +378,7 @@ function ConnectedStageFlow({
                 markerHeight="7"
                 orient="auto"
               >
-                <path d="M 0 1 L 9 5 L 0 9 z" fill="#2DD4BF" />
+                <path d="M 0 1 L 9 5 L 0 9 z" fill="#8A8A86" />
               </marker>
             </defs>
             {lane.stages.slice(0, -1).map((stage, i) => {
@@ -393,9 +393,8 @@ function ConnectedStageFlow({
                   data-flow-direction={direction}
                   d={d}
                   fill="none"
-                  stroke="#2DD4BF"
-                  strokeOpacity="0.65"
-                  strokeWidth="2"
+                  stroke="rgba(220,220,216,0.28)"
+                  strokeWidth="1.5"
                   markerEnd="url(#wf-flow-arrow)"
                 />
               );
@@ -426,12 +425,10 @@ function ConnectedStageFlow({
                   gridRow: row + 1,
                   gridColumn: visCol + 1,
                 }}
-                className={`relative z-10 flex w-full min-w-0 cursor-grab flex-col justify-between gap-4 rounded-xl p-5 text-left transition-all select-none active:cursor-grabbing ${
+                className={`relative z-10 flex w-full min-w-0 cursor-grab flex-col justify-between gap-4 overflow-hidden rounded-none p-5 text-left transition-all select-none active:cursor-grabbing ${
                   isSelected
-                    ? isGold
-                      ? "neu-inset border-[#D4A037]/60"
-                      : "neu-inset border-[#2DD4BF]/60"
-                    : "neu-surface-sm hover:border-white/[0.11]"
+                    ? "active-top-cyan"
+                    : "tactile-card wb-surface-sm hover:border-[rgba(220,220,216,0.22)]"
                 }`}
               >
                 <button
@@ -439,23 +436,23 @@ function ConnectedStageFlow({
                   aria-pressed={isSelected}
                   data-goldfish-gate={isGold ? "true" : "false"}
                   onClick={() => handleClick(stage.id)}
-                  className="flex flex-col gap-3 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2DD4BF]"
+                  className="flex flex-col gap-3 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4FA8A8]"
                 >
                   <div className="flex w-full items-center justify-between gap-2">
                     <span
-                      className={`inline-flex h-7 w-7 items-center justify-center rounded-full font-mono-code text-[11px] font-bold ${
+                      className={`inline-flex h-7 w-7 items-center justify-center rounded-none font-mono-code text-[11px] font-bold ${
                         isGold
-                          ? "neu-pill border-[#D4A037]/50 text-[#D4A037]"
+                          ? "border border-[rgba(220,220,216,0.22)] bg-[rgba(220,220,216,0.08)] text-[#DCDCD8]"
                           : isSelected
-                            ? "neu-pill border-[#2DD4BF]/60 text-[#2DD4BF]"
-                            : "neu-well text-[#CBD5E1]"
+                            ? "border border-[rgba(220,220,216,0.2)] bg-[rgba(220,220,216,0.06)] text-[#DCDCD8]"
+                            : "wb-well text-[rgba(220,220,216,0.68)]"
                       }`}
                     >
                       {formatIndex(index)}
                     </span>
 
                     {isGold && (
-                      <span className="hud-label neu-pill inline-flex items-center gap-1 rounded-full border-[#D4A037]/50 px-2.5 py-0.5 text-[9px] text-[#D4A037]">
+                      <span className="hud-label inline-flex items-center gap-1 rounded-none border border-[rgba(220,220,216,0.2)] bg-[rgba(220,220,216,0.08)] px-2 py-0.5 text-[9px] text-[#DCDCD8]">
                         <ShieldCheck className="h-3 w-3" aria-hidden="true" />
                         Goldfish Gate
                       </span>
@@ -463,30 +460,30 @@ function ConnectedStageFlow({
                   </div>
 
                   <div>
-                    <span className="font-display block text-base font-bold text-[#F2F1EE]">
+                    <span className="font-display block text-base font-bold text-[#DCDCD8]">
                       {stage.title}
                     </span>
-                    <span className="mt-1 line-clamp-2 block text-xs leading-relaxed text-[#94A3B8]">
+                    <span className="mt-1 line-clamp-2 block text-xs leading-relaxed text-[rgba(220,220,216,0.58)]">
                       {stage.purpose}
                     </span>
                   </div>
                 </button>
 
-                <div className="flex flex-col gap-2.5 border-t border-white/5 pt-3">
+                <div className="flex flex-col gap-2.5 border-t border-[rgba(220,220,216,0.11)] pt-3">
                   <div className="flex items-center justify-between gap-2">
                     {stage.assignedSubagent ? (
                       <Link
                         to={`/agents/${stage.assignedSubagent}`}
-                        className="font-mono-code truncate text-[11px] font-semibold text-[#2DD4BF] hover:underline"
+                        className="font-mono-code truncate text-[11px] font-medium text-[#DCDCD8] hover:underline"
                       >
                         {stage.assignedSubagent}
                       </Link>
                     ) : (
-                      <span className="font-mono-code text-[11px] text-[#94A3B8]">
+                      <span className="font-mono-code text-[11px] text-[rgba(220,220,216,0.58)]">
                         Direct / Orchestrator
                       </span>
                     )}
-                    <span className="font-mono-code shrink-0 text-[10px] text-[#94A3B8]">
+                    <span className="font-mono-code shrink-0 text-[10px] text-[rgba(220,220,216,0.48)]">
                       {stage.skills.length} skill{stage.skills.length === 1 ? "" : "s"}
                     </span>
                   </div>
@@ -499,7 +496,7 @@ function ConnectedStageFlow({
                           <Link
                             key={skillId}
                             to={`/catalog?tab=skills#${skillId}`}
-                            className="font-mono-code neu-pill rounded-full px-2.5 py-0.5 text-[10px] text-[#CBD5E1] transition-colors hover:text-[#2DD4BF]"
+                            className="font-mono-code wb-pill rounded-none px-2 py-0.5 text-[10px] text-[rgba(220,220,216,0.72)] transition-colors hover:text-[#DCDCD8]"
                           >
                             {entry?.command ?? `/${skillId}`}
                           </Link>
@@ -561,24 +558,27 @@ export function WorkflowsContent({ embedded = false }: { embedded?: boolean }) {
           />
         )}
 
-        <div className="bg-[#0B0D12]/70 px-6 py-10 md:px-14 md:py-12 lg:pr-72">
+        <div className="bg-transparent px-6 py-12 md:px-14 md:py-16 lg:pr-72">
           <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
             <div>
-              <HeadingTag className="font-display text-3xl font-bold text-[#F2F1EE] md:text-4xl">
-                Adaptive Workflow Lanes
+              <p className="hud-label mb-3 hidden text-[10px] text-[rgba(220,220,216,0.42)] lg:block">
+                {embedded ? "03 / Workflows" : "01 / Lanes"}
+              </p>
+              <HeadingTag className="font-display text-4xl font-medium leading-[1.02] tracking-[-0.035em] text-[#DCDCD8] sm:text-5xl md:text-6xl">
+                Adaptive Workflow <span className="font-serif-accent">Lanes</span>
               </HeadingTag>
-              <p className="mt-2.5 max-w-[68ch] text-base leading-relaxed text-[#94A3B8]">
+              <p className="mt-4 max-w-xl text-base leading-relaxed text-[rgba(220,220,216,0.58)] md:text-lg">
                 Select the lane that matches your task scope, clarity, and risk.
               </p>
             </div>
             <div className="flex shrink-0 flex-col items-start gap-2 md:items-end">
-              <span className="hud-label text-[#2DD4BF]">
+              <span className="hud-label text-[rgba(220,220,216,0.58)]">
                 {lanes.length} lanes · {activeLane.stages.length} active stages
               </span>
               {embedded && (
                 <Link
                   to="/workflows"
-                  className="hud-label text-[#CBD5E1] hover:text-[#F2F1EE] hover:underline"
+                  className="hud-label text-[rgba(220,220,216,0.72)] hover:text-[#DCDCD8] hover:underline"
                 >
                   Open full page →
                 </Link>
@@ -588,7 +588,7 @@ export function WorkflowsContent({ embedded = false }: { embedded?: boolean }) {
         </div>
 
         <div className="px-6 py-8 md:px-14 md:py-10">
-          {/* Compact-to-Expanded Accordion Lane Cards (borderless solid surfaces) */}
+          {/* Compact-to-Expanded Accordion Lane Cards */}
           <div
             role="tablist"
             aria-label="Adaptive Workflow Lanes"
@@ -600,10 +600,10 @@ export function WorkflowsContent({ embedded = false }: { embedded?: boolean }) {
               return (
                 <div
                   key={lane.id}
-                  className={`overflow-hidden rounded-[20px] transition-all duration-300 ease-out ${
+                  className={`overflow-hidden rounded-none transition-all duration-300 ease-out ${
                     isSelected
-                      ? "neu-surface border-[#2DD4BF]/50 md:flex-[2.5]"
-                      : "neu-surface-sm opacity-85 hover:opacity-100 md:flex-1"
+                      ? "active-top-cyan md:flex-[2.5]"
+                      : "tactile-card wb-surface-sm opacity-90 hover:opacity-100 md:flex-1"
                   }`}
                 >
                   <button
@@ -613,24 +613,24 @@ export function WorkflowsContent({ embedded = false }: { embedded?: boolean }) {
                     aria-selected={isSelected}
                     aria-controls={`${p}pipeline-panel`}
                     onClick={() => handleSelectLane(lane.id)}
-                    className={`flex w-full flex-col justify-between gap-2 text-left focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#2DD4BF] ${
+                    className={`flex w-full flex-col justify-between gap-2 text-left focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#4FA8A8] ${
                       isSelected ? "px-5 pt-5 pb-3 md:px-6 md:pt-6" : "p-4 md:p-5"
                     }`}
                   >
                     <div className="flex w-full items-center justify-between gap-2">
                       <span
                         className={`hud-label text-[10px] ${
-                          isSelected ? "text-[#2DD4BF]" : "text-[#94A3B8]"
+                          isSelected ? "text-[#DCDCD8]" : "text-[rgba(220,220,216,0.48)]"
                         }`}
                       >
                         Lane {formatIndex(index)}
                       </span>
                       {isSelected ? (
-                        <span className="hud-label neu-pill rounded-full border-[#2DD4BF]/50 px-2.5 py-0.5 text-[9px] text-[#2DD4BF]">
+                        <span className="hud-label rounded-none border border-[rgba(220,220,216,0.2)] bg-[rgba(220,220,216,0.08)] px-2 py-0.5 text-[9px] text-[#DCDCD8]">
                           Active Lane
                         </span>
                       ) : (
-                        <span className="font-mono-code text-[10px] text-[#94A3B8]">
+                        <span className="font-mono-code text-[10px] text-[rgba(220,220,216,0.48)]">
                           {lane.stages.length} stg
                         </span>
                       )}
@@ -638,14 +638,14 @@ export function WorkflowsContent({ embedded = false }: { embedded?: boolean }) {
 
                     <div>
                       <span
-                        className={`font-display block font-bold text-[#F2F1EE] ${
+                        className={`font-display block font-bold text-[#DCDCD8] ${
                           isSelected ? "text-xl md:text-2xl" : "text-base md:text-lg"
                         }`}
                       >
                         {lane.name}
                       </span>
                       <span
-                        className={`mt-1 block text-[#94A3B8] ${
+                        className={`mt-1 block text-[rgba(220,220,216,0.58)] ${
                           isSelected ? "text-sm" : "text-xs"
                         }`}
                       >
@@ -654,9 +654,9 @@ export function WorkflowsContent({ embedded = false }: { embedded?: boolean }) {
                     </div>
 
                     {!isSelected && (
-                      <div className="mt-1 flex items-center justify-between pt-2 font-mono-code text-[10px] text-[#94A3B8]">
+                      <div className="mt-1 flex items-center justify-between pt-2 font-mono-code text-[10px] text-[rgba(220,220,216,0.48)]">
                         <span>{gateCount} gate{gateCount === 1 ? "" : "s"}</span>
-                        <span className="text-[#2DD4BF]">Expand →</span>
+                        <span className="text-[rgba(220,220,216,0.78)]">Expand →</span>
                       </div>
                     )}
                   </button>
@@ -686,17 +686,17 @@ export function WorkflowsContent({ embedded = false }: { embedded?: boolean }) {
           className="px-6 py-8 md:px-14 md:py-10"
         >
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <p className="font-mono-code text-xs text-[#CBD5E1]">
+            <p className="font-mono-code text-xs text-[rgba(220,220,216,0.68)]">
               Execution flow for{" "}
-              <span className="font-semibold text-[#F2F1EE]">{activeLane.name}</span>
+              <span className="font-semibold text-[#DCDCD8]">{activeLane.name}</span>
             </p>
             <div className="flex items-center gap-4">
-              <span className="hud-label inline-flex items-center gap-1.5 text-[10px] text-[#D4A037]">
-                <span aria-hidden="true" className="inline-block h-2 w-2 rounded-full bg-[#D4A037]" />
+              <span className="hud-label inline-flex items-center gap-1.5 text-[10px] text-[#DCDCD8]">
+                <span aria-hidden="true" className="inline-block h-2 w-2 rounded-full bg-[#DCDCD8]" />
                 Goldfish Gate
               </span>
-              <span className="hud-label inline-flex items-center gap-1.5 text-[10px] text-[#2DD4BF]">
-                <span aria-hidden="true" className="inline-block h-2 w-2 rounded-full bg-[#2DD4BF]" />
+              <span className="hud-label inline-flex items-center gap-1.5 text-[10px] text-[rgba(220,220,216,0.58)]">
+                <span aria-hidden="true" className="inline-block h-2 w-2 rounded-full bg-[#686A70]" />
                 Standard stage
               </span>
             </div>
@@ -712,17 +712,17 @@ export function WorkflowsContent({ embedded = false }: { embedded?: boolean }) {
           <div
             id={embedded ? "home-smart-zone" : "smart-zone"}
             data-testid="smart-zone-section"
-            className="neu-surface-sm mt-4 flex flex-col gap-2 rounded-[20px] px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between"
+            className="wb-surface-sm mt-4 flex flex-col gap-2 rounded-none px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between"
           >
             <div className="flex items-start gap-2.5 sm:items-center">
               <RefreshCw
-                className="mt-0.5 h-4 w-4 shrink-0 text-[#2DD4BF] sm:mt-0"
+                className="mt-0.5 h-4 w-4 shrink-0 text-[rgba(220,220,216,0.68)] sm:mt-0"
                 aria-hidden="true"
               />
-              <p className="text-xs leading-relaxed text-[#CBD5E1]">
-                <span className="font-semibold text-[#F2F1EE]">Smart Zone:</span> Each
+              <p className="text-xs leading-relaxed text-[rgba(220,220,216,0.68)]">
+                <span className="font-semibold text-[#DCDCD8]">Smart Zone:</span> Each
                 stage runs in a fresh Subagent window (&lt;40% context). Run{" "}
-                <code className="font-mono-code neu-inset rounded-md px-1.5 py-0.5 text-[#F2F1EE]">
+                <code className="font-mono-code wb-inset rounded-none px-1.5 py-0.5 text-[#DCDCD8]">
                   /compact
                 </code>{" "}
                 between phases to summarize history and compress the session before
@@ -731,7 +731,7 @@ export function WorkflowsContent({ embedded = false }: { embedded?: boolean }) {
             </div>
             <Link
               to="/#performance"
-              className="hud-label shrink-0 whitespace-nowrap text-[10px] text-[#2DD4BF] hover:underline"
+              className="hud-label shrink-0 whitespace-nowrap text-[10px] text-[#DCDCD8] hover:underline"
             >
               Performance curves →
             </Link>

@@ -84,42 +84,42 @@ export const AGENT_METADATA: Record<
   { accent: string; useFor: string; avoid: string; floatClass: string; delay: string }
 > = {
   "triage-agent": {
-    accent: "#1F9D8B",
+    accent: "#A8A8A4",
     useFor: "Issue evaluation, reproduction, labels, and agent briefs",
     avoid: "Editing production source files directly",
     floatClass: "agent-float-a",
     delay: "0s",
   },
   architect: {
-    accent: "#D4A037",
+    accent: "#DCDCD8",
     useFor: "Grilling, domain modeling, specs, ADRs, and ticket DAGs",
     avoid: "Direct feature code implementation",
     floatClass: "agent-float-b",
     delay: "-1.6s",
   },
   researcher: {
-    accent: "#60A5FA",
+    accent: "#8A8A86",
     useFor: "Read-only codebase surveys and primary-source doc lookups",
     avoid: "Writing code or modifying repository state",
     floatClass: "agent-float-c",
     delay: "-3.1s",
   },
   implementer: {
-    accent: "#D4A037",
+    accent: "#A8A8A4",
     useFor: "Scoped TDD feature construction and PR formatting",
     avoid: "Unscoped architectural overhauls without a spec",
     floatClass: "agent-float-a",
     delay: "-2.3s",
   },
   debugger: {
-    accent: "#E06C75",
+    accent: "#8A8A86",
     useFor: "Scientific 6-phase root-cause isolation and regression proofs",
     avoid: "Speculative patching without reproduction",
     floatClass: "agent-float-b",
     delay: "-4.2s",
   },
   reviewer: {
-    accent: "#1F9D8B",
+    accent: "#DCDCD8",
     useFor: "Zero-context Goldfish Gate audits, two-axis and drift reviews",
     avoid: "Editing production source code outside review reports",
     floatClass: "agent-float-c",

@@ -314,9 +314,9 @@ describe("Wave 2: App Shell, Overview, Floating Mascots, Ruler & Subagent Detail
     const mainNav = screen.getByRole("navigation", { name: "Main" });
     const installLink = within(mainNav).getByRole("link", { name: "Install" });
     expect(installLink).toHaveAttribute("data-nav-highlight", "true");
-    const labelSpan = installLink.querySelector("span");
-    expect(labelSpan?.className).toContain("border");
-    expect(labelSpan?.className).toContain("bg-transparent");
+    const labelSpan = installLink.querySelector("span span") ?? installLink.querySelector("span");
+    expect(labelSpan?.className).toContain("bg-[#DCDCD8]");
+    expect(labelSpan?.className).toContain("text-[#121316]");
   });
 
   it("renders deep-space backdrop with aria-hidden behind roaming mascots", () => {

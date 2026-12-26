@@ -134,14 +134,13 @@ Design precedes code: all five pages are designed as a single batch in a new Sub
 - **Install (`/install`)**: Tabbed Global Machine Installation and Per-Project Installation views showing copyable agent prompt first and collapsible manual shell commands second, optional Google EGM Plugin note (emphasizing out-of-the-box fallback), and `/aegis-setup` + validation command checklist.
 
 ### Visual & Accessibility Tokens
-- **Palette**:
-  - Canvas `#121316` (deep obsidian matching the workbench aesthetic), Surface `#1A212B`, Elevated Card `#2B3440`, Hairline Border `#3B4656` / `rgba(242, 241, 238, 0.15)`
-  - Primary Text `#F2F1EE` / `#F1F5F9`, Muted Text `#94A3B8`, Invert Hover/Active Chip (`#F2F1EE` bg / `#0B0B0C` fg)
-  - Teal `#1F9D8B`: `Measured Repo Metric` badge, Smart Zone curve/band, `read-only` Subagent badge
-  - Gold `#D4A037`: Brand accent, active tab/lane selection, `write-capable` capability badge (neutral, not error)
-  - Blue `#60A5FA`: `Conceptual Model` badge (distinct from brand gold)
-  - Muted Coral `#E06C75`: Dumb Zone region/warning only (never applied to normal `write-capable` Subagents)
-- **Typography & contrast**: Sans-serif UI font paired with monospace for commands and token figures; all text/background pairings verified at WCAG AA contrast (`>=4.5:1` body, `>=3:1` large text/UI icons).
+- **Palette (Soft Flat Warm-Neutral Graphite + Single Functional Accent)**:
+  - Canvas `#121316`, Recessed Well `#0E0F12`, Surface `#16171B`, Elevated / Active Surface `#1C1D22`
+  - Hairline Borders: `rgba(220, 220, 216, 0.11)` (default) and `rgba(220, 220, 216, 0.22)` (strong/outline)
+  - Primary Text `#DCDCD8` (soft warm off-white to minimize eye glare), Secondary Text `rgba(220, 220, 216, 0.78)`, Muted Text `rgba(220, 220, 216, 0.58)`, Faint Labels `rgba(220, 220, 216, 0.36)`, Secondary Chart Series `#686A70`, Primary Action Pill (`#DCDCD8` bg / `#121316` fg)
+  - Functional Muted Cyan `#4FA8A8` (~5% UI budget): active TopNav `2px` bottom underline, `3px` solid top bar on selected cards (no perimeter colored borders), `2px` solid right-to-left top hover sweep, AEGIS chart series, active graph node ring, scroll ruler playhead, and keyboard focus outlines. Brand gold lives exclusively inside the AEGIS logo and mascot artwork.
+- **Geometry & layout**: Strict `0px` sharp corners (`rounded-none`) across cards, buttons, badges, inputs, and chart frames, paired with flush `gap-px` hairline-divided grids and a framed `76px` right-edge scroll-ruler rail.
+- **Typography & contrast**: `Plus Jakarta Sans` (`font-medium` editorial headings with tight tracking), `Instrument Serif` italic accents, `Inter` body text, and `IBM Plex Mono` for commands, eyebrows, and token figures.
 - **Copy interaction**: Copy buttons use `navigator.clipboard.writeText` and show `Copied` confirmation for `2000ms`; on failure, select the target text element and display a concise `Press Ctrl/Cmd+C to copy` hint.
 - **Keyboard & ARIA**: All tabs (`role="tab"`, `aria-selected`), accordions (`aria-expanded`), mobile menu, filters, and pipeline nodes support `Tab`, `Enter`/`Space`, and clear focus rings.
 

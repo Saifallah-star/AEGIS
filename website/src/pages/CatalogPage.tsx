@@ -65,18 +65,18 @@ function getPermissionBadge(agent: SubagentEntry): {
   if (agent.reportOnlyWriter) {
     return {
       label: "Write-capable · Report-only",
-      className: "neu-pill rounded-full border-[#D4A037]/50 text-[#D4A037]",
+      className: "wb-pill rounded-none text-[rgba(220,220,216,0.68)]",
     };
   }
   if (agent.permissionTier === "read-only") {
     return {
       label: "Read-only",
-      className: "neu-pill rounded-full border-[#2DD4BF]/50 text-[#2DD4BF]",
+      className: "rounded-none border border-[rgba(220,220,216,0.2)] bg-[rgba(220,220,216,0.08)] text-[#DCDCD8]",
     };
   }
   return {
     label: "Write-capable",
-    className: "neu-pill rounded-full border-[#D4A037]/50 text-[#D4A037]",
+    className: "wb-pill rounded-none text-[rgba(220,220,216,0.68)]",
   };
 }
 
@@ -133,42 +133,42 @@ function SkillCard({
     <article
       id={`${idPrefix}${skill.id}`}
       data-highlighted={highlighted ? "true" : undefined}
-      className={`tactile-card flex flex-col justify-between gap-4 rounded-[20px] p-5 transition-all scroll-mt-28 md:p-6 ${
+      className={`tactile-card flex flex-col justify-between gap-4 rounded-none p-5 transition-colors scroll-mt-28 md:p-6 ${
         highlighted
-          ? "neu-inset border-[#2DD4BF]/55"
-          : "neu-surface hover:border-white/[0.1]"
+          ? "active-top-cyan border-0 border-t-[3px] border-t-[#4FA8A8]"
+          : "bg-[#16171B] hover:bg-[#1C1D22]"
       }`}
     >
       <div className="flex flex-col gap-3">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <h3 className="font-display text-base font-bold text-[#F2F1EE] break-words">
+            <h3 className="font-display text-lg font-medium tracking-[-0.015em] text-[#DCDCD8] break-words">
               {skill.name}
             </h3>
-            <p className="hud-label mt-1 text-[9px] text-[#94A3B8]">{skill.category}</p>
+            <p className="hud-label mt-1 text-[9px] text-[rgba(220,220,216,0.48)]">{skill.category}</p>
           </div>
-          <span className="font-mono-code neu-pill shrink-0 rounded-full border-[#2DD4BF]/40 px-2.5 py-0.5 text-[11px] font-medium text-[#2DD4BF]">
+          <span className="font-mono-code wb-pill shrink-0 rounded-none px-2 py-0.5 text-[11px] font-medium text-[rgba(220,220,216,0.72)]">
             ~{skill.indexTokens} tok
           </span>
         </div>
 
-        <p className="text-sm leading-relaxed text-[#94A3B8]">{skill.description}</p>
+        <p className="text-sm leading-relaxed text-[rgba(220,220,216,0.58)]">{skill.description}</p>
       </div>
 
-      <div className="flex flex-col gap-3 border-t border-white/[0.06] pt-3">
+      <div className="flex flex-col gap-3 border-t border-[rgba(220,220,216,0.11)] pt-3">
         <div className="flex flex-wrap items-center gap-1.5">
           {skill.subagents.length > 0 ? (
             skill.subagents.map((ownerId) => (
               <Link
                 key={ownerId}
                 to={`/agents/${ownerId}`}
-                className="hud-label neu-pill rounded-full px-2.5 py-1 text-[9px] text-[#F2F1EE] transition-colors hover:border-[#D4A037]/60 hover:text-[#D4A037] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2DD4BF]"
+                className="hud-label wb-pill rounded-none px-2 py-1 text-[9px] text-[#DCDCD8] transition-colors hover:border-[rgba(220,220,216,0.24)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4FA8A8]"
               >
                 {ownerId}
               </Link>
             ))
           ) : (
-            <span className="hud-label neu-pill rounded-full border-[#60A5FA]/40 px-2.5 py-1 text-[9px] text-[#60A5FA]">
+            <span className="hud-label wb-pill rounded-none px-2 py-1 text-[9px] text-[rgba(220,220,216,0.58)]">
               Direct / Orchestrator
             </span>
           )}
@@ -177,7 +177,7 @@ function SkillCard({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span
             ref={commandRef}
-            className="font-mono-code text-xs font-semibold text-[#D4A037]"
+            className="font-mono-code text-xs font-semibold text-[#DCDCD8]"
           >
             {skill.command}
           </span>
@@ -185,11 +185,11 @@ function SkillCard({
             type="button"
             onClick={() => onCopy(skill, commandRef.current)}
             aria-label={`Copy ${skill.command}`}
-            className="hud-label neu-btn inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-[9px] text-[#F2F1EE] hover:border-[#2DD4BF]/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2DD4BF]"
+            className="hud-label wb-btn inline-flex items-center gap-1.5 rounded-none px-3 py-1.5 text-[9px] text-[#DCDCD8] hover:border-[rgba(220,220,216,0.22)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4FA8A8]"
           >
             {isCopied ? (
               <>
-                <Check className="h-3 w-3 text-[#1F9D8B]" aria-hidden="true" />
+                <Check className="h-3 w-3 text-[#DCDCD8]" aria-hidden="true" />
                 Copied
               </>
             ) : (
@@ -202,7 +202,7 @@ function SkillCard({
         </div>
 
         {isFallback && (
-          <p role="status" className="font-mono-code text-[11px] text-[#D4A037]">
+          <p role="status" className="font-mono-code text-[11px] text-[rgba(220,220,216,0.68)]">
             Press Ctrl/Cmd+C to copy
           </p>
         )}
@@ -226,17 +226,17 @@ function SubagentCard({ agent, highlighted, idPrefix = "" }: SubagentCardProps) 
     <article
       id={`${idPrefix}${agent.id}`}
       data-highlighted={highlighted ? "true" : undefined}
-      className={`tactile-card flex flex-col gap-5 rounded-[20px] p-6 transition-all scroll-mt-28 md:p-7 ${
+      className={`tactile-card flex flex-col gap-5 rounded-none p-6 transition-colors scroll-mt-28 md:p-7 ${
         highlighted
-          ? "neu-inset border-[#2DD4BF]/55"
-          : "neu-surface hover:border-white/[0.1]"
+          ? "active-top-cyan border-0 border-t-[3px] border-t-[#4FA8A8]"
+          : "bg-[#16171B] hover:bg-[#1C1D22]"
       }`}
     >
       <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
         <Link
           to={`/agents/${agent.id}`}
           aria-label={`Inspect ${agent.name} subagent`}
-          className="flex h-28 w-28 shrink-0 items-center justify-center transition-transform hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4A037]"
+          className="flex h-28 w-28 shrink-0 items-center justify-center transition-transform hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4FA8A8]"
         >
           <img
             src={assetUrl(agent.mascotAsset)}
@@ -249,10 +249,10 @@ function SubagentCard({ agent, highlighted, idPrefix = "" }: SubagentCardProps) 
 
         <div className="flex min-w-0 flex-1 flex-col gap-2.5">
           <div className="flex flex-wrap items-center gap-2.5">
-            <h3 className="font-display text-xl font-bold text-[#F2F1EE]">
+            <h3 className="font-display text-2xl font-medium tracking-[-0.02em] text-[#DCDCD8]">
               <Link
                 to={`/agents/${agent.id}`}
-                className="transition-colors hover:text-[#D4A037] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4A037]"
+                className="transition-colors hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4FA8A8]"
               >
                 {agent.name}
               </Link>
@@ -262,25 +262,25 @@ function SubagentCard({ agent, highlighted, idPrefix = "" }: SubagentCardProps) 
             </span>
           </div>
 
-          <p className="text-sm leading-relaxed text-[#94A3B8]">{agent.roleSummary}</p>
+          <p className="text-sm leading-relaxed text-[rgba(220,220,216,0.58)]">{agent.roleSummary}</p>
 
           {hasSandboxedRun && (
-            <p className="font-mono-code text-[11px] text-[#1F9D8B]">
+            <p className="font-mono-code text-[11px] text-[rgba(220,220,216,0.68)]">
               Includes sandboxed run_command (no file-edit tools)
             </p>
           )}
         </div>
       </div>
 
-      <div className="flex flex-col gap-2 border-t border-white/[0.06] pt-4">
-        <p className="hud-label text-[9px] text-[#94A3B8]">
+      <div className="flex flex-col gap-2 border-t border-[rgba(220,220,216,0.11)] pt-4">
+        <p className="hud-label text-[9px] text-[rgba(220,220,216,0.48)]">
           Declared tools ({agent.tools.length})
         </p>
         <div className="flex flex-wrap gap-1.5">
           {agent.tools.map((tool) => (
             <span
               key={tool}
-              className="font-mono-code neu-well rounded-lg px-2.5 py-1 text-[11px] text-[#F2F1EE]"
+              className="font-mono-code wb-well rounded-none px-2.5 py-1 text-[11px] text-[#DCDCD8]"
             >
               {tool}
             </span>
@@ -288,17 +288,17 @@ function SubagentCard({ agent, highlighted, idPrefix = "" }: SubagentCardProps) 
         </div>
       </div>
 
-      <div className="flex flex-col gap-2 border-t border-white/[0.06] pt-4">
+      <div className="flex flex-col gap-2 border-t border-[rgba(220,220,216,0.11)] pt-4">
         <div className="flex items-center justify-between gap-2">
-          <p className="hud-label text-[9px] text-[#94A3B8]">
+          <p className="hud-label text-[9px] text-[rgba(220,220,216,0.48)]">
             Bound skills ({agent.boundSkills.length})
           </p>
           <Link
             to={`/agents/${agent.id}`}
-            className="hud-label inline-flex items-center gap-1 text-[9px] text-[#D4A037] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2DD4BF]"
+            className="group hud-label inline-flex items-center gap-1 text-[9px] text-[#DCDCD8] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4FA8A8]"
           >
             Profile
-            <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+            <ArrowUpRight className="h-3 w-3 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden="true" />
           </Link>
         </div>
         <div className="flex flex-wrap gap-1.5">
@@ -306,7 +306,7 @@ function SubagentCard({ agent, highlighted, idPrefix = "" }: SubagentCardProps) 
             <Link
               key={skillId}
               to={`/catalog?tab=skills#${skillId}`}
-              className="font-mono-code neu-btn rounded-xl px-2.5 py-1 text-[11px] text-[#D4A037] hover:border-[#D4A037]/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2DD4BF]"
+              className="font-mono-code wb-btn rounded-none px-2.5 py-1 text-[11px] text-[rgba(220,220,216,0.78)] hover:text-[#DCDCD8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4FA8A8]"
             >
               /{skillId}
             </Link>
@@ -325,24 +325,24 @@ interface PermissionMatrixProps {
 function PermissionMatrix({ subagents, tools }: PermissionMatrixProps) {
   return (
     <div className="px-6 pb-10 md:px-14">
-      <div className="neu-surface overflow-x-auto rounded-[20px]">
+      <div className="wb-surface overflow-x-auto rounded-none">
       <table
         aria-label="Tool permission matrix"
         className="w-full min-w-[720px] border-collapse text-left"
       >
         <thead>
-          <tr className="border-b border-white/[0.06] bg-[#07090D]/70">
-            <th scope="col" className="hud-label px-5 py-3.5 text-[#F2F1EE]">
+          <tr className="border-b border-[rgba(220,220,216,0.11)] bg-[#0E0F12]">
+            <th scope="col" className="hud-label px-5 py-3.5 text-[#DCDCD8]">
               Subagent
             </th>
-            <th scope="col" className="hud-label px-4 py-3.5 text-[#94A3B8]">
+            <th scope="col" className="hud-label px-4 py-3.5 text-[rgba(220,220,216,0.58)]">
               Permission
             </th>
             {tools.map((tool) => (
               <th
                 key={tool}
                 scope="col"
-                className="font-mono-code px-3 py-3.5 text-center text-[11px] font-medium text-[#94A3B8]"
+                className="font-mono-code px-3 py-3.5 text-center text-[11px] font-medium text-[rgba(220,220,216,0.58)]"
               >
                 {tool}
               </th>
@@ -355,12 +355,12 @@ function PermissionMatrix({ subagents, tools }: PermissionMatrixProps) {
             return (
               <tr
                 key={agent.id}
-                className="border-b border-white/[0.06] transition-colors last:border-b-0 hover:bg-white/[0.025]"
+                className="border-b border-[rgba(220,220,216,0.11)] transition-colors last:border-b-0 hover:bg-[rgba(220,220,216,0.03)]"
               >
                 <th scope="row" className="px-5 py-3 font-medium whitespace-nowrap">
                   <Link
                     to={`/agents/${agent.id}`}
-                    className="font-display text-sm font-bold text-[#F2F1EE] transition-colors hover:text-[#D4A037] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2DD4BF]"
+                    className="font-display text-sm font-bold text-[#DCDCD8] transition-colors hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4FA8A8]"
                   >
                     {agent.name}
                   </Link>
@@ -380,14 +380,14 @@ function PermissionMatrix({ subagents, tools }: PermissionMatrixProps) {
                       {allowed ? (
                         <span
                           className={`inline-flex items-center justify-center ${
-                            isMutating ? "text-[#D4A037]" : "text-[#1F9D8B]"
+                            isMutating ? "text-[rgba(220,220,216,0.62)]" : "text-[#DCDCD8]"
                           }`}
                         >
                           <Check className="h-4 w-4" aria-hidden="true" />
                           <span className="sr-only">Allowed</span>
                         </span>
                       ) : (
-                        <span className="inline-flex items-center justify-center text-[#3B4656]">
+                        <span className="inline-flex items-center justify-center text-[rgba(220,220,216,0.2)]">
                           <Minus className="h-3.5 w-3.5" aria-hidden="true" />
                           <span className="sr-only">Not declared</span>
                         </span>
@@ -546,45 +546,48 @@ export function CatalogContent({ embedded = false }: { embedded?: boolean }) {
           />
         )}
 
-        <div className="bg-[#0B0D12]/70 px-6 py-12 md:px-14 md:py-16">
+        <div className="bg-transparent px-6 py-12 md:px-14 md:py-16">
           <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
             <div className="max-w-[720px]">
-              <HeadingTag className="font-display text-3xl font-bold text-[#F2F1EE] sm:text-4xl">
-                Skills &amp; Subagents Catalog
+              <p className="hud-label mb-3 hidden text-[10px] text-[rgba(220,220,216,0.42)] lg:block">
+                {embedded ? "04 / Catalog" : "01 / Skills & Agents"}
+              </p>
+              <HeadingTag className="font-display text-4xl font-medium leading-[1.02] tracking-[-0.035em] text-[#DCDCD8] sm:text-5xl md:text-6xl">
+                Skills &amp; Subagents <span className="font-serif-accent">Catalog</span>
               </HeadingTag>
-              <p className="mt-3 text-base leading-relaxed text-[#94A3B8]">
+              <p className="mt-4 max-w-xl text-base leading-relaxed text-[rgba(220,220,216,0.58)] md:text-lg">
                 Browse every build-time synced slash command, Progressive Disclosure Index
                 token weight, and Subagent tool permission boundary on the shipped{" "}
-                <span className="font-mono-code text-[#F2F1EE]">main</span> branch.
+                <span className="font-mono-code text-[#DCDCD8]">main</span> branch.
               </p>
               {embedded && (
                 <Link
                   to="/catalog"
-                  className="hud-label mt-4 inline-block text-[#D4A037] hover:underline"
+                  className="hud-label mt-4 inline-block text-[#DCDCD8] hover:underline"
                 >
                   Open full catalog →
                 </Link>
               )}
             </div>
 
-            <div className="grid grid-cols-3 gap-3 sm:w-auto">
-              <div className="neu-surface-sm rounded-[20px] px-5 py-3.5">
-                <p className="font-mono-code text-lg font-semibold text-[#F2F1EE]">
+            <div className="grid grid-cols-3 gap-px border border-[rgba(220,220,216,0.11)] bg-[rgba(220,220,216,0.11)] sm:w-auto">
+              <div className="bg-[#16171B] px-5 py-3.5">
+                <p className="font-mono-code text-lg font-medium text-[#DCDCD8]">
                   {catalog.totals.skillCount}
                 </p>
-                <p className="hud-label text-[9px] text-[#94A3B8]">Skills</p>
+                <p className="hud-label text-[9px] text-[rgba(220,220,216,0.58)]">Skills</p>
               </div>
-              <div className="neu-surface-sm rounded-[20px] px-5 py-3.5">
-                <p className="font-mono-code text-lg font-semibold text-[#F2F1EE]">
+              <div className="bg-[#16171B] px-5 py-3.5">
+                <p className="font-mono-code text-lg font-medium text-[#DCDCD8]">
                   {catalog.totals.subagentCount}
                 </p>
-                <p className="hud-label text-[9px] text-[#94A3B8]">Subagents</p>
+                <p className="hud-label text-[9px] text-[rgba(220,220,216,0.58)]">Subagents</p>
               </div>
-              <div className="neu-surface-sm rounded-[20px] px-5 py-3.5">
-                <p className="font-mono-code text-lg font-semibold text-[#2DD4BF]">
+              <div className="bg-[#16171B] px-5 py-3.5">
+                <p className="font-mono-code text-lg font-medium text-[#DCDCD8]">
                   ~{catalog.totals.indexTokenTotal}
                 </p>
-                <p className="hud-label text-[9px] text-[#94A3B8]">Index tok</p>
+                <p className="hud-label text-[9px] text-[rgba(220,220,216,0.58)]">Index tok</p>
               </div>
             </div>
           </div>
@@ -592,7 +595,7 @@ export function CatalogContent({ embedded = false }: { embedded?: boolean }) {
           <div
             role="tablist"
             aria-label="Catalog views"
-            className="neu-well mt-8 inline-flex gap-1.5 rounded-2xl p-1.5"
+            className="wb-well mt-8 inline-flex gap-1.5 rounded-none p-1.5"
           >
             <button
               ref={(el) => {
@@ -606,10 +609,10 @@ export function CatalogContent({ embedded = false }: { embedded?: boolean }) {
               tabIndex={activeTab === "skills" ? 0 : -1}
               onClick={() => handleSelectTab("skills")}
               onKeyDown={handleTabKeyDown}
-              className={`hud-label rounded-xl px-6 py-3 transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2DD4BF] ${
+              className={`hud-label rounded-none px-6 py-2.5 transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4FA8A8] ${
                 activeTab === "skills"
-                  ? "neu-surface-sm border-[#2DD4BF]/50 text-[#2DD4BF]"
-                  : "text-[#94A3B8] hover:text-[#F2F1EE]"
+                  ? "active-top-cyan text-[#DCDCD8]"
+                  : "text-[rgba(220,220,216,0.58)] hover:text-[#DCDCD8]"
               }`}
             >
               Skills ({catalog.totals.skillCount})
@@ -626,10 +629,10 @@ export function CatalogContent({ embedded = false }: { embedded?: boolean }) {
               tabIndex={activeTab === "agents" ? 0 : -1}
               onClick={() => handleSelectTab("agents")}
               onKeyDown={handleTabKeyDown}
-              className={`hud-label rounded-xl px-6 py-3 transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2DD4BF] ${
+              className={`hud-label rounded-none px-6 py-2.5 transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4FA8A8] ${
                 activeTab === "agents"
-                  ? "neu-surface-sm border-[#2DD4BF]/50 text-[#2DD4BF]"
-                  : "text-[#94A3B8] hover:text-[#F2F1EE]"
+                  ? "active-top-cyan text-[#DCDCD8]"
+                  : "text-[rgba(220,220,216,0.58)] hover:text-[#DCDCD8]"
               }`}
             >
               Subagents ({catalog.totals.subagentCount})
@@ -656,15 +659,15 @@ export function CatalogContent({ embedded = false }: { embedded?: boolean }) {
             )}
 
             <div className="flex flex-col gap-5 px-6 py-8 md:px-14">
-              <div className="neu-surface flex flex-col gap-5 rounded-[20px] p-5 md:p-6">
+              <div className="wb-surface flex flex-col gap-5 rounded-none p-5 md:p-6">
               <div className="grid grid-cols-1 gap-4 md:grid-cols-[1fr_240px]">
                 <div className="flex flex-col gap-1.5">
-                  <label htmlFor={`${p}catalog-search`} className="hud-label text-[9px] text-[#94A3B8]">
+                  <label htmlFor={`${p}catalog-search`} className="hud-label text-[9px] text-[rgba(220,220,216,0.58)]">
                     Search skills
                   </label>
                   <div className="relative">
                     <Search
-                      className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#94A3B8]"
+                      className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[rgba(220,220,216,0.48)]"
                       aria-hidden="true"
                     />
                     <input
@@ -673,14 +676,14 @@ export function CatalogContent({ embedded = false }: { embedded?: boolean }) {
                       value={queryParam}
                       onChange={(e) => updateParams({ q: e.target.value || null })}
                       placeholder="Filter by name, /command, or description..."
-                      className="neu-well w-full rounded-xl py-2.5 pl-9 pr-9 text-sm text-[#F2F1EE] placeholder:text-[#94A3B8]/70 focus-visible:border-[#2DD4BF]/60 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#2DD4BF]"
+                      className="wb-well w-full rounded-none py-2.5 pl-9 pr-9 text-sm text-[#DCDCD8] placeholder:text-[rgba(220,220,216,0.36)] focus-visible:border-[rgba(220,220,216,0.28)] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#4FA8A8]"
                     />
                     {queryParam && (
                       <button
                         type="button"
                         onClick={() => updateParams({ q: null })}
                         aria-label="Clear search"
-                        className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-[#94A3B8] hover:text-[#F2F1EE] focus-visible:outline-2 focus-visible:outline-[#2DD4BF]"
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-[rgba(220,220,216,0.58)] hover:text-[#DCDCD8] focus-visible:outline-2 focus-visible:outline-[#4FA8A8]"
                       >
                         <X className="h-3.5 w-3.5" aria-hidden="true" />
                       </button>
@@ -689,14 +692,14 @@ export function CatalogContent({ embedded = false }: { embedded?: boolean }) {
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                  <label htmlFor={`${p}subagent-filter`} className="hud-label text-[9px] text-[#94A3B8]">
+                  <label htmlFor={`${p}subagent-filter`} className="hud-label text-[9px] text-[rgba(220,220,216,0.58)]">
                     Subagent
                   </label>
                   <select
                     id={`${p}subagent-filter`}
                     value={subagentParam}
                     onChange={(e) => updateParams({ subagent: e.target.value || null })}
-                    className="neu-well w-full rounded-xl px-3 py-2.5 text-sm text-[#F2F1EE] focus-visible:border-[#2DD4BF]/60 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#2DD4BF]"
+                    className="wb-well w-full rounded-none px-3 py-2.5 text-sm text-[#DCDCD8] focus-visible:border-[rgba(220,220,216,0.28)] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#4FA8A8]"
                   >
                     <option value="">All subagents</option>
                     <option value="direct">Direct / Orchestrator</option>
@@ -719,10 +722,10 @@ export function CatalogContent({ embedded = false }: { embedded?: boolean }) {
                     type="button"
                     aria-pressed={!categoryParam}
                     onClick={() => updateParams({ category: null })}
-                    className={`hud-label rounded-xl px-3.5 py-2 text-[9px] transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2DD4BF] ${
+                    className={`hud-label rounded-none px-3.5 py-2 text-[9px] transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4FA8A8] ${
                       !categoryParam
-                        ? "neu-inset border-[#2DD4BF]/55 text-[#2DD4BF]"
-                        : "neu-btn text-[#94A3B8] hover:text-[#F2F1EE]"
+                        ? "active-top-cyan text-[#DCDCD8]"
+                        : "wb-btn text-[rgba(220,220,216,0.58)] hover:text-[#DCDCD8]"
                     }`}
                   >
                     All
@@ -736,10 +739,10 @@ export function CatalogContent({ embedded = false }: { embedded?: boolean }) {
                         type="button"
                         aria-pressed={isActive}
                         onClick={() => updateParams({ category: slug })}
-                        className={`hud-label rounded-xl px-3.5 py-2 text-[9px] transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2DD4BF] ${
+                        className={`hud-label rounded-none px-3.5 py-2 text-[9px] transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4FA8A8] ${
                           isActive
-                            ? "neu-inset border-[#2DD4BF]/55 text-[#2DD4BF]"
-                            : "neu-btn text-[#94A3B8] hover:text-[#F2F1EE]"
+                            ? "active-top-cyan text-[#DCDCD8]"
+                            : "wb-btn text-[rgba(220,220,216,0.58)] hover:text-[#DCDCD8]"
                         }`}
                       >
                         {cat}
@@ -749,14 +752,14 @@ export function CatalogContent({ embedded = false }: { embedded?: boolean }) {
                 </div>
 
                 <div className="flex items-center gap-4">
-                  <p aria-live="polite" className="hud-label text-[9px] text-[#94A3B8]">
+                  <p aria-live="polite" className="hud-label text-[9px] text-[rgba(220,220,216,0.58)]">
                     Showing {filteredSkills.length} of {catalog.totals.skillCount} skills
                   </p>
                   {hasActiveFilters && (
                     <button
                       type="button"
                       onClick={handleResetFilters}
-                      className="hud-label inline-flex items-center gap-1.5 text-[9px] text-[#D4A037] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4A037]"
+                      className="hud-label inline-flex items-center gap-1.5 text-[9px] text-[#DCDCD8] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4FA8A8]"
                     >
                       <RotateCcw className="h-3 w-3" aria-hidden="true" />
                       Reset
@@ -769,7 +772,7 @@ export function CatalogContent({ embedded = false }: { embedded?: boolean }) {
 
             {filteredSkills.length > 0 ? (
               <div className="px-6 pb-10 md:px-14">
-                <div className="grid w-full grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+                <div className="grid w-full grid-cols-1 gap-px border border-[rgba(220,220,216,0.11)] bg-[rgba(220,220,216,0.11)] md:grid-cols-2 xl:grid-cols-3">
                   {filteredSkills.map((skill) => (
                     <SkillCard
                       key={skill.id}
@@ -783,21 +786,50 @@ export function CatalogContent({ embedded = false }: { embedded?: boolean }) {
                       }}
                     />
                   ))}
+                  {!hasActiveFilters && (
+                    <div className="flex flex-col justify-between gap-6 rounded-none bg-[#121316] p-6 md:col-span-2 md:flex-row md:items-end md:p-7 xl:col-span-1 xl:flex-col xl:items-start">
+                      <div>
+                        <p className="hud-label text-[9px] text-[rgba(220,220,216,0.42)]">
+                          Extensible
+                        </p>
+                        <h3 className="mt-3 font-display text-2xl font-medium leading-[1.08] tracking-[-0.03em] text-[#DCDCD8] sm:text-3xl">
+                          A skill for <span className="text-[#4FA8A8]">every problem</span>.
+                        </h3>
+                        <p className="mt-3 max-w-xl text-sm leading-relaxed text-[rgba(220,220,216,0.58)]">
+                          Drop a <code className="font-mono-code text-[#DCDCD8]">SKILL.md</code> into{" "}
+                          <code className="font-mono-code text-[#DCDCD8]">.agents/skills/</code> to teach AEGIS your
+                          team&apos;s workflows, standards, or runbooks.
+                        </p>
+                      </div>
+                      <a
+                        href="https://github.com/Saifallah-star/AEGIS/blob/main/CONTRIBUTING.md"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="group hud-label wb-cta inline-flex w-fit shrink-0 items-center gap-2 rounded-none px-4 py-2.5 text-[10px] font-semibold hover:opacity-95"
+                      >
+                        Author a Skill
+                        <ArrowUpRight
+                          className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                          aria-hidden="true"
+                        />
+                      </a>
+                    </div>
+                  )}
                 </div>
               </div>
             ) : (
-              <div className="neu-well mx-6 flex flex-col items-center justify-center gap-4 rounded-[20px] px-6 py-16 text-center md:mx-14">
-                <p className="font-display text-lg font-bold text-[#F2F1EE]">
+              <div className="wb-well mx-6 flex flex-col items-center justify-center gap-4 rounded-none px-6 py-16 text-center md:mx-14">
+                <p className="font-display text-lg font-medium text-[#DCDCD8]">
                   No skills match your active filters
                 </p>
-                <p className="max-w-[440px] text-sm text-[#94A3B8]">
+                <p className="max-w-[440px] text-sm text-[rgba(220,220,216,0.58)]">
                   Try broadening your keyword search, switching category chips, or resetting
                   all filters to inspect all {catalog.totals.skillCount} skills.
                 </p>
                 <button
                   type="button"
                   onClick={handleResetFilters}
-                  className="hud-label neu-btn inline-flex items-center gap-2 rounded-xl border-[#D4A037]/60 px-4 py-2 text-[10px] text-[#D4A037] hover:text-[#F2F1EE] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2DD4BF]"
+                  className="hud-label wb-btn inline-flex items-center gap-2 rounded-none px-4 py-2 text-[10px] text-[#DCDCD8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4FA8A8]"
                 >
                   <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                   Reset Filters
@@ -823,7 +855,7 @@ export function CatalogContent({ embedded = false }: { embedded?: boolean }) {
               />
             )}
             <div className="px-6 py-8 md:px-14">
-              <div className="grid w-full grid-cols-1 gap-6 lg:grid-cols-2">
+              <div className="grid w-full grid-cols-1 gap-px border border-[rgba(220,220,216,0.11)] bg-[rgba(220,220,216,0.11)] lg:grid-cols-2">
                 {catalog.subagents.map((agent) => (
                   <SubagentCard
                     key={agent.id}
