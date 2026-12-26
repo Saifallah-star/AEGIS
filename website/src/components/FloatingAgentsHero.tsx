@@ -692,7 +692,7 @@ export function FloatingAgentsHero() {
           decoding="async"
           className="mb-4 h-28 w-28 object-contain drop-shadow-[0_12px_36px_rgba(242,241,238,0.16)] md:h-32 md:w-32"
         />
-        <p className="hud-label mb-3 rounded-full bg-[#14171F] px-3.5 py-1.5 text-[#2DD4BF] shadow-[0_4px_16px_rgba(0,0,0,0.35)]">
+        <p className="hud-label neu-pill mb-3 rounded-full px-4 py-1.5 text-[#2DD4BF]">
           {catalog.totals.skillCount} Skills · {catalog.totals.subagentCount} Subagents ·{" "}
           {lanes.length} Lanes
         </p>
@@ -710,13 +710,13 @@ export function FloatingAgentsHero() {
         <div className="pointer-events-auto mt-6 flex w-full flex-col items-center justify-center gap-3 sm:w-auto sm:flex-row">
           <Link
             to="/guide"
-            className="hud-label w-full rounded-lg bg-[#F2F1EE] px-5 py-3 text-center font-semibold text-[#0B0B0C] transition-all hover:-translate-y-0.5 hover:opacity-90 sm:w-auto"
+            className="hud-label neu-cta w-full rounded-xl px-5 py-3 text-center font-semibold hover:-translate-y-0.5 hover:opacity-95 sm:w-auto"
           >
             Open Guide
           </Link>
           <Link
             to="/install"
-            className="hud-label w-full rounded-lg bg-[#14171F] px-5 py-3 text-center text-[#F2F1EE] shadow-[0_4px_16px_rgba(0,0,0,0.35)] transition-all hover:-translate-y-0.5 hover:bg-[#1E2330] sm:w-auto"
+            className="hud-label neu-btn w-full rounded-xl px-5 py-3 text-center text-[#F2F1EE] hover:-translate-y-0.5 sm:w-auto"
           >
             Install AEGIS
           </Link>
@@ -724,27 +724,27 @@ export function FloatingAgentsHero() {
 
         <div
           aria-label="Repository summary metrics"
-          className="pointer-events-auto mt-7 grid w-full grid-cols-2 gap-2 sm:grid-cols-4"
+          className="pointer-events-auto mt-7 grid w-full grid-cols-2 gap-3 sm:grid-cols-4"
         >
-          <div className="rounded-xl bg-[#14171F] px-3 py-3 shadow-[0_4px_16px_rgba(0,0,0,0.35)]">
+          <div className="neu-surface-sm rounded-[20px] px-3 py-3.5">
             <p className="font-display text-lg font-bold text-[#F2F1EE]">
               {catalog.totals.skillCount}
             </p>
             <p className="hud-label text-[9px] text-[#94A3B8]">Skills</p>
           </div>
-          <div className="rounded-xl bg-[#14171F] px-3 py-3 shadow-[0_4px_16px_rgba(0,0,0,0.35)]">
+          <div className="neu-surface-sm rounded-[20px] px-3 py-3.5">
             <p className="font-display text-lg font-bold text-[#F2F1EE]">
               {catalog.totals.subagentCount}
             </p>
             <p className="hud-label text-[9px] text-[#94A3B8]">Subagents</p>
           </div>
-          <div className="rounded-xl bg-[#14171F] px-3 py-3 shadow-[0_4px_16px_rgba(0,0,0,0.35)]">
+          <div className="neu-surface-sm rounded-[20px] px-3 py-3.5">
             <p className="font-display text-lg font-bold text-[#F2F1EE]">
               {lanes.length}
             </p>
             <p className="hud-label text-[9px] text-[#94A3B8]">Lanes</p>
           </div>
-          <div className="rounded-xl bg-[#14171F] px-3 py-3 shadow-[0_4px_16px_rgba(0,0,0,0.35)]">
+          <div className="neu-surface-sm rounded-[20px] px-3 py-3.5">
             <p className="font-mono-code text-lg font-bold text-[#2DD4BF]">
               ~{catalog.totals.indexTokenTotal.toLocaleString()}
             </p>

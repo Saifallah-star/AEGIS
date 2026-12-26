@@ -25,7 +25,7 @@ export function SubagentDetailPage() {
       <WorkbenchShell sections={[{ id: "not-found", number: "01", label: "Not Found" }]}>
         <section id="not-found">
           <SectionEyebrow number="01" title="Subagent Not Found" meta="/agents" />
-          <div className="flex flex-col items-start gap-4 bg-[#121316] p-8 md:p-10">
+          <div className="neu-surface flex flex-col items-start gap-4 rounded-[20px] p-8 md:p-10">
             <h1 className="font-display text-3xl font-bold text-[#F2F1EE]">
               Unknown subagent: {agentId}
             </h1>
@@ -35,7 +35,7 @@ export function SubagentDetailPage() {
             </p>
             <Link
               to="/catalog?tab=agents"
-              className="hud-label bg-[#F2F1EE] px-4 py-2 font-semibold text-[#0B0B0C] hover:opacity-85"
+              className="hud-label neu-cta rounded-xl px-4 py-2 font-semibold hover:opacity-95"
             >
               View Subagent Roster
             </Link>
@@ -85,8 +85,8 @@ export function SubagentDetailPage() {
           meta={`Subagent · ${boundSkillEntries.length} skills · ${agent.tools.length} tools`}
         />
         <div className="px-6 py-8 md:px-14 md:py-10">
-          <div className="grid w-full grid-cols-1 gap-6 overflow-hidden rounded-2xl bg-[#14171F] p-6 shadow-[0_8px_28px_rgba(0,0,0,0.42)] md:grid-cols-3 md:p-10">
-            <div className="flex items-center justify-center rounded-xl bg-[#0E1117] p-8 md:p-10">
+          <div className="neu-surface grid w-full grid-cols-1 gap-6 overflow-hidden rounded-[20px] p-6 md:grid-cols-3 md:p-10">
+            <div className="neu-well flex items-center justify-center rounded-xl p-8 md:p-10">
               <img
                 src={assetUrl(agent.mascotAsset)}
                 alt={`${agent.name} mascot`}
@@ -100,10 +100,10 @@ export function SubagentDetailPage() {
                 {agent.name}
               </h1>
               <span
-                className={`hud-label border px-2.5 py-1 text-[10px] ${
+                className={`hud-label neu-pill rounded-full px-3 py-1 text-[10px] ${
                   agent.permissionTier === "read-only"
-                    ? "border-[#1F9D8B] bg-[#133834] text-[#1F9D8B]"
-                    : "border-[#D4A037] bg-[#3B2E12] text-[#D4A037]"
+                    ? "border-[#2DD4BF]/50 text-[#2DD4BF]"
+                    : "border-[#D4A037]/50 text-[#D4A037]"
                 }`}
               >
                 {permissionLabel}
@@ -113,10 +113,10 @@ export function SubagentDetailPage() {
               {agent.roleSummary}
             </p>
             <div className="flex flex-wrap gap-3 pt-1">
-              <span className="font-mono-code rounded-lg border border-[#1F9D8B]/40 bg-[#111E20] px-3 py-1.5 text-xs text-[#1F9D8B]">
+              <span className="font-mono-code neu-well rounded-xl border-[#2DD4BF]/35 px-3.5 py-2 text-xs text-[#2DD4BF]">
                 Use for: {meta.useFor}
               </span>
-              <span className="font-mono-code rounded-lg border border-[#E06C75]/40 bg-[#1E1418] px-3 py-1.5 text-xs text-[#E06C75]">
+              <span className="font-mono-code neu-well rounded-xl border-[#E06C75]/35 px-3.5 py-2 text-xs text-[#E06C75]">
                 Avoid: {meta.avoid}
               </span>
             </div>
@@ -141,7 +141,7 @@ export function SubagentDetailPage() {
               return (
                 <div
                   key={tool}
-                  className="tactile-card flex flex-col gap-1.5 rounded-xl bg-[#14171F] p-5 shadow-[0_4px_16px_rgba(0,0,0,0.34)] hover:bg-[#1A1E29]"
+                  className="tactile-card neu-surface-sm flex flex-col gap-1.5 rounded-[20px] p-5 hover:border-white/[0.1]"
                 >
                   <span className={`font-mono-code text-xs font-semibold ${info.color}`}>
                     {tool}
@@ -168,7 +168,7 @@ export function SubagentDetailPage() {
               return (
                 <div
                   key={skill.id}
-                  className="tactile-card flex flex-col justify-between gap-4 rounded-xl bg-[#14171F] p-5 shadow-[0_4px_16px_rgba(0,0,0,0.34)] transition-colors hover:bg-[#1A1E29]"
+                  className="tactile-card neu-surface-sm flex flex-col justify-between gap-4 rounded-[20px] p-5 transition-all hover:border-white/[0.1]"
                 >
                 <div className="flex flex-col gap-1.5">
                   <div className="flex items-center justify-between gap-2">
@@ -188,7 +188,7 @@ export function SubagentDetailPage() {
                     {skill.description}
                   </p>
                 </div>
-                <div className="flex items-center justify-between gap-2 border-t border-[#3B4656] pt-2.5">
+                <div className="flex items-center justify-between gap-2 border-t border-white/[0.06] pt-2.5">
                   <Link
                     to={`/catalog?tab=skills#${skill.id}`}
                     className="hud-label text-[9px] text-[#94A3B8] hover:text-[#F2F1EE]"
@@ -198,7 +198,7 @@ export function SubagentDetailPage() {
                   <button
                     type="button"
                     onClick={() => copy(skill.command, skill.id, commandRefs.current[skill.id])}
-                    className="hud-label inline-flex items-center gap-1.5 border border-[#3B4656] bg-[#2B3440] px-2.5 py-1 text-[9px] text-[#F2F1EE] hover:border-[#D4A037]"
+                    className="hud-label neu-btn inline-flex items-center gap-1.5 rounded-xl px-3 py-1 text-[9px] text-[#F2F1EE] hover:border-[#2DD4BF]/60"
                   >
                     {isCopied ? (
                       <>
@@ -231,7 +231,7 @@ export function SubagentDetailPage() {
                 <Link
                   key={`${laneId}-${stage.id}`}
                   to={`/workflows?lane=${laneId}`}
-                  className="tactile-card flex flex-col gap-2 rounded-xl bg-[#14171F] p-5 shadow-[0_4px_16px_rgba(0,0,0,0.34)] transition-colors hover:bg-[#1A1E29]"
+                  className="tactile-card neu-surface-sm flex flex-col gap-2 rounded-[20px] p-5 transition-all hover:border-white/[0.1]"
                 >
                   <span className="hud-label text-[9px] text-[#D4A037]">
                     {laneName}
@@ -245,7 +245,7 @@ export function SubagentDetailPage() {
               ))}
             </div>
           ) : (
-            <div className="rounded-xl bg-[#14171F] p-6 text-sm text-[#94A3B8] shadow-[0_4px_16px_rgba(0,0,0,0.34)]">
+            <div className="neu-surface-sm rounded-[20px] p-6 text-sm text-[#94A3B8]">
               Dispatched on demand by the orchestrator when scoped tasks match this role.{" "}
               <Link to="/workflows" className="text-[#D4A037] hover:underline">
                 Explore all Adaptive Workflow Lanes
@@ -266,10 +266,10 @@ export function SubagentDetailPage() {
                 <Link
                   key={sibling.id}
                   to={`/agents/${sibling.id}`}
-                  className={`flex items-center gap-2.5 rounded-xl p-3.5 transition-colors ${
+                  className={`flex items-center gap-2.5 rounded-xl p-3.5 transition-all ${
                     isCurrent
-                      ? "bg-[#1C212E] shadow-[inset_0_2px_0_0_#2DD4BF]"
-                      : "bg-[#14171F] hover:bg-[#1A1E29]"
+                      ? "neu-inset border-[#2DD4BF]/55"
+                      : "neu-btn"
                   }`}
                 >
                 <img

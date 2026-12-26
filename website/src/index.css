@@ -1,10 +1,12 @@
 @import "tailwindcss";
 
 :root {
-  --bg: #121316;
-  --surface: #1a212b;
-  --card: #2b3440;
-  --line: #3b4656;
+  --bg: #0b0d12;
+  --surface: #0f1219;
+  --surface-hover: #131720;
+  --well: #07090d;
+  --card: #0f1219;
+  --line: rgba(255, 255, 255, 0.065);
   --ink: #f2f1ee;
   --muted: #94a3b8;
   --invert-bg: #f2f1ee;
@@ -49,6 +51,115 @@
 
 .font-wordmark {
   font-family: var(--font-wordmark);
+}
+
+/* Dark Neumorphism 2.0 elevation system */
+@layer components {
+  .neu-surface {
+    background-color: var(--surface);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    box-shadow:
+      6px 6px 14px rgba(0, 0, 0, 0.85),
+      -3px -3px 9px rgba(255, 255, 255, 0.035);
+  }
+
+  .neu-surface-sm {
+    background-color: var(--surface);
+    border: 1px solid rgba(255, 255, 255, 0.045);
+    box-shadow:
+      5px 5px 12px rgba(0, 0, 0, 0.82),
+      -3px -3px 8px rgba(255, 255, 255, 0.03);
+  }
+
+  .neu-btn {
+    background-color: var(--surface);
+    border: 1px solid rgba(255, 255, 255, 0.055);
+    box-shadow:
+      4px 4px 10px rgba(0, 0, 0, 0.82),
+      -2px -2px 7px rgba(255, 255, 255, 0.035);
+    transition:
+      border-color 180ms ease,
+      background-color 180ms ease,
+      color 180ms ease,
+      transform 180ms ease;
+  }
+
+  .neu-btn:hover {
+    background-color: var(--surface-hover);
+    border-color: rgba(255, 255, 255, 0.1);
+    box-shadow:
+      5px 5px 12px rgba(0, 0, 0, 0.88),
+      -3px -3px 9px rgba(255, 255, 255, 0.045);
+  }
+
+  .neu-btn:active {
+    box-shadow:
+      inset 3px 3px 8px rgba(0, 0, 0, 0.9),
+      inset -2px -2px 6px rgba(255, 255, 255, 0.03);
+  }
+
+  .neu-inset {
+    background-color: var(--well);
+    border: 1px solid rgba(255, 255, 255, 0.04);
+    box-shadow:
+      inset 4px 4px 10px rgba(0, 0, 0, 0.9),
+      inset -2px -2px 7px rgba(255, 255, 255, 0.03);
+  }
+
+  .neu-well {
+    background-color: var(--well);
+    border: 1px solid rgba(255, 255, 255, 0.04);
+    box-shadow:
+      inset 5px 5px 14px rgba(0, 0, 0, 0.92),
+      inset -3px -3px 9px rgba(255, 255, 255, 0.028);
+  }
+
+  .neu-bar {
+    background-color: rgba(11, 13, 18, 0.92);
+    box-shadow:
+      0 6px 20px rgba(0, 0, 0, 0.82),
+      inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  }
+
+  .neu-cta {
+    background-color: #f2f1ee;
+    color: #0b0b0c;
+    box-shadow:
+      5px 5px 14px rgba(0, 0, 0, 0.82),
+      -2px -2px 8px rgba(255, 255, 255, 0.04);
+    transition:
+      transform 180ms ease,
+      opacity 180ms ease;
+  }
+
+  .neu-cta:hover {
+    box-shadow:
+      6px 6px 16px rgba(0, 0, 0, 0.88),
+      -3px -3px 10px rgba(255, 255, 255, 0.05);
+  }
+
+  .neu-pill {
+    background-color: var(--surface);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    box-shadow:
+      3px 3px 8px rgba(0, 0, 0, 0.78),
+      -2px -2px 6px rgba(255, 255, 255, 0.03);
+  }
+
+  .neu-install-btn {
+    box-shadow:
+      4px 4px 10px rgba(0, 0, 0, 0.8),
+      -2px -2px 7px rgba(255, 255, 255, 0.035);
+    transition:
+      border-color 180ms ease,
+      color 180ms ease;
+  }
+
+  .neu-install-btn:active {
+    box-shadow:
+      inset 3px 3px 7px rgba(0, 0, 0, 0.9),
+      inset -2px -2px 6px rgba(255, 255, 255, 0.03);
+  }
 }
 
 .font-mono-code {
@@ -110,11 +221,11 @@
 .tactile-card {
   position: relative;
   overflow: hidden;
+  contain: layout style;
   transition:
     background-color 220ms ease,
     border-color 220ms ease,
-    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 240ms ease;
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .tactile-card::after {
@@ -151,6 +262,7 @@
 .reveal-section.is-visible {
   opacity: 1;
   transform: translate3d(0, 0, 0);
+  will-change: auto;
 }
 
 /* Wave ruler & roaming mascot helpers */
@@ -159,7 +271,6 @@
     width 90ms cubic-bezier(0.22, 1, 0.36, 1),
     height 90ms cubic-bezier(0.22, 1, 0.36, 1),
     background-color 110ms ease;
-  will-change: width, height, background-color;
 }
 
 .wave-checkpoint {
@@ -230,7 +341,7 @@
 
 .space-star {
   animation: star-twinkle var(--twinkle-dur, 4s) ease-in-out var(--twinkle-delay, 0s) infinite;
-  will-change: opacity, transform;
+  will-change: opacity;
 }
 
 .space-planet {
@@ -279,6 +390,9 @@
   }
   .tactile-card,
   .tactile-card::after,
+  .neu-btn,
+  .neu-cta,
+  .neu-install-btn,
   .wave-tick,
   .wave-checkpoint,
   .mascot-roam-img {

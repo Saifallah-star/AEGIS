@@ -61,13 +61,13 @@ export function PerformanceChartsRow() {
         className="grid w-full grid-cols-1 gap-6 md:grid-cols-2 min-[1200px]:grid-cols-3"
       >
         {/* Chart 1: Smart Zone vs. Dumb Zone Curve */}
-        <article className="tactile-card flex flex-col justify-between gap-5 rounded-2xl bg-[#14171F] p-6 shadow-[0_6px_24px_rgba(0,0,0,0.38)] hover:bg-[#191D27] md:col-span-2 md:p-7 min-[1200px]:col-span-1">
+        <article className="tactile-card neu-surface flex flex-col justify-between gap-5 rounded-[20px] p-6 md:col-span-2 md:p-7 min-[1200px]:col-span-1">
           <div className="flex flex-col gap-2">
             <div className="flex items-start justify-between gap-3">
               <h3 className="font-display text-lg font-bold text-[#F2F1EE]">
                 Smart Zone vs. Dumb Zone Curve
               </h3>
-              <span className="hud-label shrink-0 rounded-full bg-[#1F2430] px-2.5 py-0.5 text-[9px] text-[#CBD5E1]">
+              <span className="hud-label neu-pill shrink-0 rounded-full px-2.5 py-0.5 text-[9px] text-[#CBD5E1]">
                 Conceptual Model
               </span>
             </div>
@@ -87,7 +87,7 @@ export function PerformanceChartsRow() {
             </div>
           </div>
 
-          <div className="h-[268px] w-full rounded-xl bg-[#0E1117] p-3">
+          <div className="neu-well h-[268px] w-full rounded-xl p-3">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={DUMB_ZONE_DATA} margin={{ top: 12, right: 14, left: 10, bottom: 24 }}>
                 <CartesianGrid stroke="#252E3E" strokeDasharray="3 3" vertical={false} />
@@ -130,9 +130,9 @@ export function PerformanceChartsRow() {
                 />
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: "#0B0E16",
-                    borderColor: "#3B4656",
-                    borderRadius: "8px",
+                    backgroundColor: "#07090D",
+                    borderColor: "rgba(255,255,255,0.1)",
+                    borderRadius: "12px",
                     fontSize: "11px",
                     color: "#F2F1EE",
                   }}
@@ -166,13 +166,13 @@ export function PerformanceChartsRow() {
         </article>
 
         {/* Chart 2: Progressive Disclosure Index Token Budget */}
-        <article className="tactile-card flex flex-col justify-between gap-5 rounded-2xl bg-[#14171F] p-6 shadow-[0_6px_24px_rgba(0,0,0,0.38)] hover:bg-[#191D27] md:p-7">
+        <article className="tactile-card neu-surface flex flex-col justify-between gap-5 rounded-[20px] p-6 md:p-7">
           <div className="flex flex-col gap-2">
             <div className="flex items-start justify-between gap-3">
               <h3 className="font-display text-lg font-bold text-[#F2F1EE]">
                 Progressive Disclosure Index Token Budget
               </h3>
-              <span className="hud-label shrink-0 rounded-full bg-[#1F2430] px-2.5 py-0.5 text-[9px] text-[#2DD4BF]">
+              <span className="hud-label neu-pill shrink-0 rounded-full border-[#2DD4BF]/40 px-2.5 py-0.5 text-[9px] text-[#2DD4BF]">
                 Measured Repo Metric
               </span>
             </div>
@@ -192,7 +192,7 @@ export function PerformanceChartsRow() {
             </div>
           </div>
 
-          <div className="flex h-[268px] flex-col justify-between rounded-xl bg-[#0E1117] p-5">
+          <div className="neu-well flex h-[268px] flex-col justify-between rounded-xl p-5">
             <p className="hud-label text-[9px] text-[#CBD5E1]">
               Y-Axis: Loading Strategy
             </p>
@@ -205,10 +205,10 @@ export function PerformanceChartsRow() {
                     {indexTokenTotal.toLocaleString()} ({indexPct}%)
                   </span>
                 </div>
-                <div className="h-7 w-full overflow-hidden rounded-md bg-[#1B2331]">
+                <div className="neu-inset h-7 w-full overflow-hidden rounded-lg">
                   <div
                     style={{ width: `${indexBarWidth}%` }}
-                    className="h-7 rounded-md bg-[#1F9D8B]"
+                    className="h-7 rounded-lg bg-[#1F9D8B]"
                     aria-label={`Session index ${indexTokenTotal} tokens`}
                   />
                 </div>
@@ -221,16 +221,16 @@ export function PerformanceChartsRow() {
                     {fullBodyTokenTotal.toLocaleString()} ({fullPct}%)
                   </span>
                 </div>
-                <div className="h-7 w-full overflow-hidden rounded-md bg-[#1B2331]">
+                <div className="neu-inset h-7 w-full overflow-hidden rounded-lg">
                   <div
-                    className="h-7 w-full rounded-md bg-[#64748B]"
+                    className="h-7 w-full rounded-lg bg-[#64748B]"
                     aria-label={`Full load ${fullBodyTokenTotal} tokens`}
                   />
                 </div>
               </div>
             </div>
 
-            <div className="flex flex-col gap-1 border-t border-[#252E3E] pt-3">
+            <div className="flex flex-col gap-1 border-t border-white/[0.06] pt-3">
               <div className="flex items-center justify-between font-mono-code text-[10px] text-[#94A3B8]">
                 <span>0</span>
                 <span>10k</span>
@@ -250,13 +250,13 @@ export function PerformanceChartsRow() {
         </article>
 
         {/* Chart 3: Single Agent vs. AEGIS Gated Pipeline */}
-        <article className="tactile-card flex flex-col justify-between gap-5 rounded-2xl bg-[#14171F] p-6 shadow-[0_6px_24px_rgba(0,0,0,0.38)] hover:bg-[#191D27] md:p-7">
+        <article className="tactile-card neu-surface flex flex-col justify-between gap-5 rounded-[20px] p-6 md:p-7">
           <div className="flex flex-col gap-2">
             <div className="flex items-start justify-between gap-3">
               <h3 className="font-display text-lg font-bold text-[#F2F1EE]">
                 Single Agent vs. AEGIS Gated Pipeline
               </h3>
-              <span className="hud-label shrink-0 rounded-full bg-[#1F2430] px-2.5 py-0.5 text-[9px] text-[#CBD5E1]">
+              <span className="hud-label neu-pill shrink-0 rounded-full px-2.5 py-0.5 text-[9px] text-[#CBD5E1]">
                 Conceptual Model
               </span>
             </div>
@@ -275,7 +275,7 @@ export function PerformanceChartsRow() {
             </div>
           </div>
 
-          <div className="h-[268px] w-full rounded-xl bg-[#0E1117] p-3">
+          <div className="neu-well h-[268px] w-full rounded-xl p-3">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={PIPELINE_DATA} margin={{ top: 12, right: 10, left: 10, bottom: 24 }}>
                 <CartesianGrid stroke="#252E3E" strokeDasharray="3 3" vertical={false} />
@@ -307,9 +307,9 @@ export function PerformanceChartsRow() {
                 />
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: "#0B0E16",
-                    borderColor: "#3B4656",
-                    borderRadius: "8px",
+                    backgroundColor: "#07090D",
+                    borderColor: "rgba(255,255,255,0.1)",
+                    borderRadius: "12px",
                     fontSize: "11px",
                     color: "#F2F1EE",
                   }}

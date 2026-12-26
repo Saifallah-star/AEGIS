@@ -57,12 +57,12 @@ function LaneOverviewGrid({ lane }: { lane: AdaptiveLane }) {
         data-testid="lane-overview"
         className="grid w-full grid-cols-1 gap-3 sm:grid-cols-2"
       >
-        <div className="rounded-xl bg-[#0F1218] p-3.5">
+        <div className="neu-well rounded-xl p-3.5">
           <span className="hud-label text-[9px] text-[#94A3B8]">Scope Criteria</span>
           <p className="mt-1.5 text-xs leading-relaxed text-[#F2F1EE]">{lane.scope}</p>
         </div>
 
-        <div className="rounded-xl bg-[#0F1218] p-3.5">
+        <div className="neu-well rounded-xl p-3.5">
           <span className="hud-label text-[9px] text-[#94A3B8]">Typical Effort</span>
           <p className="font-mono-code mt-1.5 text-sm font-semibold text-[#F2F1EE]">
             {lane.typicalEffort}
@@ -73,7 +73,7 @@ function LaneOverviewGrid({ lane }: { lane: AdaptiveLane }) {
           </p>
         </div>
 
-        <div className="rounded-xl bg-[#0F1218] p-3.5">
+        <div className="neu-well rounded-xl p-3.5">
           <span className="hud-label inline-flex items-center gap-1.5 text-[9px] text-[#2DD4BF]">
             <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
             When to Use
@@ -81,7 +81,7 @@ function LaneOverviewGrid({ lane }: { lane: AdaptiveLane }) {
           <p className="mt-1.5 text-xs leading-relaxed text-[#CBD5E1]">{lane.whenToUse}</p>
         </div>
 
-        <div className="rounded-xl bg-[#0F1218] p-3.5">
+        <div className="neu-well rounded-xl p-3.5">
           <span className="hud-label inline-flex items-center gap-1.5 text-[9px] text-[#E06C75]">
             <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
             When to Avoid
@@ -334,13 +334,13 @@ function ConnectedStageFlow({
   };
 
   return (
-    <div className="rounded-2xl bg-[#0E1117] p-4 shadow-[inset_0_2px_16px_rgba(0,0,0,0.4)] md:p-6">
+    <div className="neu-well rounded-[20px] p-4 md:p-6">
       {hasMovedAny && (
         <div className="mb-2 flex items-center justify-end px-1">
           <button
             type="button"
             onClick={handleReset}
-            className="hud-label inline-flex items-center gap-1 rounded-md bg-[#1A1E28] px-2.5 py-1 text-[9px] text-[#CBD5E1] hover:text-[#F2F1EE]"
+            className="hud-label neu-btn inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-[9px] text-[#CBD5E1] hover:text-[#F2F1EE]"
           >
             <RotateCcw className="h-3 w-3" aria-hidden="true" />
             Reset
@@ -426,12 +426,12 @@ function ConnectedStageFlow({
                   gridRow: row + 1,
                   gridColumn: visCol + 1,
                 }}
-                className={`relative z-10 flex w-full min-w-0 cursor-grab flex-col justify-between gap-4 rounded-xl p-5 text-left transition-colors select-none active:cursor-grabbing ${
+                className={`relative z-10 flex w-full min-w-0 cursor-grab flex-col justify-between gap-4 rounded-xl p-5 text-left transition-all select-none active:cursor-grabbing ${
                   isSelected
                     ? isGold
-                      ? "bg-[#22211C] shadow-[0_12px_32px_rgba(0,0,0,0.55),inset_0_2px_0_0_#D4A037]"
-                      : "bg-[#1F2430] shadow-[0_12px_32px_rgba(0,0,0,0.55),inset_0_2px_0_0_#2DD4BF]"
-                    : "bg-[#14171F] shadow-[0_6px_18px_rgba(0,0,0,0.35)] hover:bg-[#1A1F2B]"
+                      ? "neu-inset border-[#D4A037]/60"
+                      : "neu-inset border-[#2DD4BF]/60"
+                    : "neu-surface-sm hover:border-white/[0.11]"
                 }`}
               >
                 <button
@@ -445,17 +445,17 @@ function ConnectedStageFlow({
                     <span
                       className={`inline-flex h-7 w-7 items-center justify-center rounded-full font-mono-code text-[11px] font-bold ${
                         isGold
-                          ? "bg-[#2A261B] text-[#D4A037]"
+                          ? "neu-pill border-[#D4A037]/50 text-[#D4A037]"
                           : isSelected
-                            ? "bg-[#2DD4BF] text-[#0B0B0C]"
-                            : "bg-[#0F1218] text-[#CBD5E1]"
+                            ? "neu-pill border-[#2DD4BF]/60 text-[#2DD4BF]"
+                            : "neu-well text-[#CBD5E1]"
                       }`}
                     >
                       {formatIndex(index)}
                     </span>
 
                     {isGold && (
-                      <span className="hud-label inline-flex items-center gap-1 rounded-full bg-[#2A261B] px-2 py-0.5 text-[9px] text-[#D4A037]">
+                      <span className="hud-label neu-pill inline-flex items-center gap-1 rounded-full border-[#D4A037]/50 px-2.5 py-0.5 text-[9px] text-[#D4A037]">
                         <ShieldCheck className="h-3 w-3" aria-hidden="true" />
                         Goldfish Gate
                       </span>
@@ -499,7 +499,7 @@ function ConnectedStageFlow({
                           <Link
                             key={skillId}
                             to={`/catalog?tab=skills#${skillId}`}
-                            className="font-mono-code rounded-md bg-[#0F1218] px-2 py-0.5 text-[10px] text-[#CBD5E1] transition-colors hover:text-[#2DD4BF]"
+                            className="font-mono-code neu-pill rounded-full px-2.5 py-0.5 text-[10px] text-[#CBD5E1] transition-colors hover:text-[#2DD4BF]"
                           >
                             {entry?.command ?? `/${skillId}`}
                           </Link>
@@ -561,7 +561,7 @@ export function WorkflowsContent({ embedded = false }: { embedded?: boolean }) {
           />
         )}
 
-        <div className="bg-[#0C0E14]/90 px-6 py-10 md:px-14 md:py-12 lg:pr-72">
+        <div className="bg-[#0B0D12]/70 px-6 py-10 md:px-14 md:py-12 lg:pr-72">
           <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
             <div>
               <HeadingTag className="font-display text-3xl font-bold text-[#F2F1EE] md:text-4xl">
@@ -600,10 +600,10 @@ export function WorkflowsContent({ embedded = false }: { embedded?: boolean }) {
               return (
                 <div
                   key={lane.id}
-                  className={`overflow-hidden rounded-2xl transition-all duration-300 ease-out ${
+                  className={`overflow-hidden rounded-[20px] transition-all duration-300 ease-out ${
                     isSelected
-                      ? "bg-[#191D28] shadow-[0_16px_42px_rgba(0,0,0,0.5),inset_0_2px_0_0_#2DD4BF] md:flex-[2.5]"
-                      : "bg-[#14171F] opacity-80 shadow-[0_6px_18px_rgba(0,0,0,0.32)] hover:bg-[#191D28] hover:opacity-100 md:flex-1"
+                      ? "neu-surface border-[#2DD4BF]/50 md:flex-[2.5]"
+                      : "neu-surface-sm opacity-85 hover:opacity-100 md:flex-1"
                   }`}
                 >
                   <button
@@ -626,7 +626,7 @@ export function WorkflowsContent({ embedded = false }: { embedded?: boolean }) {
                         Lane {formatIndex(index)}
                       </span>
                       {isSelected ? (
-                        <span className="hud-label rounded-full bg-[#0F1218] px-2.5 py-0.5 text-[9px] text-[#2DD4BF]">
+                        <span className="hud-label neu-pill rounded-full border-[#2DD4BF]/50 px-2.5 py-0.5 text-[9px] text-[#2DD4BF]">
                           Active Lane
                         </span>
                       ) : (
@@ -712,7 +712,7 @@ export function WorkflowsContent({ embedded = false }: { embedded?: boolean }) {
           <div
             id={embedded ? "home-smart-zone" : "smart-zone"}
             data-testid="smart-zone-section"
-            className="mt-4 flex flex-col gap-2 rounded-xl bg-[#14171F] px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between"
+            className="neu-surface-sm mt-4 flex flex-col gap-2 rounded-[20px] px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between"
           >
             <div className="flex items-start gap-2.5 sm:items-center">
               <RefreshCw
@@ -722,7 +722,7 @@ export function WorkflowsContent({ embedded = false }: { embedded?: boolean }) {
               <p className="text-xs leading-relaxed text-[#CBD5E1]">
                 <span className="font-semibold text-[#F2F1EE]">Smart Zone:</span> Each
                 stage runs in a fresh Subagent window (&lt;40% context). Run{" "}
-                <code className="font-mono-code rounded bg-[#0F1218] px-1.5 py-0.5 text-[#F2F1EE]">
+                <code className="font-mono-code neu-inset rounded-md px-1.5 py-0.5 text-[#F2F1EE]">
                   /compact
                 </code>{" "}
                 between phases to summarize history and compress the session before

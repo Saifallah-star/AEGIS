@@ -56,16 +56,16 @@ export function SpaceBackdrop() {
       style={{ contain: "strict" }}
       className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
     >
-      {/* Deep obsidian / midnight-slate space gradient with subtle cool nebula wisps */}
+      {/* Lifted soft charcoal deep-space gradient tuned for Dark Neumorphism 2.0 */}
       <div
         className="absolute inset-0"
         style={{
           background: [
-            "radial-gradient(ellipse 64% 52% at 50% 42%, rgba(30, 41, 64, 0.36) 0%, transparent 66%)",
-            "radial-gradient(circle at 18% 76%, rgba(148, 163, 184, 0.07) 0%, transparent 38%)",
-            "radial-gradient(circle at 82% 20%, rgba(147, 197, 253, 0.07) 0%, transparent 36%)",
-            "radial-gradient(circle at 74% 80%, rgba(100, 116, 139, 0.08) 0%, transparent 34%)",
-            "linear-gradient(180deg, #08090D 0%, #0D1017 52%, #11141C 100%)",
+            "radial-gradient(ellipse 64% 52% at 50% 42%, rgba(22, 30, 48, 0.24) 0%, transparent 66%)",
+            "radial-gradient(circle at 18% 76%, rgba(148, 163, 184, 0.04) 0%, transparent 38%)",
+            "radial-gradient(circle at 82% 20%, rgba(147, 197, 253, 0.04) 0%, transparent 36%)",
+            "radial-gradient(circle at 74% 80%, rgba(100, 116, 139, 0.045) 0%, transparent 34%)",
+            "linear-gradient(180deg, #07090D 0%, #0B0D12 52%, #0E1118 100%)",
           ].join(", "),
         }}
       />
@@ -74,7 +74,7 @@ export function SpaceBackdrop() {
       <svg
         viewBox="0 0 1200 800"
         preserveAspectRatio="xMidYMid slice"
-        className="absolute inset-0 h-full w-full"
+        className="absolute inset-0 h-full w-full opacity-75"
       >
         <g fill="none" stroke="#CBD5E1" strokeDasharray="3 11">
           <ellipse cx="600" cy="400" rx="280" ry="200" strokeOpacity="0.065" strokeWidth="1" />
@@ -145,7 +145,7 @@ export function SpaceBackdrop() {
       {/* Planet 1: Ringed obsidian-silver gas giant (upper-right quadrant) */}
       <div
         style={{ "--planet-dur": "22s", "--planet-delay": "0s" } as CSSProperties}
-        className="space-planet absolute right-[5%] top-[9%] opacity-75 sm:right-[7%] sm:top-[11%]"
+        className="space-planet absolute right-[5%] top-[9%] opacity-50 sm:right-[7%] sm:top-[11%]"
       >
         <svg width="176" height="118" viewBox="0 0 176 118" className="overflow-visible">
           <defs>
@@ -197,7 +197,7 @@ export function SpaceBackdrop() {
       {/* Planet 2: Pale icy silver-slate planet with orbiting moon (lower-left quadrant) */}
       <div
         style={{ "--planet-dur": "19s", "--planet-delay": "-5s" } as CSSProperties}
-        className="space-planet absolute bottom-[7%] left-[4%] opacity-75 sm:bottom-[9%] sm:left-[6%]"
+        className="space-planet absolute bottom-[7%] left-[4%] opacity-50 sm:bottom-[9%] sm:left-[6%]"
       >
         <svg width="134" height="134" viewBox="0 0 134 134" className="overflow-visible">
           <defs>
@@ -233,7 +233,7 @@ export function SpaceBackdrop() {
       {/* Planet 3: Small cratered moon (upper-left quadrant) */}
       <div
         style={{ "--planet-dur": "24s", "--planet-delay": "-9s" } as CSSProperties}
-        className="space-planet absolute left-[12%] top-[13%] opacity-60 sm:left-[16%] sm:top-[15%]"
+        className="space-planet absolute left-[12%] top-[13%] opacity-40 sm:left-[16%] sm:top-[15%]"
       >
         <svg width="54" height="54" viewBox="0 0 54 54">
           <defs>

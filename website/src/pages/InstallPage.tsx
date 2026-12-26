@@ -115,10 +115,10 @@ function CopyButton({
         type="button"
         onClick={onClick}
         aria-label={ariaLabel}
-        className={`hud-label inline-flex items-center gap-1.5 border px-3 py-1.5 text-[10px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4A037] ${
+        className={`hud-label inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-[10px] transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2DD4BF] ${
           copied
-            ? "border-[#1F9D8B] bg-[#133834] text-[#1F9D8B]"
-            : "border-[#3B4656] bg-[#2B3440] text-[#F2F1EE] hover:bg-[#F2F1EE] hover:text-[#0B0B0C]"
+            ? "neu-inset border-[#2DD4BF]/60 text-[#2DD4BF]"
+            : "neu-btn text-[#F2F1EE] hover:border-[#2DD4BF]/60"
         }`}
       >
         {copied ? (
@@ -224,7 +224,7 @@ export function InstallContent({ embedded = false }: { embedded?: boolean }) {
           />
         )}
 
-        <div className="bg-[#0C0E14]/90 px-6 py-12 md:px-14 md:py-16">
+        <div className="bg-[#0B0D12]/70 px-6 py-12 md:px-14 md:py-16">
           <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
             <div>
               <HeadingTag className="font-display text-3xl font-bold text-[#F2F1EE] md:text-4xl">
@@ -269,20 +269,20 @@ export function InstallContent({ embedded = false }: { embedded?: boolean }) {
                   tabIndex={isSelected ? 0 : -1}
                   onClick={() => selectMode(option.id)}
                   onKeyDown={(event) => handleTabKeyDown(event, index)}
-                  className={`tactile-card flex items-center justify-between gap-3 rounded-2xl px-6 py-6 text-left transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2DD4BF] md:px-8 ${
+                  className={`tactile-card flex items-center justify-between gap-3 rounded-[20px] px-6 py-6 text-left transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2DD4BF] md:px-8 ${
                     isSelected
-                      ? "bg-[#191D28] text-[#F2F1EE] shadow-[0_12px_28px_rgba(0,0,0,0.45),inset_0_2px_0_0_#2DD4BF]"
-                      : "bg-[#14171F] text-[#94A3B8] shadow-[0_4px_16px_rgba(0,0,0,0.3)] hover:bg-[#191D28] hover:text-[#F2F1EE]"
+                      ? "neu-inset border-[#2DD4BF]/55 text-[#F2F1EE]"
+                      : "neu-surface text-[#94A3B8] hover:text-[#F2F1EE]"
                   }`}
                 >
                   <span className="font-display text-base font-bold md:text-lg">
                     {option.label}
                   </span>
                   <span
-                    className={`hud-label shrink-0 rounded-full border px-2.5 py-0.5 text-[10px] ${
+                    className={`hud-label neu-pill shrink-0 rounded-full px-2.5 py-0.5 text-[10px] ${
                       isSelected
-                        ? "border-[#D4A037] bg-[#3B2E12] text-[#D4A037]"
-                        : "border-[#3B4656] text-[#94A3B8]"
+                        ? "border-[#D4A037]/50 text-[#D4A037]"
+                        : "text-[#94A3B8]"
                     }`}
                   >
                     {option.badge}
@@ -297,19 +297,19 @@ export function InstallContent({ embedded = false }: { embedded?: boolean }) {
             id={`${p}panel-${activeOption.id}`}
             role="tabpanel"
             aria-labelledby={`${p}tab-${activeOption.id}`}
-            className="mt-6 rounded-2xl bg-[#14171F] p-6 shadow-[0_8px_28px_rgba(0,0,0,0.42)] md:p-8"
+            className="neu-surface mt-6 rounded-[20px] p-6 md:p-8"
           >
           <p className="max-w-[760px] text-sm leading-relaxed text-[#94A3B8]">
             {activeOption.summary}
           </p>
 
-          <div className="mt-6 border border-[#3B4656] bg-[#121316]">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#3B4656] px-5 py-3">
+          <div className="neu-well mt-6 overflow-hidden rounded-xl">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.06] px-5 py-3">
               <div>
                 <h2 className="font-display text-base font-bold text-[#F2F1EE]">
                   Agent Prompt
                 </h2>
-                <p className="hud-label text-[10px] text-[#1F9D8B]">
+                <p className="hud-label text-[10px] text-[#2DD4BF]">
                   Step 1 · Fastest setup — paste into your agent
                 </p>
               </div>
@@ -333,18 +333,18 @@ export function InstallContent({ embedded = false }: { embedded?: boolean }) {
             >
               <code>{activeOption.agentPrompt}</code>
             </pre>
-            <div className="border-t border-[#3B4656] bg-[#1A212B]/60 px-5 py-3 text-xs text-[#94A3B8]">
+            <div className="border-t border-white/[0.06] px-5 py-3 text-xs text-[#94A3B8]">
               {activeOption.afterPromptNote}
             </div>
           </div>
 
-          <div className="mt-5 border border-[#3B4656] bg-[#121316]">
+          <div className="neu-well mt-5 overflow-hidden rounded-xl">
             <button
               type="button"
               aria-expanded={isShellOpen}
               aria-controls={`${p}manual-shell-${activeOption.id}`}
               onClick={toggleShellCommands}
-              className="flex w-full items-center justify-between gap-3 px-5 py-3.5 text-left transition-colors hover:bg-[#2B3440]/60 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#D4A037]"
+              className="flex w-full items-center justify-between gap-3 px-5 py-3.5 text-left transition-colors hover:bg-white/[0.03] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#2DD4BF]"
             >
               <span className="flex items-center gap-2.5">
                 {isShellOpen ? (
@@ -374,9 +374,9 @@ export function InstallContent({ embedded = false }: { embedded?: boolean }) {
             {isShellOpen && (
               <div
                 id={`${p}manual-shell-${activeOption.id}`}
-                className="border-t border-[#3B4656]"
+                className="border-t border-white/[0.06]"
               >
-                <div className="flex items-center justify-between gap-3 border-b border-[#3B4656] px-5 py-2.5">
+                <div className="flex items-center justify-between gap-3 border-b border-white/[0.06] px-5 py-2.5">
                   <span className="hud-label text-[10px] text-[#94A3B8]">
                     Bash · {activeOption.label}
                   </span>
@@ -400,7 +400,7 @@ export function InstallContent({ embedded = false }: { embedded?: boolean }) {
                 >
                   <code>{activeOption.shellCommands}</code>
                 </pre>
-                <div className="border-t border-[#3B4656] bg-[#1A212B]/60 px-5 py-3 text-xs text-[#94A3B8]">
+                <div className="border-t border-white/[0.06] px-5 py-3 text-xs text-[#94A3B8]">
                   {activeOption.afterShellNote}
                 </div>
               </div>
@@ -421,12 +421,12 @@ export function InstallContent({ embedded = false }: { embedded?: boolean }) {
 
         <div className="px-6 py-8 md:px-14 md:py-10">
           <div className="grid w-full grid-cols-1 gap-6 lg:grid-cols-2">
-            <div className="tactile-card flex flex-col gap-5 rounded-2xl bg-[#14171F] p-7 shadow-[0_6px_24px_rgba(0,0,0,0.38)] md:p-8">
+            <div className="tactile-card neu-surface flex flex-col gap-5 rounded-[20px] p-7 md:p-8">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-display text-xl font-bold text-[#F2F1EE]">
                 Optional: Google EGM Plugin
               </h2>
-              <span className="hud-label border border-[#60A5FA] bg-[#16273B] px-2 py-0.5 text-[10px] text-[#60A5FA]">
+              <span className="hud-label neu-pill rounded-full border-[#60A5FA]/50 px-2.5 py-0.5 text-[10px] text-[#60A5FA]">
                 Optional
               </span>
             </div>
@@ -445,8 +445,8 @@ export function InstallContent({ embedded = false }: { embedded?: boolean }) {
               .
             </p>
 
-            <div className="border border-[#3B4656] bg-[#121316]">
-              <div className="flex items-center justify-between gap-3 border-b border-[#3B4656] px-4 py-2.5">
+            <div className="neu-well overflow-hidden rounded-xl">
+              <div className="flex items-center justify-between gap-3 border-b border-white/[0.06] px-4 py-2.5">
                 <span className="hud-label text-[10px] text-[#94A3B8]">
                   Bash
                 </span>
@@ -464,18 +464,18 @@ export function InstallContent({ embedded = false }: { embedded?: boolean }) {
             </div>
           </div>
 
-          <div className="tactile-card flex flex-col gap-5 rounded-2xl bg-[#14171F] p-7 shadow-[0_6px_24px_rgba(0,0,0,0.38)] md:p-8">
+          <div className="tactile-card neu-surface flex flex-col gap-5 rounded-[20px] p-7 md:p-8">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <ShieldCheck
-                  className="h-5 w-5 text-[#1F9D8B]"
+                  className="h-5 w-5 text-[#2DD4BF]"
                   aria-hidden="true"
                 />
                 <h2 className="font-display text-xl font-bold text-[#F2F1EE]">
                   Initialize &amp; Verify
                 </h2>
               </div>
-              <span className="hud-label border border-[#1F9D8B] bg-[#133834] px-2 py-0.5 text-[10px] text-[#1F9D8B]">
+              <span className="hud-label neu-pill rounded-full border-[#2DD4BF]/50 px-2.5 py-0.5 text-[10px] text-[#2DD4BF]">
                 Post-Install
               </span>
             </div>
@@ -490,8 +490,8 @@ export function InstallContent({ embedded = false }: { embedded?: boolean }) {
             </p>
 
             <div className="flex flex-col gap-3">
-              <div className="border border-[#3B4656] bg-[#121316]">
-                <div className="flex items-center justify-between gap-3 border-b border-[#3B4656] px-4 py-2">
+              <div className="neu-well overflow-hidden rounded-xl">
+                <div className="flex items-center justify-between gap-3 border-b border-white/[0.06] px-4 py-2">
                   <span className="hud-label text-[10px] text-[#94A3B8]">
                     1 · Configure target project
                   </span>
@@ -510,8 +510,8 @@ export function InstallContent({ embedded = false }: { embedded?: boolean }) {
                 </pre>
               </div>
 
-              <div className="border border-[#3B4656] bg-[#121316]">
-                <div className="flex items-center justify-between gap-3 border-b border-[#3B4656] px-4 py-2">
+              <div className="neu-well overflow-hidden rounded-xl">
+                <div className="flex items-center justify-between gap-3 border-b border-white/[0.06] px-4 py-2">
                   <span className="hud-label text-[10px] text-[#94A3B8]">
                     2 · Validate repository integrity
                   </span>

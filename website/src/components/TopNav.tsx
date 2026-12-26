@@ -17,14 +17,14 @@ export function TopNav() {
   return (
     <header
       id="site-nav"
-      className="sticky top-0 left-0 z-50 w-full border-b border-[#3B4656] bg-[#121316]/95 backdrop-blur-sm"
+      className="neu-bar sticky top-0 left-0 z-50 w-full border-b border-white/[0.06] backdrop-blur-sm"
     >
       <div className="flex h-12 items-stretch justify-between">
         <div className="flex min-w-0 items-stretch">
           <Link
             to="/"
             onClick={() => setMobileOpen(false)}
-            className="flex items-center gap-2.5 border-r border-[#3B4656] px-4 transition-opacity hover:opacity-80 sm:px-5"
+            className="flex items-center gap-2.5 border-r border-white/[0.06] px-4 transition-opacity hover:opacity-80 sm:px-5"
           >
             <img
               src={assetUrl("AEGIS.png")}
@@ -36,25 +36,25 @@ export function TopNav() {
             </span>
           </Link>
 
-          <nav aria-label="Main" className="hidden items-stretch lg:flex">
+          <nav aria-label="Main" className="hidden items-center gap-1.5 px-3 lg:flex">
             {NAV_ITEMS.map((item) => (
               <NavLink
                 key={item.to}
                 to={item.to}
                 end={item.end}
                 data-nav-highlight={item.highlight ? "true" : undefined}
-                className="group flex h-full items-center px-3 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#D4A037]"
+                className="group flex items-center whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2DD4BF]"
               >
                 {({ isActive }) => (
                   <span
-                    className={`hud-label px-2 py-0.5 transition-colors ${
+                    className={`hud-label rounded-xl px-3 py-1.5 transition-all ${
                       item.highlight
                         ? isActive
-                          ? "border border-[#2DD4BF] bg-transparent font-semibold text-[#F2F1EE]"
-                          : "border border-[#2DD4BF]/75 bg-transparent font-semibold text-[#2DD4BF] group-hover:border-[#2DD4BF] group-hover:text-[#F2F1EE]"
+                          ? "neu-install-btn border border-[#2DD4BF] bg-transparent font-semibold text-[#F2F1EE]"
+                          : "neu-install-btn border border-[#2DD4BF]/80 bg-transparent font-semibold text-[#2DD4BF] group-hover:border-[#2DD4BF] group-hover:text-[#F2F1EE]"
                         : isActive
-                          ? "bg-[#F2F1EE] font-semibold text-[#0B0B0C]"
-                          : "text-[#94A3B8] group-hover:bg-[#F2F1EE] group-hover:text-[#0B0B0C]"
+                          ? "neu-inset font-semibold text-[#F2F1EE]"
+                          : "border border-transparent text-[#94A3B8] group-hover:border-white/[0.08] group-hover:bg-[#131720] group-hover:text-[#F2F1EE]"
                     }`}
                   >
                     {item.label}
@@ -65,15 +65,15 @@ export function TopNav() {
           </nav>
         </div>
 
-        <div className="flex items-stretch">
-          <span className="hud-label hidden items-center border-l border-[#3B4656] px-4 text-[#1F9D8B] md:flex">
+        <div className="flex items-center gap-2 pr-2 sm:pr-3">
+          <span className="hud-label hidden items-center px-3 text-[#2DD4BF] md:flex">
             V1.4 · MAIN
           </span>
           <a
             href="https://github.com/Saifallah-star/AEGIS"
             target="_blank"
             rel="noopener noreferrer"
-            className="hud-label hidden items-center bg-[#F2F1EE] px-5 font-semibold text-[#0B0B0C] transition-opacity hover:opacity-85 sm:flex"
+            className="hud-label neu-cta hidden items-center rounded-xl px-4 py-1.5 font-semibold hover:opacity-90 sm:flex"
           >
             GitHub
           </a>
@@ -82,7 +82,7 @@ export function TopNav() {
             aria-label={mobileOpen ? "Close navigation menu" : "Open navigation menu"}
             aria-expanded={mobileOpen}
             onClick={() => setMobileOpen((prev) => !prev)}
-            className="flex items-center justify-center border-l border-[#3B4656] px-4 text-[#F2F1EE] hover:bg-[#1A212B] lg:hidden"
+            className="neu-btn flex items-center justify-center rounded-xl p-1.5 text-[#F2F1EE] lg:hidden"
           >
             {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
@@ -92,7 +92,7 @@ export function TopNav() {
       {mobileOpen && (
         <nav
           aria-label="Mobile navigation"
-          className="border-t border-[#3B4656] bg-[#121316] lg:hidden"
+          className="neu-bar flex flex-col gap-2 border-t border-white/[0.06] px-4 py-3 lg:hidden"
         >
           {NAV_ITEMS.map((item) => (
             <NavLink
@@ -102,14 +102,14 @@ export function TopNav() {
               data-nav-highlight={item.highlight ? "true" : undefined}
               onClick={() => setMobileOpen(false)}
               className={({ isActive }) =>
-                `hud-label flex w-full items-center border-b border-[#3B4656]/60 px-5 py-3.5 ${
+                `hud-label flex w-full items-center rounded-xl px-4 py-3 transition-all ${
                   item.highlight
                     ? isActive
-                      ? "border border-[#2DD4BF] bg-transparent font-semibold text-[#F2F1EE]"
-                      : "border border-[#2DD4BF]/75 bg-transparent font-semibold text-[#2DD4BF] hover:border-[#2DD4BF] hover:text-[#F2F1EE]"
+                      ? "neu-install-btn border border-[#2DD4BF] bg-transparent font-semibold text-[#F2F1EE]"
+                      : "neu-install-btn border border-[#2DD4BF]/80 bg-transparent font-semibold text-[#2DD4BF] hover:border-[#2DD4BF] hover:text-[#F2F1EE]"
                     : isActive
-                      ? "bg-[#F2F1EE] font-semibold text-[#0B0B0C]"
-                      : "text-[#94A3B8] hover:bg-[#1A212B] hover:text-[#F2F1EE]"
+                      ? "neu-inset font-semibold text-[#F2F1EE]"
+                      : "neu-btn text-[#94A3B8] hover:text-[#F2F1EE]"
                 }`
               }
             >
@@ -120,7 +120,7 @@ export function TopNav() {
             href="https://github.com/Saifallah-star/AEGIS"
             target="_blank"
             rel="noopener noreferrer"
-            className="hud-label flex w-full items-center bg-[#1A212B] px-5 py-3.5 text-[#D4A037]"
+            className="hud-label neu-cta flex w-full items-center justify-center rounded-xl px-4 py-3 font-semibold"
           >
             GitHub Repository
           </a>

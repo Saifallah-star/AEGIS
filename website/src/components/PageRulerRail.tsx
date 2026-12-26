@@ -893,7 +893,7 @@ export function PageRulerRail({ sections }: PageRulerRailProps) {
         ref={scrimRef}
         aria-hidden="true"
         data-testid="ruler-title-scrim"
-        className="pointer-events-none fixed top-12 right-[76px] h-48 w-[28rem] bg-[radial-gradient(ellipse_at_top_right,rgba(9,11,16,0.88)_0%,rgba(9,11,16,0.48)_48%,transparent_76%)]"
+        className="pointer-events-none fixed top-12 right-[76px] h-48 w-[28rem] bg-[radial-gradient(ellipse_at_top_right,rgba(11,13,18,0.88)_0%,rgba(11,13,18,0.48)_48%,transparent_76%)]"
       />
 
       {/* Scroll-driven end-first kinetic section labels */}

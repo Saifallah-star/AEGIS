@@ -48,7 +48,7 @@ export function recommendLane(
       id: "full-aegis-lane",
       name: "Full AEGIS Lane",
       accent: "#60A5FA",
-      badgeClasses: "border-[#60A5FA] bg-[#172538] text-[#60A5FA]",
+      badgeClasses: "neu-pill rounded-full border-[#60A5FA]/50 text-[#60A5FA]",
       commands: [
         "/wayfinder",
         "/grill-with-docs",
@@ -82,7 +82,7 @@ export function recommendLane(
       id: "fast-lane",
       name: "Fast Lane",
       accent: "#1F9D8B",
-      badgeClasses: "border-[#1F9D8B] bg-[#133834] text-[#1F9D8B]",
+      badgeClasses: "neu-pill rounded-full border-[#2DD4BF]/50 text-[#2DD4BF]",
       commands: ["/diagnosing-bugs", "/code-review", "/pr"],
       rationale:
         "Small scope, Clear requirements, and Low risk mean you can skip upfront spec overhead. Reproduce the issue or write a failing test first, run a two-axis Goldfish Gate review before merge, and open a concise PR.",
@@ -114,7 +114,7 @@ export function recommendLane(
     id: "standard-lane",
     name: "Standard Lane",
     accent: "#D4A037",
-    badgeClasses: "border-[#D4A037] bg-[#3B2E12] text-[#D4A037]",
+    badgeClasses: "neu-pill rounded-full border-[#D4A037]/50 text-[#D4A037]",
     commands: [
       "/grill-with-docs",
       "/to-spec",
@@ -188,7 +188,7 @@ export function BeginnerGuideContent({ embedded = false }: { embedded?: boolean 
   return (
     <>
       {/* Clean intro header */}
-      <header className="bg-[#0C0E14]/90 px-6 py-10 md:px-14 md:py-12 lg:pr-72">
+      <header className="bg-[#0B0D12]/70 px-6 py-10 md:px-14 md:py-12 lg:pr-72">
         <p className="hud-label text-[#D4A037]">Usage Guide</p>
         <div className="mt-2 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
           <div>
@@ -223,7 +223,7 @@ export function BeginnerGuideContent({ embedded = false }: { embedded?: boolean 
 
         <div className="px-6 py-8 md:px-14 md:py-10">
           {/* Single Unified Card: Bigger "Not sure where to start?" + 3 Illustrative Selectors + Recommended Lane */}
-          <div className="flex flex-col gap-8 rounded-2xl bg-[#14171F] p-7 shadow-[0_8px_28px_rgba(0,0,0,0.42)] md:p-10">
+          <div className="neu-surface flex flex-col gap-8 rounded-[20px] p-7 md:p-10">
             <div>
               <h3 className="font-display text-3xl font-bold tracking-tight text-[#F2F1EE] md:text-4xl">
                 Not sure where to start?
@@ -245,10 +245,10 @@ export function BeginnerGuideContent({ embedded = false }: { embedded?: boolean 
                     return (
                       <label
                         key={option.value}
-                        className={`relative flex cursor-pointer flex-col gap-0.5 rounded-lg border p-3 transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-[-2px] has-[:focus-visible]:outline-[#D4A037] ${
+                        className={`relative flex cursor-pointer flex-col gap-0.5 rounded-xl p-3 transition-all has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-[-2px] has-[:focus-visible]:outline-[#2DD4BF] ${
                           selected
-                            ? "border-[#F2F1EE] bg-[#F2F1EE] text-[#0B0B0C]"
-                            : "border-[#2A3446] bg-[#0B0D13] text-[#F2F1EE] hover:border-[#475569] hover:bg-[#1E2634]"
+                            ? "neu-inset border-[#2DD4BF]/60 text-[#F2F1EE]"
+                            : "neu-btn text-[#F2F1EE]"
                         }`}
                       >
                         <input
@@ -264,7 +264,7 @@ export function BeginnerGuideContent({ embedded = false }: { embedded?: boolean 
                         </span>
                         <span
                           className={`text-[11px] ${
-                            selected ? "text-[#3B4656]" : "text-[#94A3B8]"
+                            selected ? "text-[#2DD4BF]" : "text-[#94A3B8]"
                           }`}
                         >
                           {option.detail}
@@ -286,10 +286,10 @@ export function BeginnerGuideContent({ embedded = false }: { embedded?: boolean 
                     return (
                       <label
                         key={option.value}
-                        className={`relative flex cursor-pointer flex-col gap-0.5 rounded-lg border p-3 transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-[-2px] has-[:focus-visible]:outline-[#D4A037] ${
+                        className={`relative flex cursor-pointer flex-col gap-0.5 rounded-xl p-3 transition-all has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-[-2px] has-[:focus-visible]:outline-[#2DD4BF] ${
                           selected
-                            ? "border-[#F2F1EE] bg-[#F2F1EE] text-[#0B0B0C]"
-                            : "border-[#2A3446] bg-[#0B0D13] text-[#F2F1EE] hover:border-[#475569] hover:bg-[#1E2634]"
+                            ? "neu-inset border-[#2DD4BF]/60 text-[#F2F1EE]"
+                            : "neu-btn text-[#F2F1EE]"
                         }`}
                       >
                         <input
@@ -305,7 +305,7 @@ export function BeginnerGuideContent({ embedded = false }: { embedded?: boolean 
                         </span>
                         <span
                           className={`text-[11px] ${
-                            selected ? "text-[#3B4656]" : "text-[#94A3B8]"
+                            selected ? "text-[#2DD4BF]" : "text-[#94A3B8]"
                           }`}
                         >
                           {option.detail}
@@ -327,10 +327,10 @@ export function BeginnerGuideContent({ embedded = false }: { embedded?: boolean 
                     return (
                       <label
                         key={option.value}
-                        className={`relative flex cursor-pointer flex-col gap-0.5 rounded-lg border p-3 transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-[-2px] has-[:focus-visible]:outline-[#D4A037] ${
+                        className={`relative flex cursor-pointer flex-col gap-0.5 rounded-xl p-3 transition-all has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-[-2px] has-[:focus-visible]:outline-[#2DD4BF] ${
                           selected
-                            ? "border-[#F2F1EE] bg-[#F2F1EE] text-[#0B0B0C]"
-                            : "border-[#2A3446] bg-[#0B0D13] text-[#F2F1EE] hover:border-[#475569] hover:bg-[#1E2634]"
+                            ? "neu-inset border-[#2DD4BF]/60 text-[#F2F1EE]"
+                            : "neu-btn text-[#F2F1EE]"
                         }`}
                       >
                         <input
@@ -346,7 +346,7 @@ export function BeginnerGuideContent({ embedded = false }: { embedded?: boolean 
                         </span>
                         <span
                           className={`text-[11px] ${
-                            selected ? "text-[#3B4656]" : "text-[#94A3B8]"
+                            selected ? "text-[#2DD4BF]" : "text-[#94A3B8]"
                           }`}
                         >
                           {option.detail}
@@ -366,7 +366,7 @@ export function BeginnerGuideContent({ embedded = false }: { embedded?: boolean 
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
                   <span
-                    className={`hud-label inline-block border px-2.5 py-1 text-[10px] ${recommendation.badgeClasses}`}
+                    className={`hud-label inline-block px-3 py-1 text-[10px] ${recommendation.badgeClasses}`}
                   >
                     Recommended Lane
                   </span>
@@ -379,7 +379,7 @@ export function BeginnerGuideContent({ embedded = false }: { embedded?: boolean 
                 </div>
                 <Link
                   to={`/workflows?lane=${recommendation.id}`}
-                  className="hud-label inline-flex shrink-0 items-center gap-1.5 border border-[#D4A037] bg-[#161C27] px-3.5 py-2 text-[10px] text-[#F2F1EE] transition-colors hover:bg-[#F2F1EE] hover:text-[#0B0B0C]"
+                  className="hud-label neu-btn inline-flex shrink-0 items-center gap-1.5 rounded-xl border-[#D4A037]/50 px-4 py-2.5 text-[10px] text-[#F2F1EE] hover:border-[#D4A037]"
                 >
                   Open {recommendation.name}
                   <ArrowRight className="h-3 w-3" aria-hidden="true" />
@@ -397,7 +397,7 @@ export function BeginnerGuideContent({ embedded = false }: { embedded?: boolean 
                 {recommendation.commands.map((cmd, idx) => (
                   <span key={cmd} className="inline-flex items-center gap-1.5">
                     <span
-                      className="font-mono-code border border-[#3B4656] bg-[#161C27] px-2 py-0.5 text-[11px]"
+                      className="font-mono-code neu-pill rounded-full px-2.5 py-0.5 text-[11px]"
                       style={{ color: recommendation.accent }}
                     >
                       {cmd}
@@ -435,9 +435,9 @@ export function BeginnerGuideContent({ embedded = false }: { embedded?: boolean 
         <div className="px-6 pb-10 md:px-14 md:pb-12">
           <div
             data-testid="picker-prompt-card"
-            className="overflow-hidden rounded-2xl bg-[#14171F] shadow-[0_8px_28px_rgba(0,0,0,0.42)]"
+            className="neu-surface overflow-hidden rounded-[20px]"
           >
-            <div className="flex flex-wrap items-center justify-between gap-2 bg-[#1A1E28] px-6 py-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] px-6 py-3.5">
               <span className="hud-label text-[10px] text-[#CBD5E1]">
                 Prompt for the agent to run {recommendation.name}
               </span>
@@ -450,11 +450,11 @@ export function BeginnerGuideContent({ embedded = false }: { embedded?: boolean 
                     pickerPromptRef.current
                   )
                 }
-                className="hud-label inline-flex items-center gap-1.5 rounded-md bg-[#0F1218] px-3 py-1.5 text-[10px] text-[#F2F1EE] transition-colors hover:text-[#2DD4BF]"
+                className="hud-label neu-btn inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-[10px] text-[#F2F1EE] hover:border-[#2DD4BF]/60"
               >
                 {pickerCopied ? (
                   <>
-                    <Check className="h-3 w-3 text-[#1F9D8B]" aria-hidden="true" />
+                    <Check className="h-3 w-3 text-[#2DD4BF]" aria-hidden="true" />
                     Copied
                   </>
                 ) : (
@@ -468,14 +468,14 @@ export function BeginnerGuideContent({ embedded = false }: { embedded?: boolean 
             <pre
               ref={pickerPromptRef}
               data-testid="picker-prompt"
-              className="font-mono-code overflow-x-auto whitespace-pre-wrap bg-[#0B0D13] px-6 py-5 text-xs leading-relaxed text-[#F2F1EE]"
+              className="font-mono-code neu-well mx-5 my-4 overflow-x-auto whitespace-pre-wrap rounded-xl px-5 py-4 text-xs leading-relaxed text-[#F2F1EE]"
             >
               {recommendation.starterPrompt}
             </pre>
             {pickerFallback && (
               <p
                 role="status"
-                className="hud-label bg-[#1A212B] px-6 py-2.5 text-[10px] text-[#D4A037]"
+                className="hud-label border-t border-white/[0.06] px-6 py-2.5 text-[10px] text-[#D4A037]"
               >
                 Press Ctrl/Cmd+C to copy
               </p>

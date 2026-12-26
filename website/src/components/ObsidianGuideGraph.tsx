@@ -703,7 +703,7 @@ export function ObsidianGuideGraph({
   return (
     <div ref={wrapperRef} className="w-full">
       {/* Minimal filter bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-[#0C0E14]/90 px-6 py-4 md:px-14">
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-[#0B0D12]/70 px-6 py-4 md:px-14">
         <div role="group" aria-label="Filter guide graph" className="flex flex-wrap items-center gap-2">
           {FILTER_OPTIONS.map((opt) => {
             const active = filter === opt.id;
@@ -713,17 +713,17 @@ export function ObsidianGuideGraph({
                 type="button"
                 aria-pressed={active}
                 onClick={() => setFilter(opt.id)}
-                className={`hud-label inline-flex items-center gap-2 border px-3 py-1.5 text-[10px] transition-colors ${
+                className={`hud-label inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-[10px] transition-all ${
                   active
-                    ? "border-[#F2F1EE] bg-[#F2F1EE] font-bold text-[#0B0B0C]"
-                    : "border-[#3B4656] bg-[#12161F] text-[#CBD5E1] hover:border-[#F2F1EE]"
+                    ? "neu-inset border-[#2DD4BF]/55 font-bold text-[#F2F1EE]"
+                    : "neu-btn text-[#CBD5E1] hover:text-[#F2F1EE]"
                 }`}
               >
                 {opt.dot && (
                   <span
                     aria-hidden="true"
                     className="h-2 w-2 rounded-full"
-                    style={{ backgroundColor: active ? "#0B0B0C" : opt.dot }}
+                    style={{ backgroundColor: opt.dot }}
                   />
                 )}
                 {opt.label}
@@ -736,7 +736,7 @@ export function ObsidianGuideGraph({
           <button
             type="button"
             onClick={handleResetLayout}
-            className="hud-label inline-flex items-center gap-1.5 border border-[#3B4656] bg-[#12161F] px-3 py-1.5 text-[10px] text-[#94A3B8] transition-colors hover:border-[#D4A037] hover:text-[#F2F1EE]"
+            className="hud-label neu-btn inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-[10px] text-[#94A3B8] hover:text-[#F2F1EE]"
           >
             <RotateCcw className="h-3 w-3" aria-hidden="true" />
             Reset Layout
@@ -748,7 +748,7 @@ export function ObsidianGuideGraph({
       <div className="px-6 py-8 md:px-14 md:py-10">
         <div className="grid w-full grid-cols-1 gap-6 lg:grid-cols-[1fr_360px]">
           {/* Interactive SVG Graph Canvas */}
-          <div className="relative min-h-[420px] overflow-hidden rounded-2xl bg-[#11141B] shadow-[0_8px_28px_rgba(0,0,0,0.42)] sm:min-h-[540px]">
+          <div className="neu-well relative min-h-[420px] overflow-hidden rounded-[20px] sm:min-h-[540px]">
             <svg
               ref={svgRef}
               data-testid="obsidian-guide-graph"
@@ -888,7 +888,7 @@ export function ObsidianGuideGraph({
 
                       <circle
                         r={node.radius}
-                        fill={isSelected ? node.color : "#11151E"}
+                        fill={isSelected ? node.color : "#0F1219"}
                         stroke={node.color}
                         strokeWidth={node.kind === "hub" ? 2.5 : isSelected ? 2 : 1.75}
                       />
@@ -948,12 +948,12 @@ export function ObsidianGuideGraph({
           <aside
             data-testid="guide-node-inspector"
             aria-live="polite"
-            className="flex flex-col gap-5 rounded-2xl bg-[#14171F] p-7 shadow-[0_8px_28px_rgba(0,0,0,0.42)] md:p-8"
+            className="neu-surface flex flex-col gap-5 rounded-[20px] p-7 md:p-8"
           >
-          <div className="flex flex-col gap-2 border-b border-[#3B4656]/70 pb-5">
+          <div className="flex flex-col gap-2 border-b border-white/[0.06] pb-5">
             <div className="flex flex-wrap items-center gap-2">
               <span
-                className="hud-label border px-2 py-0.5 text-[9px]"
+                className="hud-label neu-pill rounded-full px-2.5 py-0.5 text-[9px]"
                 style={{
                   borderColor: selectedNode.color,
                   color: selectedNode.color,
@@ -966,7 +966,7 @@ export function ObsidianGuideGraph({
                     : "Guided Step"}
               </span>
               {selectedNode.goldfishGate && (
-                <span className="hud-label inline-flex items-center gap-1 border border-[#D4A037] bg-[#3B2E12] px-2 py-0.5 text-[9px] text-[#D4A037]">
+                <span className="hud-label neu-pill inline-flex items-center gap-1 rounded-full border-[#D4A037]/60 px-2.5 py-0.5 text-[9px] text-[#D4A037]">
                   <ShieldCheck className="h-3 w-3" aria-hidden="true" />
                   Goldfish Gate
                 </span>
@@ -982,7 +982,7 @@ export function ObsidianGuideGraph({
                 to={`/agents/${selectedNode.subagentId}`}
                 className="font-mono-code w-fit text-xs text-[#94A3B8] hover:text-[#D4A037]"
               >
-                Subagent: <span className="text-[#F2F1EE] underline decoration-[#3B4656]">{selectedNode.subagentLabel}</span>
+                Subagent: <span className="text-[#F2F1EE] underline decoration-white/20">{selectedNode.subagentLabel}</span>
               </Link>
             )}
           </div>
@@ -990,7 +990,7 @@ export function ObsidianGuideGraph({
           <p className="text-sm leading-relaxed text-[#CBD5E1]">{selectedNode.summary}</p>
 
           {selectedNode.analogy && (
-            <div className="border-l-2 border-[#D4A037] bg-[#161C27]/80 px-4 py-3">
+            <div className="neu-well rounded-xl border-l-2 border-l-[#D4A037] px-4 py-3">
               <p className="hud-label text-[9px] text-[#D4A037]">Everyday Analogy</p>
               <p className="mt-1 text-xs leading-relaxed text-[#CBD5E1]">
                 {selectedNode.analogy}
@@ -1003,7 +1003,7 @@ export function ObsidianGuideGraph({
               {selectedNode.commands.map((cmd) => (
                 <span
                   key={cmd}
-                  className="font-mono-code border border-[#3B4656] bg-[#161C27] px-2.5 py-1 text-xs font-medium"
+                  className="font-mono-code neu-pill rounded-full px-3 py-1 text-xs font-medium"
                   style={{ color: selectedNode.color }}
                 >
                   {cmd}
@@ -1013,8 +1013,8 @@ export function ObsidianGuideGraph({
           )}
 
           {selectedNode.prompt && (
-            <div className="border border-[#3B4656] bg-[#0B0D13]">
-              <div className="flex items-center justify-between gap-2 border-b border-[#3B4656] px-3 py-2">
+            <div className="neu-well overflow-hidden rounded-xl">
+              <div className="flex items-center justify-between gap-2 border-b border-white/[0.06] px-3 py-2">
                 <span className="hud-label text-[9px] text-[#94A3B8]">
                   Copyable Prompt
                 </span>
@@ -1027,11 +1027,11 @@ export function ObsidianGuideGraph({
                       promptRef.current
                     )
                   }
-                  className="hud-label inline-flex items-center gap-1.5 border border-[#3B4656] bg-[#1A212B] px-2.5 py-1 text-[9px] text-[#F2F1EE] hover:border-[#D4A037]"
+                  className="hud-label neu-btn inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1 text-[9px] text-[#F2F1EE] hover:border-[#2DD4BF]/60"
                 >
                   {isPromptCopied ? (
                     <>
-                      <Check className="h-3 w-3 text-[#1F9D8B]" aria-hidden="true" />
+                      <Check className="h-3 w-3 text-[#2DD4BF]" aria-hidden="true" />
                       Copied
                     </>
                   ) : (
@@ -1049,7 +1049,7 @@ export function ObsidianGuideGraph({
                 {selectedNode.prompt}
               </pre>
               {isPromptFallback && (
-                <p className="hud-label border-t border-[#3B4656] bg-[#1A212B] px-3 py-1.5 text-[9px] text-[#D4A037]">
+                <p className="hud-label border-t border-white/[0.06] px-3 py-1.5 text-[9px] text-[#D4A037]">
                   Press Ctrl/Cmd+C to copy
                 </p>
               )}
@@ -1057,8 +1057,8 @@ export function ObsidianGuideGraph({
           )}
 
           {selectedNode.outcome && (
-            <div className="border-t border-[#3B4656]/70 pt-3">
-              <p className="hud-label text-[9px] text-[#1F9D8B]">Expected outcome</p>
+            <div className="border-t border-white/[0.06] pt-3">
+              <p className="hud-label text-[9px] text-[#2DD4BF]">Expected outcome</p>
               <p className="mt-1 text-xs leading-relaxed text-[#94A3B8]">
                 {selectedNode.outcome}
               </p>
@@ -1067,7 +1067,7 @@ export function ObsidianGuideGraph({
 
           {/* Graph edge navigation */}
           {(outgoingSteps.length > 0 || incomingSteps.length > 0) && (
-            <div className="mt-auto flex flex-col gap-2 border-t border-[#3B4656]/70 pt-4">
+            <div className="mt-auto flex flex-col gap-2 border-t border-white/[0.06] pt-4">
               {outgoingSteps.length > 0 && (
                 <div className="flex flex-col gap-1.5">
                   <span className="hud-label text-[9px] text-[#94A3B8]">Next Step</span>
@@ -1076,7 +1076,7 @@ export function ObsidianGuideGraph({
                       key={next.id}
                       type="button"
                       onClick={() => setSelectedId(next.id)}
-                      className="flex items-center justify-between gap-2 border border-[#3B4656] bg-[#161C27] px-3 py-2 text-left transition-colors hover:border-[#F2F1EE] hover:bg-[#1E2634]"
+                      className="neu-btn flex items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-left"
                     >
                       <span className="font-mono-code text-xs font-medium text-[#F2F1EE]">
                         {next.label}
@@ -1095,7 +1095,7 @@ export function ObsidianGuideGraph({
                       key={prev.id}
                       type="button"
                       onClick={() => setSelectedId(prev.id)}
-                      className="font-mono-code text-[11px] text-[#94A3B8] underline decoration-[#3B4656] hover:text-[#F2F1EE]"
+                      className="font-mono-code text-[11px] text-[#94A3B8] underline decoration-white/20 hover:text-[#F2F1EE]"
                     >
                       {prev.label}
                     </button>
@@ -1108,7 +1108,7 @@ export function ObsidianGuideGraph({
           {selectedNode.linkTo && selectedNode.linkLabel && (
             <Link
               to={selectedNode.linkTo}
-              className="hud-label inline-flex items-center justify-center gap-2 bg-[#F2F1EE] px-4 py-2.5 text-[10px] font-semibold text-[#0B0B0C] transition-opacity hover:opacity-85"
+              className="hud-label neu-cta inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-[10px] font-semibold hover:opacity-95"
             >
               {selectedNode.linkLabel}
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
