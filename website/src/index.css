@@ -15,6 +15,7 @@
   --coral: #e06c75;
   --font-sans: "Inter", system-ui, -apple-system, sans-serif;
   --font-display: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+  --font-wordmark: "Unbounded", "Plus Jakarta Sans", system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
@@ -44,6 +45,10 @@
 
 .font-display {
   font-family: var(--font-display);
+}
+
+.font-wordmark {
+  font-family: var(--font-wordmark);
 }
 
 .font-mono-code {

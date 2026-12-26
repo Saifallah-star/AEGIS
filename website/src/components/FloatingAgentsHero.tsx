@@ -498,7 +498,7 @@ export function FloatingAgentsHero() {
     <section
       ref={sectionRef}
       id="agents"
-      className="relative flex min-h-[calc(100svh-3rem)] w-full flex-col items-center justify-center overflow-hidden bg-transparent px-6 py-16 md:min-h-[820px] md:px-14"
+      className="relative flex min-h-[calc(100svh-3rem)] w-full flex-col items-center justify-center overflow-hidden bg-transparent px-6 py-16 md:min-h-[820px] md:px-14 lg:w-[calc(100%+76px)]"
     >
       {/* Desktop solar-system orbit arena */}
       <div
@@ -683,7 +683,7 @@ export function FloatingAgentsHero() {
 
       {/* Centered "Sun": AEGIS logo + wordmark + CTAs + metrics */}
       <div
-        className="pointer-events-none relative z-20 flex max-w-[460px] flex-col items-center text-center"
+        className="pointer-events-none relative z-20 mx-auto flex w-full max-w-[460px] flex-col items-center text-center"
       >
         <img
           src={assetUrl("AEGIS.png")}
@@ -696,7 +696,10 @@ export function FloatingAgentsHero() {
           {catalog.totals.skillCount} Skills · {catalog.totals.subagentCount} Subagents ·{" "}
           {lanes.length} Lanes
         </p>
-        <h1 className="font-display text-6xl font-bold tracking-[0.06em] text-[#F2F1EE] md:text-7xl">
+        <h1
+          id="hero-aegis-wordmark"
+          className="font-wordmark text-5xl font-extrabold tracking-[0.06em] text-[#F2F1EE] uppercase md:text-6xl lg:invisible"
+        >
           AEGIS
         </h1>
         <p className="mt-4 max-w-[400px] text-sm leading-relaxed text-[#CBD5E1]/90 md:text-base">

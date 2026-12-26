@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { AppRoutes } from "../App";
@@ -101,37 +101,222 @@ describe("Wave 2: App Shell, Overview, Floating Mascots, Ruler & Subagent Detail
       expect(btn).toHaveTextContent(new RegExp(`^${label}$`));
     }
 
-    // Hovering near the middle of the ruler magnifies nearby ticks in a Gaussian wave
-    dispatchPointer(slider, "pointermove", { clientY: 384 });
-    const centerTick = slider.querySelector('[data-tick-index="50"]');
-    const farTick = slider.querySelector('[data-tick-index="0"]');
-    expect(Number(centerTick?.getAttribute("data-influence"))).toBeGreaterThan(0.8);
-    expect(Number(farTick?.getAttribute("data-influence"))).toBeLessThan(0.1);
+    // Hovering near the middle of the ruler activates overview mode and compresses 0-100 ticks
+    vi.useFakeTimers();
+    try {
+      dispatchPointer(slider, "pointermove", { clientY: 400 });
+      act(() => {
+        vi.advanceTimersByTime(800);
+      });
+      expect(slider).toHaveAttribute("data-ruler-mode", "overview");
+      const centerTick = slider.querySelector('[data-tick-index="50"]');
+      const farTick = slider.querySelector('[data-tick-index="0"]');
+      expect(Number(centerTick?.getAttribute("data-influence"))).toBeGreaterThan(0.8);
+      expect(Number(farTick?.getAttribute("data-influence"))).toBeLessThan(0.1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("ignores proximity hovers outside the ruler and supports strict hover-to-pick overview", () => {
+    vi.useFakeTimers();
+    try {
+      renderRoute("/");
+
+      const slider = screen.getByRole("slider", { name: "Page position" });
+      const nav = screen.getByRole("navigation", { name: "Sections" });
+      const perfBtn = within(nav).getByRole("button", { name: /02\s+Performance$/i });
+      const viewportBox = screen.getByTestId("ruler-viewport-box");
+
+      // 1. Right-edge proximity outside the ruler does NOT activate overview or magnify ticks
+      expect(slider).toHaveAttribute("data-ruler-mode", "scroll");
+      dispatchPointer(window.document.body, "pointermove", {
+        clientX: Math.max(0, window.innerWidth - 120),
+        clientY: 400,
+      });
+      act(() => {
+        vi.advanceTimersByTime(400);
+      });
+      expect(slider).toHaveAttribute("data-ruler-mode", "scroll");
+      const tick50Idle = slider.querySelector('[data-tick-index="50"]');
+      expect(tick50Idle?.getAttribute("data-influence")).toBe("0.000");
+
+      // 2. Hovering a section button alone without entering the ruler does NOT open overview
+      fireEvent.pointerEnter(perfBtn);
+      act(() => {
+        vi.advanceTimersByTime(400);
+      });
+      expect(slider).toHaveAttribute("data-ruler-mode", "scroll");
+
+      // 3. Hovering directly on the ruler opens overview, shows viewport box, and lays titles horizontally
+      fireEvent.pointerEnter(slider);
+      dispatchPointer(slider, "pointermove", { clientY: 400 });
+      act(() => {
+        vi.advanceTimersByTime(800);
+      });
+      expect(slider).toHaveAttribute("data-ruler-mode", "overview");
+      expect(Number(viewportBox.style.opacity)).toBeGreaterThan(0.9);
+      const tick100 = slider.querySelector('[data-tick-index="100"]')?.parentElement;
+      expect(tick100?.style.visibility).toBe("visible");
+
+      for (const label of [
+        "AEGIS",
+        "Performance",
+        "Workflows",
+        "Catalog",
+        "Guide",
+        "Install",
+      ]) {
+        const btn = within(nav).getByRole("button", { name: new RegExp(`\\d+\\s+${label}$`, "i") });
+        const span = btn.querySelector("span");
+        expect(span?.style.transform).toContain("rotate(0.0deg)");
+      }
+
+      // 4. Moving from the ruler onto a title keeps overview open and clicking jumps to the section
+      const perfEl = document.getElementById("performance");
+      const scrollSpy = vi.fn();
+      if (perfEl) {
+        perfEl.scrollIntoView = scrollSpy;
+      }
+      fireEvent.pointerLeave(slider);
+      act(() => {
+        vi.advanceTimersByTime(50);
+      });
+      fireEvent.pointerEnter(perfBtn);
+      act(() => {
+        vi.advanceTimersByTime(300);
+      });
+      expect(slider).toHaveAttribute("data-ruler-mode", "overview");
+      fireEvent.click(perfBtn);
+      expect(scrollSpy).toHaveBeenCalledTimes(1);
+
+      // 5. Leaving both the ruler and the nav returns to scroll mode after bridge timeout
+      fireEvent.pointerLeave(perfBtn);
+      act(() => {
+        vi.advanceTimersByTime(1000);
+      });
+      expect(slider).toHaveAttribute("data-ruler-mode", "scroll");
+      expect(viewportBox.style.opacity).toBe("0");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("uses the kinetic ruler word as the sole large desktop section title with scrim", () => {
+    vi.useFakeTimers();
+    const origScrollHeight = Object.getOwnPropertyDescriptor(document.documentElement, "scrollHeight");
+    const origInnerHeight = Object.getOwnPropertyDescriptor(window, "innerHeight");
+    const origScrollY = Object.getOwnPropertyDescriptor(window, "scrollY");
+    const origGetRect = Element.prototype.getBoundingClientRect;
+
+    try {
+      Object.defineProperty(document.documentElement, "scrollHeight", {
+        value: 5800,
+        configurable: true,
+      });
+      Object.defineProperty(window, "innerHeight", {
+        value: 800,
+        configurable: true,
+      });
+      Object.defineProperty(window, "scrollY", {
+        value: 0,
+        writable: true,
+        configurable: true,
+      });
+
+      const sectionIds = ["agents", "performance", "workflows", "catalog", "guide", "install"];
+      Element.prototype.getBoundingClientRect = function () {
+        const idx = sectionIds.indexOf(this.id);
+        if (idx >= 0) {
+          const top = idx * 1000 - window.scrollY;
+          return {
+            top,
+            bottom: top + 900,
+            left: 0,
+            right: 1200,
+            width: 1200,
+            height: 900,
+            x: 0,
+            y: top,
+            toJSON: () => {},
+          } as DOMRect;
+        }
+        return origGetRect.call(this);
+      };
+
+      renderRoute("/");
+
+      const nav = screen.getByRole("navigation", { name: "Sections" });
+      const agentsBtn = within(nav).getByRole("button", { name: /01\s+AEGIS$/i });
+      const perfBtn = within(nav).getByRole("button", { name: /02\s+Performance$/i });
+      const scrim = screen.getByTestId("ruler-title-scrim");
+
+      expect(agentsBtn).toHaveAttribute("data-kinetic-stage", "hero");
+      expect(Number(scrim.style.opacity)).toBe(0);
+
+      const spans = agentsBtn.querySelectorAll("span");
+      expect(spans).toHaveLength(5);
+      expect(spans[0].className).toContain("font-wordmark");
+      expect(spans[0].className).toContain("text-[42px]");
+
+      for (const label of ["Performance", "Workflows", "Catalog", "Guide", "Install"]) {
+        const btn = within(nav).getByRole("button", { name: new RegExp(`\\d+\\s+${label}$`, "i") });
+        expect(btn).toHaveAttribute("data-kinetic-stage", "queued");
+      }
+
+      const heroWordmark = document.getElementById("hero-aegis-wordmark");
+      expect(heroWordmark).not.toBeNull();
+      expect(heroWordmark?.className).toContain("font-wordmark");
+      expect(heroWordmark?.className).toContain("lg:invisible");
+
+      const parseTranslateY = (el: Element) => {
+        const m = (el as HTMLElement).style.transform.match(/translate3d\([^,]+,\s*([-\d.]+)px/);
+        return m ? Number(m[1]) : 0;
+      };
+
+      // Tiny scroll (~2% of maxScroll): S (last char) moves closer to dock (y=0) than A (first char)
+      Object.defineProperty(window, "scrollY", { value: 100, writable: true, configurable: true });
+      fireEvent.scroll(window);
+      act(() => {
+        vi.advanceTimersByTime(600);
+      });
+      const yA = parseTranslateY(spans[0]);
+      const yS = parseTranslateY(spans[4]);
+      expect(Math.abs(yS)).toBeLessThan(Math.abs(yA));
+      expect(perfBtn).toHaveAttribute("data-kinetic-stage", "queued");
+
+      // By ~6% scroll: AEGIS is fully docked ("active") and Performance is still "queued"
+      Object.defineProperty(window, "scrollY", { value: 300, writable: true, configurable: true });
+      fireEvent.scroll(window);
+      act(() => {
+        vi.advanceTimersByTime(600);
+      });
+      expect(agentsBtn).toHaveAttribute("data-kinetic-stage", "active");
+      expect(perfBtn).toHaveAttribute("data-kinetic-stage", "queued");
+      expect(Number(scrim.style.opacity)).toBe(1);
+
+      const perfEyebrow = screen.getByText(
+        (_, el) => el?.tagName === "P" && el.textContent === "02/Performance"
+      );
+      expect(perfEyebrow.closest(".sticky")?.className).toContain("lg:hidden");
+    } finally {
+      Element.prototype.getBoundingClientRect = origGetRect;
+      if (origScrollHeight) Object.defineProperty(document.documentElement, "scrollHeight", origScrollHeight);
+      if (origInnerHeight) Object.defineProperty(window, "innerHeight", origInnerHeight);
+      if (origScrollY) Object.defineProperty(window, "scrollY", origScrollY);
+      vi.useRealTimers();
+    }
+  });
+
+  it("highlights the Install link in the top navigation bar", () => {
     renderRoute("/");
 
-    const nav = screen.getByRole("navigation", { name: "Sections" });
-    const agentsBtn = within(nav).getByRole("button", { name: /01\s+AEGIS$/i });
-    expect(agentsBtn).toHaveAttribute("data-kinetic-stage", "active");
-
-    const charSpan = agentsBtn.querySelector("span");
-    expect(charSpan).not.toBeNull();
-    expect(charSpan?.className).toContain("font-display");
-    expect(charSpan?.className).toContain("text-[42px]");
-
-    for (const label of ["Performance", "Workflows", "Catalog", "Guide", "Install"]) {
-      const btn = within(nav).getByRole("button", { name: new RegExp(`\\d+\\s+${label}$`, "i") });
-      expect(btn).toHaveAttribute("data-kinetic-stage", "queued");
-    }
-
-    expect(screen.getByTestId("ruler-title-scrim")).toBeInTheDocument();
-
-    const perfEyebrow = screen.getByText(
-      (_, el) => el?.tagName === "P" && el.textContent === "02/Performance"
-    );
-    expect(perfEyebrow.closest(".sticky")?.className).toContain("lg:hidden");
+    const mainNav = screen.getByRole("navigation", { name: "Main" });
+    const installLink = within(mainNav).getByRole("link", { name: "Install" });
+    expect(installLink).toHaveAttribute("data-nav-highlight", "true");
+    const labelSpan = installLink.querySelector("span");
+    expect(labelSpan?.className).toContain("border");
+    expect(labelSpan?.className).toContain("bg-transparent");
   });
 
   it("renders deep-space backdrop with aria-hidden behind roaming mascots", () => {

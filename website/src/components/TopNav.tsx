@@ -4,11 +4,11 @@ import { Menu, X } from "lucide-react";
 import { assetUrl } from "../lib/catalog";
 
 const NAV_ITEMS = [
-  { label: "Overview", to: "/", end: true },
-  { label: "Workflows", to: "/workflows", end: false },
-  { label: "Skills & Agents", to: "/catalog", end: false },
-  { label: "Guide", to: "/guide", end: false },
-  { label: "Install", to: "/install", end: false },
+  { label: "Overview", to: "/", end: true, highlight: false },
+  { label: "Workflows", to: "/workflows", end: false, highlight: false },
+  { label: "Skills & Agents", to: "/catalog", end: false, highlight: false },
+  { label: "Guide", to: "/guide", end: false, highlight: false },
+  { label: "Install", to: "/install", end: false, highlight: true },
 ];
 
 export function TopNav() {
@@ -42,14 +42,19 @@ export function TopNav() {
                 key={item.to}
                 to={item.to}
                 end={item.end}
+                data-nav-highlight={item.highlight ? "true" : undefined}
                 className="group flex h-full items-center px-3 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#D4A037]"
               >
                 {({ isActive }) => (
                   <span
                     className={`hud-label px-2 py-0.5 transition-colors ${
-                      isActive
-                        ? "bg-[#F2F1EE] font-semibold text-[#0B0B0C]"
-                        : "text-[#94A3B8] group-hover:bg-[#F2F1EE] group-hover:text-[#0B0B0C]"
+                      item.highlight
+                        ? isActive
+                          ? "border border-[#2DD4BF] bg-transparent font-semibold text-[#F2F1EE]"
+                          : "border border-[#2DD4BF]/75 bg-transparent font-semibold text-[#2DD4BF] group-hover:border-[#2DD4BF] group-hover:text-[#F2F1EE]"
+                        : isActive
+                          ? "bg-[#F2F1EE] font-semibold text-[#0B0B0C]"
+                          : "text-[#94A3B8] group-hover:bg-[#F2F1EE] group-hover:text-[#0B0B0C]"
                     }`}
                   >
                     {item.label}
@@ -62,7 +67,7 @@ export function TopNav() {
 
         <div className="flex items-stretch">
           <span className="hud-label hidden items-center border-l border-[#3B4656] px-4 text-[#1F9D8B] md:flex">
-            V1.3 · MAIN
+            V1.4 · MAIN
           </span>
           <a
             href="https://github.com/Saifallah-star/AEGIS"
@@ -94,12 +99,17 @@ export function TopNav() {
               key={item.to}
               to={item.to}
               end={item.end}
+              data-nav-highlight={item.highlight ? "true" : undefined}
               onClick={() => setMobileOpen(false)}
               className={({ isActive }) =>
                 `hud-label flex w-full items-center border-b border-[#3B4656]/60 px-5 py-3.5 ${
-                  isActive
-                    ? "bg-[#F2F1EE] font-semibold text-[#0B0B0C]"
-                    : "text-[#94A3B8] hover:bg-[#1A212B] hover:text-[#F2F1EE]"
+                  item.highlight
+                    ? isActive
+                      ? "border border-[#2DD4BF] bg-transparent font-semibold text-[#F2F1EE]"
+                      : "border border-[#2DD4BF]/75 bg-transparent font-semibold text-[#2DD4BF] hover:border-[#2DD4BF] hover:text-[#F2F1EE]"
+                    : isActive
+                      ? "bg-[#F2F1EE] font-semibold text-[#0B0B0C]"
+                      : "text-[#94A3B8] hover:bg-[#1A212B] hover:text-[#F2F1EE]"
                 }`
               }
             >
