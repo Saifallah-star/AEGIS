@@ -265,7 +265,3 @@ For full architectural specs, runtime mechanics, permission matrices, and end-to
 ## License
 
 This project is licensed under the [MIT License](LICENSE).
-
-<p align="center">
-  <img src="docs/identity/AEGIS_welcome.png" alt="AEGIS Mascot Salute" width="110">
-</p>
