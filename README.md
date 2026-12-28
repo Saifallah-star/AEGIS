@@ -16,7 +16,7 @@
   <p>
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-D4A037?style=flat-square&labelColor=2B3440" alt="License: MIT"></a>
     <img src="https://img.shields.io/badge/built%20for-Google%20Antigravity%20%C2%B7%20Gemini%20CLI-1F9D8B?style=flat-square&labelColor=2B3440" alt="Built for Google Antigravity and Gemini CLI">
-    <a href=".agents/skills/"><img src="https://img.shields.io/badge/skills-26%20modular-D4A037?style=flat-square&labelColor=2B3440" alt="26 Modular Skills"></a>
+    <a href=".agents/skills/"><img src="https://img.shields.io/badge/skills-27%20modular-D4A037?style=flat-square&labelColor=2B3440" alt="27 Modular Skills"></a>
     <a href=".agents/agents/"><img src="https://img.shields.io/badge/subagents-6%20autonomous-D4A037?style=flat-square&labelColor=2B3440" alt="6 Autonomous Subagents"></a>
     <br>
     <a href="docs/WORKFLOW.md"><img src="https://img.shields.io/badge/lanes-Fast%20%C2%B7%20Standard%20%C2%B7%20Full%20AEGIS-1F9D8B?style=flat-square&labelColor=2B3440" alt="Adaptive Workflow Lanes"></a>
@@ -54,7 +54,7 @@
 
 ## Repository Purpose
 
-1. **Curated Skills Catalog**: 26 modular Antigravity skills under [`.agents/skills/`](.agents/skills/), covering intake, MCQ grilling, domain modeling, prototyping, specs, Goldfish spec review, ticket DAGs, TDD, security auditing, two-axis reviews, drift audits, and retrospectives.
+1. **Curated Skills Catalog**: 27 modular Antigravity skills under [`.agents/skills/`](.agents/skills/), covering intake, MCQ grilling, domain modeling, prototyping, specs, Goldfish spec review, ticket DAGs, TDD, security auditing, two-axis reviews, drift audits, and retrospectives.
 2. **Specialized Subagent Roster**: 6 autonomous subagents (`triage-agent`, `architect`, `researcher`, `implementer`, `debugger`, `reviewer`) under [`.agents/agents/`](.agents/agents/) using native Antigravity CLI tools and explicit write boundaries.
 3. **Adaptive Workflow Lanes**: Right-sized Fast, Standard, and Full AEGIS lanes documented in [`docs/WORKFLOW.md`](docs/WORKFLOW.md).
 4. **Deep Technical Runbook**: Runtime mechanics, subagent permission matrices, artifact flow maps, and operational walkthroughs in [`illustration.md`](illustration.md).
@@ -72,7 +72,7 @@
 │   │   ├── implementer/  # Strict TDD construction, deep modules & PR formatting
 │   │   ├── debugger/     # 6-phase scientific hypothesis testing & 50-run verify
 │   │   └── reviewer/     # 2-axis diff review + Goldfish Spec Audit mode
-│   └── skills/           # 26 Antigravity engineering skills
+│   └── skills/           # 27 Antigravity engineering skills
 │       ├── aegis-router/                   # Adaptive workflow lane & skill router
 │       ├── aegis-setup/                    # Issue tracker, triage & domain doc setup
 │       ├── code-review/                    # 2-axis + security review -> docs/reviews/
@@ -87,6 +87,7 @@
 │       ├── implement-spec/                 # Concurrent subagent DAG execution
 │       ├── improve-codebase-architecture/  # Deepening scan & HTML candidate report
 │       ├── pr/                             # High-signal PR generator & blast-radius
+│       ├── pr-teacher/                     # Line-by-line PR & commit teaching + Amr review
 │       ├── prototype/                      # Throwaway logic & UI exploration
 │       ├── research/                       # Primary-source cited technical discovery
 │       ├── retro/                          # Session retrospective & drift audit

@@ -24,7 +24,7 @@
                                  ▼
 ┌─────────────────────────────────────────────────────────────────┐
 │               Primary Agent (Antigravity / agy)                 │
-│   • Progressive Disclosure Index (26 Skills, ~1,200 tokens)     │
+│   • Progressive Disclosure Index (27 Skills, ~1,200 tokens)     │
 │   • Steering Rules (AGENTS.md)                                  │
 │   • Native Orchestration (invoke_subagent, run_workflow)        │
 └───────────────┬────────────────────────────────┬────────────────┘
@@ -32,7 +32,7 @@
                 ▼                                ▼
 ┌───────────────────────────────┐ ┌───────────────────────────────┐
 │        .agents/skills/        │ │       .agents/agents/         │
-│  • 26 Modular Skills          │ │  • triage-agent (intake)      │
+│  • 27 Modular Skills          │ │  • triage-agent (intake)      │
 │  • Templates & Scripts        │ │  • architect (design & DAG)   │
 │  • Co-located References      │ │  • researcher (read-only)     │
 │                               │ │  • implementer (TDD & PR)     │
@@ -112,6 +112,7 @@ Do not run the full 10-step pipeline for trivial changes. Pick the lightest lane
 
 9. **Visual Blast-Radius PR (`/pr`, `implementer` / Primary)**
    - Formats the PR description with the smallest visual showing the change, before/after verification proof, and a one-way vs. two-way door risk call.
+   - Optionally run `/pr-teacher` beforehand for a standalone line-by-line PR mastery pass (teach-back + skeptical Amr review) without editing repo code.
 
 10. **Drift Audit, Codebase Health & Retro (`/drift-audit`, `/retro`, `/improve-codebase-architecture`, `/writing-for-agents`)**
     - Runs `/drift-audit` to audit post-merge code against `docs/designs/` and `docs/adr/` (prompts for `/egm-drift-report` when EGM is detected, or falls back to a zero-context `reviewer` subagent).

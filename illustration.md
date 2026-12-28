@@ -27,7 +27,7 @@
 ### Progressive Disclosure Token Budget
 Antigravity does **not** load full skill bodies at session startup. Instead, it injects only the YAML `name` and `description` fields from `.agents/skills/*/SKILL.md`:
 
-- **Index Footprint**: 26 skills × ~46 tokens average ≈ **~1,200 tokens** total at session start.
+- **Index Footprint**: 27 skills × ~46 tokens average ≈ **~1,200 tokens** total at session start.
 - **On-Demand Loading**: Full `SKILL.md` bodies and co-located references (e.g., `tdd/mocking.md`, `codebase-design/DEEPENING.md`, `aegis-router/PHASE-BOUNDARIES.md`) are loaded only when invoked.
 - **Smart Zone Hygiene (~150k tokens)**:
   - Keep **Grilling → Spec → Goldfish Resolution → Ticket DAG** in one unbroken context window so architectural rationale is not lost before tickets are written.
