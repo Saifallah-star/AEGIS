@@ -433,7 +433,7 @@ def build_review_summary(
         )
 
     sections.append(
-        f"---\n*Reviewed by Aegis · Model: `{model}` · Comment `/aegis review` to re-run*"
+        "---\n*Reviewed by Aegis · Comment `/aegis review` to re-run*"
     )
     return "\n\n".join(sections)
 
@@ -615,7 +615,7 @@ def main() -> int:
             github_token,
             "## Aegis PR Review\n\nNo reviewable text diff changes were found in this PR "
             "(all changed files were skipped or empty).\n\n"
-            f"---\n*Reviewed by Aegis · Model: `{gemini_model}`*",
+            "---\n*Reviewed by Aegis · Comment `/aegis review` to re-run*",
         )
         return 0
 

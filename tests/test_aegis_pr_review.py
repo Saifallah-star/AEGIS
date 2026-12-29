@@ -182,6 +182,18 @@ class TestAegisPrReviewHelpers(unittest.TestCase):
         self.assertNotIn("start_line", inline_more[2])
         self.assertEqual(len(fallback_more), 2)
 
+    def test_build_review_summary_hides_model_name(self):
+        summary = bot.build_review_summary(
+            summary="Clean change.",
+            fallback_notes=[],
+            skipped_files=[],
+            model="gemini-3.5-flash-lite",
+            inline_count=1,
+        )
+        self.assertIn("*Reviewed by Aegis · Comment `/aegis review` to re-run*", summary)
+        self.assertNotIn("gemini-3.5-flash-lite", summary)
+        self.assertNotIn("Model:", summary)
+
 
 class TestAegisPrReviewClients(unittest.TestCase):
     @patch("aegis_pr_review.urllib.request.urlopen")
