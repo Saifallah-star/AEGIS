@@ -71,6 +71,7 @@ Keep steps 1–3 in **one unbroken context window** until after `/to-tickets` so
 - **`/handoff`**: Portable markdown context serialization for switching sessions, directories, or colleagues.
 - **`/wizard`**: Interactive bash script generator for human-only operations (cloud provisioning, secrets, OAuth).
 - **`/writing-for-agents`**: Style guide and anti-glazing standards for agent-facing docs, skills, and `AGENTS.md`.
+- **`/pr-teacher`**: Line-by-line PR and commit teaching loop with a skeptical reviewer persona (Amr) for deep diff mastery without editing code.
 
 ## Precondition
 

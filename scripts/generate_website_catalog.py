@@ -61,6 +61,7 @@ SKILL_CATEGORIES: Dict[str, str] = {
     "security-audit": "Review & Quality",
     "spec-review": "Review & Quality",
     "drift-audit": "Review & Quality",
+    "pr-teacher": "Review & Quality",
     # Meta & Docs
     "aegis-setup": "Meta & Docs",
     "handoff": "Meta & Docs",
