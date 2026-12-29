@@ -58,5 +58,5 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           GITHUB_TOKEN: ${{ steps.app_token.outputs.token || secrets.GITHUB_TOKEN }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GEMINI_MODEL: ${{ vars.AEGIS_GEMINI_MODEL || 'gemini-2.5-flash' }}
+          GEMINI_MODEL: ${{ vars.AEGIS_GEMINI_MODEL || 'gemini-3.5-flash-lite' }}
         run: python3 scripts/aegis_pr_review.py

@@ -197,7 +197,7 @@ class TestAegisPrReviewClients(unittest.TestCase):
 
         result = bot.call_gemini_review(
             api_key="test-secret-key",
-            model="gemini-2.5-flash",
+            model="gemini-3.5-flash-lite",
             system_instruction="sys",
             user_prompt="user",
         )
@@ -210,12 +210,12 @@ class TestAegisPrReviewClients(unittest.TestCase):
     @patch("aegis_pr_review.urllib.request.urlopen")
     def test_call_gemini_review_handles_429_rate_limit(self, mock_urlopen):
         mock_urlopen.side_effect = _make_http_error(
-            "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
+            "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
             429,
             "quota exceeded",
         )
         with self.assertRaises(RuntimeError) as ctx:
-            bot.call_gemini_review("k", "gemini-2.5-flash", "sys", "user")
+            bot.call_gemini_review("k", "gemini-3.5-flash-lite", "sys", "user")
         self.assertIn("429", str(ctx.exception))
         self.assertIn("rate limit", str(ctx.exception).lower())
 

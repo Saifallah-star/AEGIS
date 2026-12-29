@@ -53,7 +53,7 @@ In `Saifallah-star/AEGIS`, open **Settings → Secrets and variables → Actions
 | Name                              | Value                                |
 | --------------------------------- | ------------------------------------ |
 | `AEGIS_APP_ID`                    | Your GitHub App's numeric **App ID** |
-| `AEGIS_GEMINI_MODEL` *(optional)* | Defaults to `gemini-2.5-flash`       |
+| `AEGIS_GEMINI_MODEL` *(optional)* | Defaults to `gemini-3.5-flash-lite`       |
 
 ### Secrets tab
 | Name                    | Value                                          |
